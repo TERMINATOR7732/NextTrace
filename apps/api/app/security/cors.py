@@ -18,6 +18,11 @@ def configure_cors(app: FastAPI, settings: Settings) -> None:
         allow_origins=origins,
         allow_credentials=allow_credentials,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-        allow_headers=["Authorization", "Content-Type", "X-Correlation-ID"],
+        allow_headers=[
+            "Authorization",
+            "Content-Type",
+            "X-Correlation-ID",
+            settings.csrf_header_name,
+        ],
         expose_headers=["X-Correlation-ID"],
     )

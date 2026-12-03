@@ -17,6 +17,7 @@ def _error_response(
     status_code: int,
     code: str,
     message: str,
+    headers: dict[str, str] | None = None,
 ) -> JSONResponse:
     body = ApiErrorResponse(
         error=ApiErrorDetail(
@@ -25,7 +26,7 @@ def _error_response(
             correlation_id=get_correlation_id(),
         )
     )
-    return JSONResponse(status_code=status_code, content=body.model_dump())
+    return JSONResponse(status_code=status_code, content=body.model_dump(), headers=headers)
 
 
 def register_exception_handlers(app: FastAPI) -> None:
@@ -36,10 +37,12 @@ def register_exception_handlers(app: FastAPI) -> None:
         _request: Request, exc: StarletteHTTPException
     ) -> JSONResponse:
         detail = exc.detail if isinstance(exc.detail, str) else "Request failed"
+        headers = dict(exc.headers) if exc.headers else None
         return _error_response(
             status_code=exc.status_code,
             code=f"HTTP_{exc.status_code}",
             message=detail,
+            headers=headers,
         )
 
     @app.exception_handler(RequestValidationError)

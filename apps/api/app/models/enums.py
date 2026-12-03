@@ -50,3 +50,29 @@ class RoleKey(StrEnum):
     PRODUCT_SUPPORT_ENGINEER = "product_support_engineer"
     CUSTOMER_ADMIN = "customer_admin"
     CUSTOMER_USER = "customer_user"
+
+
+class ThrottleScope(StrEnum):
+    """Scopes for durable login throttling buckets."""
+
+    ACCOUNT = "account"
+    IP = "ip"
+
+
+class AuthAuditOutcome(StrEnum):
+    """Outcome classification for authentication audit events."""
+
+    SUCCESS = "success"
+    FAILURE = "failure"
+
+
+class AuthEventType(StrEnum):
+    """Canonical authentication audit event types."""
+
+    LOGIN_SUCCEEDED = "login_succeeded"
+    LOGIN_FAILED = "login_failed"
+    LOGIN_THROTTLED = "login_throttled"
+    LOGIN_REJECTED_INACTIVE = "login_rejected_inactive"
+    LOGOUT = "logout"
+    SESSION_EXPIRED = "session_expired"
+    SESSION_REVOKED = "session_revoked"

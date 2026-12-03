@@ -69,11 +69,42 @@ def test_settings_parses_multiple_cors_origins() -> None:
         _env_file=None,
         app_env="production",
         cors_origins="https://app.nexttrace.example/, https://admin.nexttrace.example",
+        auth_csrf_secret="test-csrf-secret-value-at-least-32-chars",
     )
     assert settings.allowed_cors_origins == [
         "https://app.nexttrace.example",
         "https://admin.nexttrace.example",
     ]
+
+
+def test_settings_enforces_production_cookie_and_csrf_safety() -> None:
+    with pytest.raises(ValidationError):
+        Settings(
+            _env_file=None,
+            app_env="production",
+            cors_origins="https://app.nexttrace.example",
+            session_cookie_secure=False,
+            auth_csrf_secret="test-csrf-secret-value-at-least-32-chars",
+        )
+    with pytest.raises(ValidationError):
+        Settings(
+            _env_file=None,
+            app_env="production",
+            cors_origins="https://app.nexttrace.example",
+            auth_csrf_secret="too-short",
+        )
+    with pytest.raises(ValidationError):
+        Settings(
+            _env_file=None,
+            session_cookie_samesite="none",
+            session_cookie_secure=False,
+        )
+    with pytest.raises(ValidationError):
+        Settings(
+            _env_file=None,
+            session_idle_timeout_seconds=3600,
+            session_absolute_timeout_seconds=1800,
+        )
 
 
 def test_log_redaction_masks_db_passwords_and_bearer_tokens() -> None:

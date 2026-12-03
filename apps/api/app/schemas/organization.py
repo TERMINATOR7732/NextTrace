@@ -5,6 +5,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.core.domain_errors import DomainValidationError
 from app.models.enums import OrganizationStatus
 from app.services.validators import normalize_and_validate_slug, validate_display_name
 
@@ -19,12 +20,18 @@ class OrganizationCreateInput(BaseModel):
     @field_validator("name")
     @classmethod
     def _validate_name(cls, value: str) -> str:
-        return validate_display_name(value, field_label="Organization name")
+        try:
+            return validate_display_name(value, field_label="Organization name")
+        except DomainValidationError as exc:
+            raise ValueError(str(exc)) from exc
 
     @field_validator("slug")
     @classmethod
     def _validate_slug(cls, value: str) -> str:
-        return normalize_and_validate_slug(value)
+        try:
+            return normalize_and_validate_slug(value)
+        except DomainValidationError as exc:
+            raise ValueError(str(exc)) from exc
 
 
 class OrganizationRead(BaseModel):

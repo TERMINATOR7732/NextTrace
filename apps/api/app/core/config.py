@@ -1,10 +1,11 @@
 """Centralized environment-based configuration using Pydantic Settings."""
 
 import json
+import secrets
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field, field_validator, model_validator
+from pydantic import Field, PrivateAttr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -31,12 +32,39 @@ class Settings(BaseSettings):
     cors_origins: str = Field(default="http://localhost:5173")
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
 
-    @field_validator("api_v1_prefix")
+    # Authentication & Argon2id password hashing
+    argon2_time_cost: int = Field(default=3, ge=2, le=10)
+    argon2_memory_cost_kib: int = Field(default=65536, ge=19456, le=262144)
+    argon2_parallelism: int = Field(default=1, ge=1, le=8)
+    password_min_length: int = Field(default=12, ge=8, le=64)
+    password_max_length: int = Field(default=128, ge=64, le=1024)
+
+    # Server-managed session & cookie configuration
+    session_cookie_name: str = Field(default="nexttrace_session", min_length=1, max_length=64)
+    session_cookie_path: str = Field(default="/", min_length=1, max_length=64)
+    session_cookie_secure: bool = True
+    session_cookie_samesite: Literal["lax", "strict", "none"] = "lax"
+    session_idle_timeout_seconds: int = Field(default=1800, ge=60, le=86400)
+    session_absolute_timeout_seconds: int = Field(default=28800, ge=300, le=604800)
+
+    # Session-bound CSRF configuration
+    csrf_header_name: str = Field(default="X-CSRF-Token", min_length=1, max_length=64)
+    auth_csrf_secret: str | None = Field(default=None)
+    _ephemeral_dev_csrf_secret: str = PrivateAttr(default_factory=lambda: secrets.token_urlsafe(32))
+
+    # Durable login throttling & proxy trust
+    login_max_failed_attempts: int = Field(default=5, ge=3, le=50)
+    login_attempt_window_seconds: int = Field(default=900, ge=60, le=86400)
+    login_lockout_seconds: int = Field(default=300, ge=30, le=3600)
+    login_attempt_retention_seconds: int = Field(default=86400, ge=3600, le=2592000)
+    trust_proxy_headers: bool = False
+
+    @field_validator("api_v1_prefix", "session_cookie_path")
     @classmethod
-    def validate_api_prefix(cls, value: str) -> str:
+    def validate_path_prefix(cls, value: str) -> str:
         cleaned = value.strip()
         if not cleaned.startswith("/"):
-            raise ValueError("API_V1_PREFIX must start with '/'")
+            raise ValueError("Path prefix must start with '/'")
         if cleaned != "/" and cleaned.endswith("/"):
             cleaned = cleaned.rstrip("/")
         return cleaned
@@ -57,6 +85,13 @@ class Settings(BaseSettings):
         return cleaned
 
     @property
+    def effective_csrf_secret(self) -> str:
+        """Return configured CSRF HMAC secret or an ephemeral process-local secret in dev/test."""
+        if self.auth_csrf_secret and self.auth_csrf_secret.strip():
+            return self.auth_csrf_secret.strip()
+        return self._ephemeral_dev_csrf_secret
+
+    @property
     def allowed_cors_origins(self) -> list[str]:
         """Parse comma-separated or JSON array CORS origins into normalized entries."""
         raw = self.cors_origins.strip()
@@ -71,12 +106,28 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_security_posture(self) -> "Settings":
+        if self.password_max_length < self.password_min_length:
+            raise ValueError("PASSWORD_MAX_LENGTH must be >= PASSWORD_MIN_LENGTH")
+        if self.session_absolute_timeout_seconds < self.session_idle_timeout_seconds:
+            raise ValueError(
+                "SESSION_ABSOLUTE_TIMEOUT_SECONDS must be >= SESSION_IDLE_TIMEOUT_SECONDS"
+            )
+        if self.session_cookie_samesite == "none" and not self.session_cookie_secure:
+            raise ValueError("SameSite=None requires SESSION_COOKIE_SECURE=true")
+
         origins = self.allowed_cors_origins
         if self.app_env in {"staging", "production"}:
             if not origins:
                 raise ValueError("CORS_ORIGINS must specify explicit origins in staging/production")
             if "*" in origins:
                 raise ValueError("Wildcard '*' CORS origin is forbidden in staging/production")
+            if not self.session_cookie_secure:
+                raise ValueError("SESSION_COOKIE_SECURE must be true in staging/production")
+            secret = (self.auth_csrf_secret or "").strip()
+            if len(secret) < 32:
+                raise ValueError(
+                    "AUTH_CSRF_SECRET must be at least 32 characters in staging/production"
+                )
         return self
 
 

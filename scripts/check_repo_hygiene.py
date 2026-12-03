@@ -8,12 +8,15 @@ REQUIRED_DOCS = (
     "docs/architecture/APPLICATION_BOUNDARIES.md",
     "docs/architecture/DEPLOYMENT_ARCHITECTURE.md",
     "docs/architecture/IDENTITY_ARCHITECTURE.md",
+    "docs/architecture/AUTHENTICATION_ARCHITECTURE.md",
     "docs/security/SECURITY_MODEL.md",
     "docs/security/TENANT_ISOLATION.md",
     "docs/security/DIAGNOSTIC_SECURITY.md",
     "docs/security/IDENTITY_SECURITY.md",
+    "docs/security/AUTHENTICATION_SECURITY.md",
     "docs/database/DATABASE_CONVENTIONS.md",
     "docs/database/IDENTITY_SCHEMA.md",
+    "docs/database/AUTHENTICATION_SCHEMA.md",
     "docs/api/API_CONVENTIONS.md",
     "docs/decisions/ADR-001-modular-monolith.md",
     "docs/decisions/ADR-002-shared-postgresql-multi-tenancy.md",
@@ -21,6 +24,7 @@ REQUIRED_DOCS = (
     "docs/decisions/ADR-004-python-windows-diagnostic-agent.md",
     "docs/decisions/ADR-005-deployment-strategy.md",
     "docs/decisions/ADR-006-role-scope-and-assignment-strategy.md",
+    "docs/decisions/ADR-007-session-and-csrf-design.md",
 )
 
 SKIP_SCAN_DIRS = {

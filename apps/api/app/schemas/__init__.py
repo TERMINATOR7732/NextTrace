@@ -1,5 +1,11 @@
 """Shared Pydantic response and domain boundary schemas."""
 
+from app.schemas.auth import (
+    AuthenticatedUserResponse,
+    CsrfTokenResponse,
+    LoginRequest,
+    LogoutResponse,
+)
 from app.schemas.authorization import (
     GlobalRoleAssignmentInput,
     PermissionRead,
@@ -15,9 +21,13 @@ from app.schemas.organization import OrganizationCreateInput, OrganizationRead
 __all__ = [
     "ApiErrorDetail",
     "ApiErrorResponse",
+    "AuthenticatedUserResponse",
+    "CsrfTokenResponse",
     "DependencyStatus",
     "GlobalRoleAssignmentInput",
     "HealthResponse",
+    "LoginRequest",
+    "LogoutResponse",
     "MembershipCreateInput",
     "MembershipRead",
     "OrganizationCreateInput",

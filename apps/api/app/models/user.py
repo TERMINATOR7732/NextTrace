@@ -53,6 +53,17 @@ class User(TimestampMixin, Base):
         back_populates="user",
         passive_deletes=True,
     )
+    credential = relationship(
+        "UserCredential",
+        back_populates="user",
+        uselist=False,
+        passive_deletes=True,
+    )
+    sessions = relationship(
+        "UserSession",
+        back_populates="user",
+        passive_deletes=True,
+    )
 
     @property
     def is_active(self) -> bool:

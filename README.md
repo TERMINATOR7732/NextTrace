@@ -112,10 +112,14 @@ pip install --no-deps -e .
 uvicorn app.main:app --reload --port 8000
 ```
 
-Available M00 endpoints:
+Available backend endpoints:
 
 - `GET /api/v1/health` — Process liveness check (`200 OK`)
 - `GET /api/v1/ready` — Dependency readiness check (`200 OK` when PostgreSQL is reachable; `503 Service Unavailable` otherwise)
+- `POST /api/v1/auth/login` — Authenticate with email/password and receive an `HttpOnly` session cookie
+- `POST /api/v1/auth/logout` — Revoke current session and clear cookie (CSRF-protected)
+- `GET /api/v1/auth/me` — Return current authenticated user profile
+- `GET /api/v1/auth/csrf` — Obtain session-bound `X-CSRF-Token`
 
 ---
 
@@ -182,8 +186,9 @@ TEST_DATABASE_URL="postgresql+psycopg://USER:PASSWORD@localhost:5432/DATABASE" p
 ## Milestone Roadmap
 
 - **M00 (Completed):** Foundation & Repository Architecture
-- **M01.1 (Current):** Identity, Organization, Membership & Role/Permission Data Foundation (no login/session endpoints yet)
-- **M01.2+:** Authentication (Argon2id + server sessions), RBAC Enforcement & Tenant Isolation
+- **M01.1 (Completed):** Identity, Organization, Membership & Role/Permission Data Foundation
+- **M01.2 (Current):** Authentication (Argon2id + opaque server sessions + CSRF + throttling + audit)
+- **M01.3+:** RBAC Enforcement & Multi-Tenant Isolation (RLS)
 - **M02:** Customer Support Portal & Ticket Engineering Workflows
 - **M03:** Windows PSE Diagnostic Agent & Isolated Evidence Collection
 - **M04+:** SLA/Escalation Engine, Incident/Problem Management, Knowledge Base & Operational Analytics

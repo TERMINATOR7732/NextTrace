@@ -37,8 +37,9 @@ _QUERY_SECRET_RE = re.compile(
 
 # 5. Key=value or JSON-style "key": "value" secrets and env vars
 _KV_SECRET_RE = re.compile(
-    r"((?:[\"']?\b(?:password|passwd|pwd|secret|secret_key|session_secret|api_key|apikey|"
-    r"x-api-key|access_token|refresh_token|auth_token|private_key|database_url)\b[\"']?)"
+    r"((?:[\"']?\b(?:password|passwd|pwd|password_hash|secret|secret_key|session_secret|"
+    r"auth_csrf_secret|api_key|apikey|x-api-key|x-csrf-token|csrf_token|access_token|"
+    r"refresh_token|auth_token|token_hash|private_key|database_url)\b[\"']?)"
     r"\s*[:=]\s*[\"']?)([^\"'\s,;}\]&]+)",
     re.IGNORECASE,
 )

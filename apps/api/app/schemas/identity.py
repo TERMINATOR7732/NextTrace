@@ -5,6 +5,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.core.domain_errors import DomainValidationError
 from app.models.enums import AccountStatus, AccountType
 from app.services.validators import normalize_and_validate_email, validate_display_name
 
@@ -20,12 +21,18 @@ class UserCreateInput(BaseModel):
     @field_validator("email")
     @classmethod
     def _validate_email(cls, value: str) -> str:
-        return normalize_and_validate_email(value)
+        try:
+            return normalize_and_validate_email(value)
+        except DomainValidationError as exc:
+            raise ValueError(str(exc)) from exc
 
     @field_validator("display_name")
     @classmethod
     def _validate_display_name(cls, value: str) -> str:
-        return validate_display_name(value, field_label="Display name")
+        try:
+            return validate_display_name(value, field_label="Display name")
+        except DomainValidationError as exc:
+            raise ValueError(str(exc)) from exc
 
 
 class UserRead(BaseModel):

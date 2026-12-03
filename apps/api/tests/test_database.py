@@ -12,7 +12,7 @@ from app.database.base import Base
 from app.database.session import check_database_connection, dispose_engine
 
 
-def test_sqlalchemy_base_has_naming_conventions_and_m01_1_tables() -> None:
+def test_sqlalchemy_base_has_naming_conventions_and_m01_2_tables() -> None:
     assert "fk" in Base.metadata.naming_convention
     assert "uq" in Base.metadata.naming_convention
     expected_tables = {
@@ -23,17 +23,21 @@ def test_sqlalchemy_base_has_naming_conventions_and_m01_1_tables() -> None:
         "role_permissions",
         "user_global_roles",
         "organization_memberships",
+        "user_credentials",
+        "user_sessions",
+        "auth_login_attempts",
+        "auth_audit_events",
     }
     assert set(Base.metadata.tables.keys()) == expected_tables
 
 
-def test_alembic_head_revision_is_m01_1() -> None:
+def test_alembic_head_revision_is_m01_2() -> None:
     api_root = Path(__file__).resolve().parents[1]
     alembic_cfg = Config(str(api_root / "alembic.ini"))
     alembic_cfg.set_main_option("script_location", str(api_root / "migrations"))
 
     script = ScriptDirectory.from_config(alembic_cfg)
-    assert script.get_heads() == ["20261203_0002"]
+    assert script.get_heads() == ["20261203_0003"]
 
 
 def test_database_connectivity_reports_not_configured_without_url() -> None:
