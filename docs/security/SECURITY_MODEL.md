@@ -29,8 +29,9 @@ When authentication is introduced in M01, it must implement:
 6. **Login Throttling:** Rate limiting and progressive backoff on failed authentication attempts without exposing account existence.
 7. **Password Reset Security:** Short-lived, single-use, hashed reset tokens invalidating active sessions upon completion.
 
-## 5. Authorization & Audit Requirements (M01+)
+## 5. Authorization & Audit Requirements (M01.3+ / M01.4)
 
-- **RBAC + Resource-Level Authorization:** Role checks alone are insufficient; every resource query and mutation must verify tenant ownership and role permissions.
-- **Platform vs. Customer Separation:** Internal NextTrace staff permissions are modeled separately from customer organization roles.
-- **Audit Trail:** Security-relevant events (sign-in, session revocation, permission changes, cross-tenant support access, diagnostic execution) will write append-only audit records with actor ID, organization context, timestamp, and correlation ID.
+- **RBAC Enforcement (Implemented in M01.3):** Authoritative database resolution of global internal roles (`user_global_roles`) and organization-scoped customer roles (`organization_memberships`) via `app/authorization/`. Role-scope boundaries, active account/membership/organization checks, and `authz_denied` auditing are enforced on the backend.
+- **Tenant Isolation Hardening (Planned M01.4):** Resource-level tenant scoping and PostgreSQL Row-Level Security (RLS) evaluation across domain tables.
+- **Platform vs. Customer Separation:** Internal NextTrace staff permissions are modeled and enforced separately from customer organization roles.
+- **Audit Trail:** Authentication and authorization denial events (`login_*`, `logout`, `session_*`, `authz_denied`) write append-only records to `auth_audit_events` with actor ID, session ID, correlation ID, and timestamp.

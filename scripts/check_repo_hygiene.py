@@ -9,6 +9,7 @@ REQUIRED_DOCS = (
     "docs/architecture/DEPLOYMENT_ARCHITECTURE.md",
     "docs/architecture/IDENTITY_ARCHITECTURE.md",
     "docs/architecture/AUTHENTICATION_ARCHITECTURE.md",
+    "docs/architecture/AUTHORIZATION_ARCHITECTURE.md",
     "docs/security/SECURITY_MODEL.md",
     "docs/security/TENANT_ISOLATION.md",
     "docs/security/DIAGNOSTIC_SECURITY.md",
@@ -25,6 +26,7 @@ REQUIRED_DOCS = (
     "docs/decisions/ADR-005-deployment-strategy.md",
     "docs/decisions/ADR-006-role-scope-and-assignment-strategy.md",
     "docs/decisions/ADR-007-session-and-csrf-design.md",
+    "docs/decisions/ADR-008-rbac-enforcement-design.md",
 )
 
 SKIP_SCAN_DIRS = {

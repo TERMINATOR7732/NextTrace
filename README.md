@@ -187,8 +187,9 @@ TEST_DATABASE_URL="postgresql+psycopg://USER:PASSWORD@localhost:5432/DATABASE" p
 
 - **M00 (Completed):** Foundation & Repository Architecture
 - **M01.1 (Completed):** Identity, Organization, Membership & Role/Permission Data Foundation
-- **M01.2 (Current):** Authentication (Argon2id + opaque server sessions + CSRF + throttling + audit)
-- **M01.3+:** RBAC Enforcement & Multi-Tenant Isolation (RLS)
+- **M01.2 (Completed):** Authentication (Argon2id + opaque server sessions + CSRF + throttling + audit)
+- **M01.3 (Current):** RBAC Enforcement & Backend Authorization (`app/authorization/`)
+- **M01.4:** Multi-Tenant Isolation Hardening & PostgreSQL RLS Evaluation
 - **M02:** Customer Support Portal & Ticket Engineering Workflows
 - **M03:** Windows PSE Diagnostic Agent & Isolated Evidence Collection
 - **M04+:** SLA/Escalation Engine, Incident/Problem Management, Knowledge Base & Operational Analytics

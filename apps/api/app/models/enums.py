@@ -76,3 +76,4 @@ class AuthEventType(StrEnum):
     LOGOUT = "logout"
     SESSION_EXPIRED = "session_expired"
     SESSION_REVOKED = "session_revoked"
+    AUTHZ_DENIED = "authz_denied"
