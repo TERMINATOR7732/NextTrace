@@ -1,8 +1,9 @@
-"""Database foundation, Alembic baseline, and optional live PostgreSQL tests."""
+"""Database foundation, Alembic revisions, and optional live PostgreSQL integration tests."""
 
 import os
 from pathlib import Path
 
+import app.models  # noqa: F401
 import pytest
 from alembic.config import Config
 from alembic.script import ScriptDirectory
@@ -11,20 +12,28 @@ from app.database.base import Base
 from app.database.session import check_database_connection, dispose_engine
 
 
-def test_sqlalchemy_base_has_naming_conventions_and_no_premature_tables() -> None:
+def test_sqlalchemy_base_has_naming_conventions_and_m01_1_tables() -> None:
     assert "fk" in Base.metadata.naming_convention
     assert "uq" in Base.metadata.naming_convention
-    assert len(Base.metadata.tables) == 0
+    expected_tables = {
+        "users",
+        "organizations",
+        "roles",
+        "permissions",
+        "role_permissions",
+        "user_global_roles",
+        "organization_memberships",
+    }
+    assert set(Base.metadata.tables.keys()) == expected_tables
 
 
-def test_alembic_baseline_revision_is_valid() -> None:
+def test_alembic_head_revision_is_m01_1() -> None:
     api_root = Path(__file__).resolve().parents[1]
     alembic_cfg = Config(str(api_root / "alembic.ini"))
     alembic_cfg.set_main_option("script_location", str(api_root / "migrations"))
 
     script = ScriptDirectory.from_config(alembic_cfg)
-    heads = script.get_heads()
-    assert heads == ["20261203_0001"]
+    assert script.get_heads() == ["20261203_0002"]
 
 
 def test_database_connectivity_reports_not_configured_without_url() -> None:
@@ -57,6 +66,7 @@ def test_alembic_upgrade_downgrade_roundtrip_when_test_database_url_is_provided(
         pytest.skip("TEST_DATABASE_URL is not set; skipping live Alembic roundtrip check")
 
     from alembic import command
+    from sqlalchemy import create_engine, inspect, text
 
     api_root = Path(__file__).resolve().parents[1]
     alembic_cfg = Config(str(api_root / "alembic.ini"))
@@ -64,5 +74,18 @@ def test_alembic_upgrade_downgrade_roundtrip_when_test_database_url_is_provided(
     alembic_cfg.set_main_option("sqlalchemy.url", test_db_url)
 
     command.upgrade(alembic_cfg, "head")
+    engine = create_engine(test_db_url)
+    try:
+        inspector = inspect(engine)
+        assert "users" in inspector.get_table_names()
+        assert "organizations" in inspector.get_table_names()
+        with engine.connect() as conn:
+            role_count = conn.execute(text("SELECT COUNT(*) FROM roles")).scalar_one()
+            perm_count = conn.execute(text("SELECT COUNT(*) FROM permissions")).scalar_one()
+            assert role_count == 5
+            assert perm_count == 13
+    finally:
+        engine.dispose()
+
     command.downgrade(alembic_cfg, "base")
     command.upgrade(alembic_cfg, "head")

@@ -181,8 +181,9 @@ TEST_DATABASE_URL="postgresql+psycopg://USER:PASSWORD@localhost:5432/DATABASE" p
 
 ## Milestone Roadmap
 
-- **M00 (Current):** Foundation & Repository Architecture
-- **M01:** Authentication (Argon2id + server sessions), Customer Organizations, RBAC & Tenant Isolation
+- **M00 (Completed):** Foundation & Repository Architecture
+- **M01.1 (Current):** Identity, Organization, Membership & Role/Permission Data Foundation (no login/session endpoints yet)
+- **M01.2+:** Authentication (Argon2id + server sessions), RBAC Enforcement & Tenant Isolation
 - **M02:** Customer Support Portal & Ticket Engineering Workflows
 - **M03:** Windows PSE Diagnostic Agent & Isolated Evidence Collection
 - **M04+:** SLA/Escalation Engine, Incident/Problem Management, Knowledge Base & Operational Analytics
