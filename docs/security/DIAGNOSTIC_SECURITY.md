@@ -1,0 +1,22 @@
+# Diagnostic Agent Security Model
+
+## 1. Overview
+
+The future Windows PSE Diagnostic Agent (`agent/pse-agent`, deferred beyond M00) executes diagnostic workflows requested during support engineering investigations. Because diagnostics may inspect logs, system telemetry, or customer-supplied artifacts, the agent operates under a strict least-privilege containment model.
+
+## 2. Trust Boundary
+
+- The diagnostic agent runs on an internal PSE's Windows workstation—**never** inside the NextTrace API host and **never** inside a customer's browser.
+- The agent is treated as an untrusted execution environment relative to the core database: it holds **no** database credentials and only interacts with `apps/api` via authenticated, scoped HTTPS endpoints.
+
+## 3. Mandatory Isolation Controls (M03+)
+
+1. **No Docker Socket Mounting:** Containers launched by the agent must never mount `/var/run/docker.sock` or Windows named Docker pipes.
+2. **No Privileged Containers:** `--privileged` and dangerous Linux capabilities (`CAP_SYS_ADMIN`, `CAP_NET_ADMIN`, host PID/network namespaces) are forbidden.
+3. **No Arbitrary Shell Execution:** The agent must only invoke pre-registered, versioned diagnostic operation manifests with validated typed parameters—never raw user-supplied shell strings.
+4. **Restricted Outbound Connectivity:** Diagnostic containers run with outbound networking disabled (`--network=none`) by default unless a specific approved operation explicitly requires an allowlisted target.
+5. **Resource Limits:** Every diagnostic container must enforce hard CPU quotas, memory limits, PID limits, and read-only root filesystems where applicable.
+6. **Execution Timeouts:** Bounded wall-clock timeouts terminate hung diagnostic containers automatically.
+7. **Automatic Cleanup:** Containers, temporary scratch volumes, and intermediate files are forcefully removed immediately after output capture (including on failure/timeout).
+8. **Output Redaction:** Standard output, standard error, and collected evidence bundles pass through deterministic secret/PII redaction rules before upload to NextTrace storage.
+9. **Auditable Execution History:** Every diagnostic run records who requested it, which ticket/organization it belonged to, the exact manifest ID and version, input parameter hashes, exit status, and timestamps.

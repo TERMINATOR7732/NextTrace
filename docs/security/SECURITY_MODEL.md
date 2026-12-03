@@ -1,0 +1,36 @@
+# NextTrace Security Model
+
+## 1. Security Posture in M00
+
+M00 establishes foundational security hygiene (secrets isolation, strict CORS validation, structured log redaction, safe error envelopes, and security response headers) while explicitly deferring authentication and authorization implementation to **M01**.
+
+## 2. Secrets Handling
+
+- **Zero Committed Secrets:** `.env` and `.env.*` (except `.env.example`) are excluded via `.gitignore` and verified in CI.
+- **Placeholder Examples Only:** `.env.example` and `docker-compose.dev.yml` contain no real passwords, API keys, or session secrets.
+- **Log Redaction:** `app/core/logging.py` masks PostgreSQL connection passwords and `Bearer` tokens before emitting JSON logs.
+- **No Error Leakage:** `app/core/exceptions.py` returns a uniform error envelope containing `code`, safe `message`, and `correlation_id` without stack traces, filesystem paths, or environment values.
+
+## 3. Transport and CORS Policy
+
+- Production deployments must terminate TLS at the edge/proxy and serve both frontend and backend exclusively over HTTPS.
+- `CORS_ORIGINS` requires explicit origin URLs in `staging` and `production`; wildcard `*` is rejected by `Settings` validation (`app/core/config.py`).
+- Baseline HTTP hardening headers (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`) are attached to all API responses.
+
+## 4. Future Authentication Requirements (M01)
+
+When authentication is introduced in M01, it must implement:
+
+1. **Custom FastAPI Authentication:** No third-party hosted auth dependency lock-in; full control over session lifecycle and tenant bindings.
+2. **Argon2id Password Hashing:** Using memory-hard parameters appropriate for production authentication.
+3. **Server-Managed Sessions:** Opaque high-entropy session identifiers stored server-side (hashed at rest in PostgreSQL), transmitted via `HttpOnly`, `Secure`, `SameSite=Lax` (or `Strict` where appropriate) cookies.
+4. **Session Revocation:** Immediate server-side invalidation on logout, password reset, privilege change, or administrative revocation.
+5. **CSRF Protection:** Synchronizer/double-submit or custom-header verification for state-changing cookie-authenticated requests.
+6. **Login Throttling:** Rate limiting and progressive backoff on failed authentication attempts without exposing account existence.
+7. **Password Reset Security:** Short-lived, single-use, hashed reset tokens invalidating active sessions upon completion.
+
+## 5. Authorization & Audit Requirements (M01+)
+
+- **RBAC + Resource-Level Authorization:** Role checks alone are insufficient; every resource query and mutation must verify tenant ownership and role permissions.
+- **Platform vs. Customer Separation:** Internal NextTrace staff permissions are modeled separately from customer organization roles.
+- **Audit Trail:** Security-relevant events (sign-in, session revocation, permission changes, cross-tenant support access, diagnostic execution) will write append-only audit records with actor ID, organization context, timestamp, and correlation ID.

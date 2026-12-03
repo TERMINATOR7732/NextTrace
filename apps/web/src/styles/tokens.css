@@ -1,0 +1,14 @@
+:root {
+  --nt-bg-canvas: #fafafa;
+  --nt-bg-surface: #ffffff;
+  --nt-bg-subtle: #f4f4f5;
+  --nt-border-hairline: #e4e4e7;
+  --nt-border-strong: #d4d4d8;
+  --nt-text-primary: #09090b;
+  --nt-text-secondary: #52525b;
+  --nt-text-muted: #71717a;
+  --nt-accent-ink: #0f172a;
+  --nt-focus-ring: #2563eb;
+  --nt-radius-sm: 0.25rem;
+  --nt-radius-md: 0.375rem;
+}

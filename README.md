@@ -1,0 +1,188 @@
+# NextTrace
+
+**Enterprise Product Support Engineering Operations Platform**
+
+NextTrace connects customer support, engineering investigation, controlled diagnostic execution, and operational intelligence through auditable, multi-tenant workflows.
+
+> **Current Status:** **Milestone M00 (Foundation & Repository Architecture)**
+> M00 establishes the repository structure, FastAPI backend foundation, PostgreSQL/Alembic migration infrastructure, React/TypeScript application shell, testing harnesses, CI pipeline, and security/architecture documentation. Customer portal, authentication, ticketing, and the Windows diagnostic agent are intentionally deferred to M01+.
+
+---
+
+## Architecture Overview
+
+NextTrace is structured as a modular monolith backend paired with an independent web client and a deferred standalone Windows diagnostic agent:
+
+- `apps/web` — React + TypeScript + Vite + Tailwind CSS + Lucide icons application shell
+- `apps/api` — Python 3.12 + FastAPI + SQLAlchemy 2.x + Alembic + Pydantic v2 modular monolith API
+- `agent/pse-agent` — Reserved for the future Windows Python PSE Diagnostic Agent (M03+)
+- `packages/contracts` — Reserved for shared API/diagnostic schemas (post-M00)
+- `infrastructure/` — Disposable local dev PostgreSQL Compose config and future deployment notes
+- `docs/` — Architecture, application boundaries, deployment portability, security model, database conventions, and ADRs
+
+---
+
+## Technology Stack
+
+| Layer | Technology |
+|---|---|
+| **Frontend** | React 18, TypeScript (strict), Vite 6, Tailwind CSS 3, Lucide React, React Router |
+| **Frontend Testing** | Vitest, React Testing Library, Playwright |
+| **Backend** | Python 3.12+, FastAPI, Pydantic v2, pydantic-settings, Uvicorn |
+| **Database & Migrations** | PostgreSQL 16+, SQLAlchemy 2.x, psycopg v3, Alembic |
+| **Backend Tooling** | pytest, httpx, Ruff, mypy (strict) |
+| **CI** | GitHub Actions |
+
+---
+
+## Prerequisites
+
+- **Node.js** 20+ (tested on Node v24) and **npm**
+- **Python** 3.12+ and `pip` / `venv`
+- **PostgreSQL 16+** (local install, or **Docker Desktop / Docker Engine** for the optional disposable dev Compose database)
+
+> **Note:** Docker is **not** required to run the frontend (`apps/web`) or backend unit tests.
+
+---
+
+## Environment Configuration
+
+1. Copy the root environment template:
+
+   ```bash
+   cp .env.example .env
+   ```
+
+2. Update `.env` locally with your disposable local database credentials if running PostgreSQL. Never commit `.env` or any real credentials.
+
+Key variables in `.env.example`:
+
+- `APP_ENV` (`development` | `test` | `staging` | `production`)
+- `APP_NAME` (`NextTrace`)
+- `API_V1_PREFIX` (`/api/v1`)
+- `DATABASE_URL` (`postgresql+psycopg://USER:PASSWORD@HOST:5432/DATABASE`)
+- `CORS_ORIGINS` (explicit comma-separated origins, e.g., `http://localhost:5173`)
+- `LOG_LEVEL` (`INFO`)
+- `VITE_API_BASE_URL` (`http://localhost:8000`)
+
+---
+
+## Local Development Setup
+
+### 1. Frontend (`apps/web`)
+
+```bash
+cd apps/web
+npm install
+npm run dev
+```
+
+The application shell runs at `http://localhost:5173`.
+
+### 2. PostgreSQL (Optional Disposable Local Container)
+
+To start a local development-only PostgreSQL 16 container (bound to `127.0.0.1:5432`):
+
+```bash
+POSTGRES_USER=nexttrace POSTGRES_PASSWORD=change-me-local POSTGRES_DB=nexttrace_dev \
+  docker compose -f infrastructure/docker/docker-compose.dev.yml up -d
+```
+
+To stop without removing data:
+
+```bash
+docker compose -f infrastructure/docker/docker-compose.dev.yml down
+```
+
+To reset and wipe disposable local database data completely:
+
+```bash
+docker compose -f infrastructure/docker/docker-compose.dev.yml down -v
+```
+
+### 3. Backend (`apps/api`)
+
+```bash
+cd apps/api
+python -m venv .venv
+# Linux/macOS: source .venv/bin/activate
+# Windows PowerShell: .\.venv\Scripts\Activate.ps1
+pip install --no-deps -r requirements.lock
+pip install --no-deps -e .
+uvicorn app.main:app --reload --port 8000
+```
+
+Available M00 endpoints:
+
+- `GET /api/v1/health` — Process liveness check (`200 OK`)
+- `GET /api/v1/ready` — Dependency readiness check (`200 OK` when PostgreSQL is reachable; `503 Service Unavailable` otherwise)
+
+---
+
+## Database Migrations (Alembic)
+
+Run from `apps/api` with `DATABASE_URL` configured:
+
+```bash
+# View migration history
+alembic history
+
+# Upgrade to latest revision
+alembic upgrade head
+
+# Downgrade one revision (disposable dev/test databases ONLY)
+alembic downgrade -1
+```
+
+M00 includes only a baseline revision (`20261203_0001_m00_baseline.py`) and defines no domain tables.
+
+---
+
+## Testing & Verification Commands
+
+### Frontend (`apps/web`)
+
+```bash
+cd apps/web
+npm run lint
+npm run typecheck
+npm run test
+npm run build
+npx playwright install chromium   # one-time browser install
+npm run test:e2e
+```
+
+### Backend (`apps/api`)
+
+```bash
+cd apps/api
+ruff check app tests migrations
+mypy app
+python -m pytest -v -m "not integration"
+python -m compileall app
+```
+
+To include live PostgreSQL integration tests:
+
+```bash
+TEST_DATABASE_URL="postgresql+psycopg://USER:PASSWORD@localhost:5432/DATABASE" python -m pytest -v
+```
+
+---
+
+## Troubleshooting
+
+- **PowerShell `npm.ps1 cannot be loaded` on Windows:** Invoke `npm.cmd` / `npx.cmd` or configure an appropriate user PowerShell execution policy.
+- **Windows `python` opens Microsoft Store alias:** Use the explicit Python 3.12 interpreter path or activate `apps/api/.venv` before running commands.
+- **`GET /api/v1/ready` returns `503`:** Expected when `DATABASE_URL` is unset or PostgreSQL is stopped. Verify PostgreSQL is running and `DATABASE_URL` uses `postgresql+psycopg://`.
+- **Playwright fails with missing browser executable:** Run `npx playwright install chromium` inside `apps/web`.
+
+---
+
+## Milestone Roadmap
+
+- **M00 (Current):** Foundation & Repository Architecture
+- **M01:** Authentication (Argon2id + server sessions), Customer Organizations, RBAC & Tenant Isolation
+- **M02:** Customer Support Portal & Ticket Engineering Workflows
+- **M03:** Windows PSE Diagnostic Agent & Isolated Evidence Collection
+- **M04+:** SLA/Escalation Engine, Incident/Problem Management, Knowledge Base & Operational Analytics

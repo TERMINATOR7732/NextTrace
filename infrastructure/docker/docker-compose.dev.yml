@@ -1,0 +1,35 @@
+# Development-only PostgreSQL service for local NextTrace work.
+# Not intended for production deployment.
+#
+# Usage:
+#   docker compose --env-file ../../.env -f infrastructure/docker/docker-compose.dev.yml up -d
+#
+# Required environment variables (set in `.env` or shell, never commit real passwords):
+#   POSTGRES_USER
+#   POSTGRES_PASSWORD
+#   POSTGRES_DB
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: nexttrace-dev-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-nexttrace}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env or environment}
+      POSTGRES_DB: ${POSTGRES_DB:-nexttrace_dev}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - nexttrace_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-nexttrace} -d ${POSTGRES_DB:-nexttrace_dev}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  nexttrace_pg_data:
+    name: nexttrace_dev_pg_data

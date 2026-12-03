@@ -1,0 +1,45 @@
+# NextTrace Application Boundaries
+
+## 1. Overview
+
+NextTrace serves two distinct human user groups and one non-human agent runtime through strictly separated trust and application boundaries.
+
+## 2. Surfaces and Actors
+
+### 2.1 Customer-Facing Web Surface
+- **Actors:** Authorized users belonging to external customer organizations.
+- **Capabilities (Future Milestones):** Submit and track support tickets, view customer-visible updates, inspect approved diagnostic findings shared with their organization.
+- **Hard Restrictions:**
+  - Cannot view internal PSE investigation notes, escalation internals, or workforce metrics.
+  - Cannot view or infer the existence of any other customer organization.
+  - Cannot trigger or configure internal PSE diagnostic agents directly.
+
+### 2.2 Internal Product Support Engineering (PSE) Web Surface
+- **Actors:** Internal employees of the NextTrace operating company (PSEs, team leads, support managers, platform administrators).
+- **Capabilities (Future Milestones):** Triage cross-customer queues, record internal investigation notes, manage escalations/incidents, request/review diagnostic runs, and consult operational analytics.
+- **Hard Restrictions:**
+  - Every cross-organization action must be explicitly authorized via platform-level internal roles and recorded in an immutable audit log.
+  - Internal notes must be structurally separated from customer-visible comments at both the schema and API serializer levels.
+
+### 2.3 Backend API Boundary (`apps/api`)
+- **Single Source of Truth:** All state transitions, tenant scoping, RBAC checks, and input validation happen inside FastAPI services.
+- **Explicit Response Schemas:** Customer-facing endpoints and internal-facing endpoints must use distinct Pydantic response models so internal fields cannot leak by accidental ORM serialization.
+- **No Trust in Client Claims:** Browser-supplied headers, query parameters, or JSON body organization IDs must never bypass or override the authenticated server-side session and membership context.
+
+### 2.4 Diagnostic Agent Boundary (`agent/pse-agent`, Planned M03+)
+- **Actors:** Registered Windows diagnostic agent running on an internal PSE workstation.
+- **Trust Posture:** Treated as a constrained, separately authenticated execution worker—not a trusted database client.
+- **Restrictions:**
+  - Never receives direct PostgreSQL credentials.
+  - Communicates exclusively over HTTPS with the NextTrace API using scoped agent credentials.
+  - Executes only manifest-approved operations inside unprivileged isolated containers.
+
+## 3. Trust Boundary Matrix
+
+| Boundary Crossing | Caller | Receiver | Verification Required (M01+/M03+) |
+|---|---|---|---|
+| Browser -> API | Customer / PSE Browser | FastAPI (`apps/api`) | Server session cookie, CSRF token, RBAC, tenant check |
+| API -> PostgreSQL | FastAPI | PostgreSQL | Scoped DB role, parameterized queries, tenant predicates + RLS |
+| API -> Object Storage | FastAPI | Private Bucket | Backend authorization before issuing short-lived signed URLs |
+| Agent -> API | Windows PSE Agent | FastAPI | Agent registration token, operation lease, schema validation |
+| Agent -> Container | Windows PSE Agent | Local Container | No Docker socket, no privileged flag, memory/CPU/time caps |
