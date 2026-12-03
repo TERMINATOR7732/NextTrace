@@ -22,9 +22,9 @@ NextTrace serves two distinct human user groups and one non-human agent runtime 
   - Internal notes must be structurally separated from customer-visible comments at both the schema and API serializer levels.
 
 ### 2.3 Backend API Boundary (`apps/api`)
-- **Single Source of Truth:** All state transitions, tenant scoping, RBAC checks, and input validation happen inside FastAPI services.
+- **Single Source of Truth:** All state transitions, tenant scoping (`app/tenancy/`), RBAC checks (`app/authorization/`), and input validation happen inside FastAPI services.
 - **Explicit Response Schemas:** Customer-facing endpoints and internal-facing endpoints must use distinct Pydantic response models so internal fields cannot leak by accidental ORM serialization.
-- **No Trust in Client Claims:** Browser-supplied headers, query parameters, or JSON body organization IDs must never bypass or override the authenticated server-side session and membership context.
+- **No Trust in Client Claims:** Browser-supplied headers, query parameters, or JSON body organization IDs must never bypass or override the authenticated server-side session, membership, or `OrganizationSupportGrant` context.
 
 ### 2.4 Diagnostic Agent Boundary (`agent/pse-agent`, Planned M03+)
 - **Actors:** Registered Windows diagnostic agent running on an internal PSE workstation.

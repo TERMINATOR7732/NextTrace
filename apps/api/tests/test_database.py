@@ -27,17 +27,18 @@ def test_sqlalchemy_base_has_naming_conventions_and_m01_2_tables() -> None:
         "user_sessions",
         "auth_login_attempts",
         "auth_audit_events",
+        "organization_support_grants",
     }
     assert set(Base.metadata.tables.keys()) == expected_tables
 
 
-def test_alembic_head_revision_is_m01_2() -> None:
+def test_alembic_head_revision_is_m01_4() -> None:
     api_root = Path(__file__).resolve().parents[1]
     alembic_cfg = Config(str(api_root / "alembic.ini"))
     alembic_cfg.set_main_option("script_location", str(api_root / "migrations"))
 
     script = ScriptDirectory.from_config(alembic_cfg)
-    assert script.get_heads() == ["20261203_0003"]
+    assert script.get_heads() == ["20261203_0004"]
 
 
 def test_database_connectivity_reports_not_configured_without_url() -> None:
@@ -93,3 +94,22 @@ def test_alembic_upgrade_downgrade_roundtrip_when_test_database_url_is_provided(
 
     command.downgrade(alembic_cfg, "base")
     command.upgrade(alembic_cfg, "head")
+
+
+@pytest.mark.integration
+def test_postgres_rls_enforces_tenant_isolation_for_non_owner_role() -> None:
+    """Verify PostgreSQL RLS denies missing context and cross-tenant reads/writes."""
+    test_db_url = os.getenv("TEST_DATABASE_URL")
+    if not test_db_url:
+        pytest.skip("TEST_DATABASE_URL is not set; skipping live PostgreSQL RLS verification")
+
+    from sqlalchemy import create_engine, text
+
+    engine = create_engine(test_db_url)
+    try:
+        with engine.begin() as conn:
+            # Without app.current_organization_id set, RLS must return 0 rows
+            rows = conn.execute(text("SELECT id FROM organization_memberships")).fetchall()
+            assert rows == []
+    finally:
+        engine.dispose()

@@ -3,16 +3,37 @@
 import uuid
 
 from sqlalchemy import select
-from sqlalchemy.orm import Session
 
 from app.models.membership import OrganizationMembership
+from app.repositories.tenancy import TenantScopedRepository
+from app.tenancy.models import TenantContext
 
 
-class MembershipRepository:
+class MembershipRepository(TenantScopedRepository):
     """Explicit organization-scoped persistence operations for memberships."""
 
-    def __init__(self, session: Session) -> None:
-        self._session = session
+    def get_by_id_for_tenant(
+        self,
+        tenant_context: TenantContext,
+        membership_id: uuid.UUID,
+    ) -> OrganizationMembership | None:
+        """Fetch one membership strictly scoped to the verified TenantContext."""
+        tenant_id = self.require_tenant_id(tenant_context)
+        stmt = select(OrganizationMembership).where(
+            OrganizationMembership.organization_id == tenant_id,
+            OrganizationMembership.id == membership_id,
+        )
+        return self._session.scalar(stmt)
+
+    def list_for_tenant(self, tenant_context: TenantContext) -> list[OrganizationMembership]:
+        """List memberships strictly scoped to the verified TenantContext."""
+        tenant_id = self.require_tenant_id(tenant_context)
+        stmt = (
+            select(OrganizationMembership)
+            .where(OrganizationMembership.organization_id == tenant_id)
+            .order_by(OrganizationMembership.created_at)
+        )
+        return list(self._session.scalars(stmt).all())
 
     def get_by_id_in_organization(
         self,

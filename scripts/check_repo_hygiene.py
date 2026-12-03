@@ -27,6 +27,7 @@ REQUIRED_DOCS = (
     "docs/decisions/ADR-006-role-scope-and-assignment-strategy.md",
     "docs/decisions/ADR-007-session-and-csrf-design.md",
     "docs/decisions/ADR-008-rbac-enforcement-design.md",
+    "docs/decisions/ADR-009-tenant-context-and-internal-support-grants.md",
 )
 
 SKIP_SCAN_DIRS = {

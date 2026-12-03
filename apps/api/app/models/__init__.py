@@ -21,6 +21,7 @@ from app.models.membership import OrganizationMembership
 from app.models.organization import Organization
 from app.models.permission import Permission
 from app.models.role import Role, RolePermission, UserGlobalRole
+from app.models.support_grant import OrganizationSupportGrant
 from app.models.user import User
 
 __all__ = [
@@ -34,6 +35,7 @@ __all__ = [
     "Organization",
     "OrganizationMembership",
     "OrganizationStatus",
+    "OrganizationSupportGrant",
     "Permission",
     "Role",
     "RoleKey",
