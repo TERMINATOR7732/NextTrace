@@ -17,8 +17,12 @@ from app.models.enums import (
     RoleKey,
     RoleScope,
     ThrottleScope,
+    TicketActivityType,
+    TicketActivityVisibility,
     TicketCategory,
     TicketImpact,
+    TicketMessageVisibility,
+    TicketPriority,
     TicketStatus,
 )
 from app.models.membership import OrganizationMembership
@@ -26,7 +30,12 @@ from app.models.organization import Organization
 from app.models.permission import Permission
 from app.models.role import Role, RolePermission, UserGlobalRole
 from app.models.support_grant import OrganizationSupportGrant
-from app.models.ticket import CustomerTicketEvent, Ticket
+from app.models.ticket import (
+    CustomerTicketEvent,
+    Ticket,
+    TicketActivityEvent,
+    TicketMessage,
+)
 from app.models.user import User
 
 __all__ = [
@@ -50,8 +59,14 @@ __all__ = [
     "RoleScope",
     "ThrottleScope",
     "Ticket",
+    "TicketActivityEvent",
+    "TicketActivityType",
+    "TicketActivityVisibility",
     "TicketCategory",
     "TicketImpact",
+    "TicketMessage",
+    "TicketMessageVisibility",
+    "TicketPriority",
     "TicketStatus",
     "User",
     "UserCredential",

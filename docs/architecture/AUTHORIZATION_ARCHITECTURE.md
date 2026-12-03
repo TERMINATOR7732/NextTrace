@@ -61,3 +61,18 @@ def create_org_ticket(
 ## 6. Integration Expectations for M01.4 (Tenant Isolation)
 
 M01.3 enforces RBAC and organization membership checks at the API/service boundary. M01.4 will build on `AuthorizationSubject.organization_context` to enforce database-level tenant isolation (including PostgreSQL Row-Level Security evaluation) and cross-tenant data protection across future domain modules.
+
+## 7. M03 Internal Ticket Endpoint Permissions
+
+All `/api/v1/internal/*` routes require `AccountType.INTERNAL` plus an active `OrganizationSupportGrant` for target organizations:
+
+| Endpoint | Required Permission(s) | Additional Policy |
+|---|---|---|
+| `GET /api/v1/internal/tickets` | `support.tickets.read` | Scoped to active support grants |
+| `GET /api/v1/internal/tickets/{id}` | `support.tickets.read` | `404` for out-of-scope orgs; `403` if no active grants |
+| `GET /api/v1/internal/tickets/{id}/activity` | `support.tickets.read` | `internal_only` events require `support.internal_notes.read` |
+| `GET /api/v1/internal/assignees` | `support.tickets.manage` | Returns active internal PSEs/Managers only |
+| `PATCH /api/v1/internal/tickets/{id}/assignment` | `support.tickets.manage` + CSRF | Target must be active internal PSE/Manager |
+| `PATCH /api/v1/internal/tickets/{id}/status` | `support.tickets.manage` + CSRF | `closed -> open` requires `RoleKey.SUPPORT_MANAGER` |
+| `PATCH /api/v1/internal/tickets/{id}/priority` | `support.tickets.manage` + CSRF | Records `priority_changed` internal event |
+| `POST /api/v1/internal/tickets/{id}/messages` | `support.tickets.manage` + CSRF | `internal_note` also requires `support.internal_notes.read` |

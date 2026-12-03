@@ -1,4 +1,9 @@
-import type { TicketCategory, TicketImpact, TicketStatus } from '@/lib/apiClient';
+import type {
+  TicketCategory,
+  TicketImpact,
+  TicketPriority,
+  TicketStatus,
+} from '@/lib/apiClient';
 
 export const TICKET_STATUS_LABELS: Record<TicketStatus, string> = {
   new: 'New',
@@ -39,6 +44,20 @@ export const TICKET_CATEGORY_LABELS: Record<TicketCategory, string> = {
   security: 'Security',
   integration: 'Integration',
   question: 'Question',
+};
+
+export const TICKET_PRIORITY_LABELS: Record<TicketPriority, string> = {
+  low: 'Low',
+  normal: 'Normal',
+  high: 'High',
+  urgent: 'Urgent',
+};
+
+export const TICKET_PRIORITY_STYLES: Record<TicketPriority, string> = {
+  low: 'bg-slate-100 text-slate-700 border-slate-200',
+  normal: 'bg-sky-50 text-sky-800 border-sky-200',
+  high: 'bg-amber-50 text-amber-800 border-amber-200',
+  urgent: 'bg-rose-50 text-rose-800 border-rose-200',
 };
 
 export function formatTicketTimestamp(isoValue: string): string {

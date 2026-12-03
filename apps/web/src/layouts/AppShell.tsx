@@ -1,5 +1,6 @@
 import {
   Activity,
+  Inbox,
   LayoutDashboard,
   LogIn,
   LogOut,
@@ -52,20 +53,22 @@ export function AppShell() {
               Foundation Overview
             </NavLink>
 
-            <NavLink
-              to="/portal"
-              end
-              className={({ isActive }) =>
-                `flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-                  isActive
-                    ? 'bg-slate-900 text-white'
-                    : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
-                }`
-              }
-            >
-              <Ticket className="h-4 w-4" />
-              Customer Portal
-            </NavLink>
+            {(!user || user.account_type === 'customer') && (
+              <NavLink
+                to="/portal"
+                end
+                className={({ isActive }) =>
+                  `flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+                    isActive
+                      ? 'bg-slate-900 text-white'
+                      : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
+                  }`
+                }
+              >
+                <Ticket className="h-4 w-4" />
+                Customer Portal
+              </NavLink>
+            )}
 
             {user?.account_type === 'customer' && activeOrganization && (
               <NavLink
@@ -82,6 +85,23 @@ export function AppShell() {
                 Create Ticket
               </NavLink>
             )}
+
+            {user?.account_type === 'internal' &&
+              (user.permissions ?? []).includes('support.tickets.read') && (
+                <NavLink
+                  to="/internal/tickets"
+                  className={({ isActive }) =>
+                    `flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+                      isActive
+                        ? 'bg-slate-900 text-white'
+                        : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
+                    }`
+                  }
+                >
+                  <Inbox className="h-4 w-4" />
+                  Support Queue
+                </NavLink>
+              )}
 
             <NavLink
               to="/system-status"

@@ -24,6 +24,7 @@ from app.services.auth import (
     AuthenticationError,
     LoginThrottledError,
     authenticate_with_password,
+    get_user_internal_auth_context,
     get_user_organization_summaries,
     logout_session,
     to_authenticated_user_response,
@@ -131,7 +132,14 @@ def read_current_user(
     """Return minimal authenticated user details from server-validated session."""
     response.headers["Cache-Control"] = "no-store"
     organizations = get_user_organization_summaries(db, auth_context.user)
-    return to_authenticated_user_response(auth_context.user, organizations=organizations)
+    global_roles, permissions, support_orgs = get_user_internal_auth_context(db, auth_context.user)
+    return to_authenticated_user_response(
+        auth_context.user,
+        organizations=organizations,
+        global_roles=global_roles,
+        permissions=permissions,
+        support_organizations=support_orgs,
+    )
 
 
 @router.get(

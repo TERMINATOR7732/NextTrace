@@ -1,9 +1,12 @@
 import { createBrowserRouter } from 'react-router-dom';
 
 import { AuthProvider } from '@/features/auth/AuthContext';
+import { InternalRoute } from '@/features/auth/InternalRoute';
 import { LoginPage } from '@/features/auth/LoginPage';
 import { ProtectedRoute } from '@/features/auth/ProtectedRoute';
 import { FoundationOverviewPage } from '@/features/foundation/FoundationOverviewPage';
+import { InternalQueuePage } from '@/features/internal/InternalQueuePage';
+import { InternalTicketWorkspacePage } from '@/features/internal/InternalTicketWorkspacePage';
 import { CreateTicketPage } from '@/features/portal/CreateTicketPage';
 import { CustomerDashboardPage } from '@/features/portal/CustomerDashboardPage';
 import { TicketDetailPage } from '@/features/portal/TicketDetailPage';
@@ -46,6 +49,19 @@ export const appRoutes = [
           {
             path: 'portal/tickets/:ticketId',
             element: <TicketDetailPage />,
+          },
+        ],
+      },
+      {
+        element: <InternalRoute />,
+        children: [
+          {
+            path: 'internal/tickets',
+            element: <InternalQueuePage />,
+          },
+          {
+            path: 'internal/tickets/:ticketId',
+            element: <InternalTicketWorkspacePage />,
           },
         ],
       },

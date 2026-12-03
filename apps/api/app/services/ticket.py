@@ -13,11 +13,12 @@ from app.models.enums import (
     TicketImpact,
     TicketStatus,
 )
-from app.models.ticket import Ticket
+from app.models.ticket import Ticket, TicketMessage
 from app.repositories.ticket import TicketRepository
 from app.schemas.ticket import (
     CustomerTicketDetail,
     CustomerTicketListResponse,
+    CustomerTicketReplyRead,
     CustomerTicketSummary,
     TicketCreateRequest,
 )
@@ -58,7 +59,25 @@ def to_customer_ticket_summary(ticket: Ticket) -> CustomerTicketSummary:
     )
 
 
-def to_customer_ticket_detail(ticket: Ticket) -> CustomerTicketDetail:
+def _to_customer_reply_read(message: TicketMessage) -> CustomerTicketReplyRead:
+    author_name = (
+        str(message.author.display_name)
+        if message.author is not None
+        else "NextTrace Support"
+    )
+    return CustomerTicketReplyRead(
+        id=message.id,
+        author_display_name=author_name,
+        body=message.body,
+        created_at=message.created_at,
+    )
+
+
+def to_customer_ticket_detail(
+    ticket: Ticket,
+    *,
+    customer_replies: list[TicketMessage] | None = None,
+) -> CustomerTicketDetail:
     """Map Ticket ORM entity to customer-safe detail schema."""
     return CustomerTicketDetail(
         id=ticket.id,
@@ -74,6 +93,9 @@ def to_customer_ticket_detail(ticket: Ticket) -> CustomerTicketDetail:
         description=ticket.description,
         assigned_engineer_display_name=_resolve_assigned_engineer_display_name(ticket),
         resolved_at=ticket.resolved_at,
+        customer_replies=[
+            _to_customer_reply_read(msg) for msg in (customer_replies or [])
+        ],
     )
 
 
@@ -135,4 +157,9 @@ def get_customer_ticket_detail(
     ticket = repo.get_by_id_for_tenant(tenant_context, ticket_id)
     if ticket is None:
         raise NotFoundError("Ticket not found.")
-    return to_customer_ticket_detail(ticket)
+    replies = repo.list_messages_for_tenant(
+        tenant_context,
+        ticket_id,
+        include_internal=False,
+    )
+    return to_customer_ticket_detail(ticket, customer_replies=replies)

@@ -5,6 +5,7 @@ from app.schemas.auth import (
     CsrfTokenResponse,
     LoginRequest,
     LogoutResponse,
+    SupportOrganizationSummary,
     UserOrganizationSummary,
 )
 from app.schemas.authorization import (
@@ -16,11 +17,25 @@ from app.schemas.authorization import (
 from app.schemas.common import ApiErrorDetail, ApiErrorResponse
 from app.schemas.health import DependencyStatus, HealthResponse, ReadinessResponse
 from app.schemas.identity import UserCreateInput, UserRead
+from app.schemas.internal_ticket import (
+    InternalAssigneeSummary,
+    InternalTicketActivityListResponse,
+    InternalTicketActivityRead,
+    InternalTicketAssignmentRequest,
+    InternalTicketDetail,
+    InternalTicketListResponse,
+    InternalTicketMessageCreateRequest,
+    InternalTicketMessageRead,
+    InternalTicketPriorityRequest,
+    InternalTicketStatusRequest,
+    InternalTicketSummary,
+)
 from app.schemas.membership import MembershipCreateInput, MembershipRead
 from app.schemas.organization import OrganizationCreateInput, OrganizationRead
 from app.schemas.ticket import (
     CustomerTicketDetail,
     CustomerTicketListResponse,
+    CustomerTicketReplyRead,
     CustomerTicketSummary,
     TicketCreateRequest,
 )
@@ -32,10 +47,22 @@ __all__ = [
     "CsrfTokenResponse",
     "CustomerTicketDetail",
     "CustomerTicketListResponse",
+    "CustomerTicketReplyRead",
     "CustomerTicketSummary",
     "DependencyStatus",
     "GlobalRoleAssignmentInput",
     "HealthResponse",
+    "InternalAssigneeSummary",
+    "InternalTicketActivityListResponse",
+    "InternalTicketActivityRead",
+    "InternalTicketAssignmentRequest",
+    "InternalTicketDetail",
+    "InternalTicketListResponse",
+    "InternalTicketMessageCreateRequest",
+    "InternalTicketMessageRead",
+    "InternalTicketPriorityRequest",
+    "InternalTicketStatusRequest",
+    "InternalTicketSummary",
     "LoginRequest",
     "LogoutResponse",
     "MembershipCreateInput",
@@ -45,6 +72,7 @@ __all__ = [
     "PermissionRead",
     "ReadinessResponse",
     "RoleRead",
+    "SupportOrganizationSummary",
     "TicketCreateRequest",
     "UserCreateInput",
     "UserGlobalRoleRead",

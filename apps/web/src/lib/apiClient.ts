@@ -36,6 +36,13 @@ export interface UserOrganizationSummary {
   role_key: 'customer_admin' | 'customer_user';
 }
 
+export interface SupportOrganizationSummary {
+  id: string;
+  name: string;
+  slug: string;
+  expires_at: string;
+}
+
 export interface AuthenticatedUser {
   id: string;
   email: string;
@@ -43,6 +50,9 @@ export interface AuthenticatedUser {
   account_type: 'internal' | 'customer';
   status: 'active' | 'suspended' | 'disabled';
   organizations: UserOrganizationSummary[];
+  global_roles: string[];
+  permissions: string[];
+  support_organizations: SupportOrganizationSummary[];
 }
 
 export type TicketStatus =
@@ -76,10 +86,85 @@ export interface CustomerTicketSummary {
   updated_at: string;
 }
 
+export interface CustomerTicketReplyRead {
+  id: string;
+  author_display_name: string;
+  body: string;
+  created_at: string;
+}
+
 export interface CustomerTicketDetail extends CustomerTicketSummary {
   description: string;
   assigned_engineer_display_name: string | null;
   resolved_at: string | null;
+  customer_replies?: CustomerTicketReplyRead[];
+}
+
+export type TicketPriority = 'low' | 'normal' | 'high' | 'urgent';
+
+export type TicketMessageVisibility = 'internal_note' | 'customer_reply';
+
+export type TicketActivityVisibility = 'internal_only' | 'customer_visible';
+
+export interface InternalAssigneeSummary {
+  id: string;
+  display_name: string;
+  role_keys: string[];
+}
+
+export interface InternalTicketMessageRead {
+  id: string;
+  ticket_id: string;
+  author_user_id: string;
+  author_display_name: string;
+  visibility: TicketMessageVisibility;
+  body: string;
+  created_at: string;
+}
+
+export interface InternalTicketActivityRead {
+  id: string;
+  ticket_id: string;
+  actor_user_id: string | null;
+  actor_display_name: string | null;
+  event_type: string;
+  visibility: TicketActivityVisibility;
+  summary: string;
+  previous_value: string | null;
+  new_value: string | null;
+  created_at: string;
+}
+
+export interface InternalTicketSummary {
+  id: string;
+  organization_id: string;
+  organization_name: string;
+  organization_slug: string;
+  reference: string;
+  title: string;
+  product_service: string;
+  category: TicketCategory;
+  impact: TicketImpact;
+  status: TicketStatus;
+  priority: TicketPriority;
+  assigned_engineer_user_id: string | null;
+  assigned_engineer_display_name: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface InternalTicketDetail extends InternalTicketSummary {
+  description: string;
+  resolved_at: string | null;
+  messages: InternalTicketMessageRead[];
+  activity: InternalTicketActivityRead[];
+}
+
+export interface InternalTicketListResponse {
+  items: InternalTicketSummary[];
+  total: number;
+  limit: number;
+  offset: number;
 }
 
 export interface CustomerTicketListResponse {
@@ -301,4 +386,113 @@ export async function createOrganizationTicket(
       body: JSON.stringify(payload),
     },
   );
+}
+
+export function listEligibleAssignees(
+  signal?: AbortSignal,
+): Promise<InternalAssigneeSummary[]> {
+  return requestJson<InternalAssigneeSummary[]>('/internal/assignees', {
+    method: 'GET',
+    signal: signal ?? null,
+  });
+}
+
+export function listInternalTickets(
+  params: {
+    organization_id?: string;
+    status?: TicketStatus | '';
+    priority?: TicketPriority | '';
+    unassigned_only?: boolean;
+    search?: string;
+    limit?: number;
+    offset?: number;
+  } = {},
+  signal?: AbortSignal,
+): Promise<InternalTicketListResponse> {
+  const searchParams = new URLSearchParams();
+  if (params.organization_id) {
+    searchParams.set('organization_id', params.organization_id);
+  }
+  if (params.status) {
+    searchParams.set('status', params.status);
+  }
+  if (params.priority) {
+    searchParams.set('priority', params.priority);
+  }
+  if (params.unassigned_only) {
+    searchParams.set('unassigned_only', 'true');
+  }
+  if (params.search && params.search.trim()) {
+    searchParams.set('search', params.search.trim());
+  }
+  if (params.limit !== undefined) {
+    searchParams.set('limit', String(params.limit));
+  }
+  if (params.offset !== undefined) {
+    searchParams.set('offset', String(params.offset));
+  }
+  const qs = searchParams.toString();
+  return requestJson<InternalTicketListResponse>(
+    `/internal/tickets${qs ? `?${qs}` : ''}`,
+    { method: 'GET', signal: signal ?? null },
+  );
+}
+
+export function getInternalTicket(
+  ticketId: string,
+  signal?: AbortSignal,
+): Promise<InternalTicketDetail> {
+  return requestJson<InternalTicketDetail>(`/internal/tickets/${ticketId}`, {
+    method: 'GET',
+    signal: signal ?? null,
+  });
+}
+
+export async function assignInternalTicket(
+  ticketId: string,
+  assignedEngineerUserId: string | null,
+): Promise<InternalTicketDetail> {
+  const csrf = await fetchCsrfToken();
+  return requestJson<InternalTicketDetail>(`/internal/tickets/${ticketId}/assignment`, {
+    method: 'PATCH',
+    headers: { [csrf.header_name]: csrf.csrf_token },
+    body: JSON.stringify({ assigned_engineer_user_id: assignedEngineerUserId }),
+  });
+}
+
+export async function updateInternalTicketStatus(
+  ticketId: string,
+  status: TicketStatus,
+): Promise<InternalTicketDetail> {
+  const csrf = await fetchCsrfToken();
+  return requestJson<InternalTicketDetail>(`/internal/tickets/${ticketId}/status`, {
+    method: 'PATCH',
+    headers: { [csrf.header_name]: csrf.csrf_token },
+    body: JSON.stringify({ status }),
+  });
+}
+
+export async function updateInternalTicketPriority(
+  ticketId: string,
+  priority: TicketPriority,
+): Promise<InternalTicketDetail> {
+  const csrf = await fetchCsrfToken();
+  return requestJson<InternalTicketDetail>(`/internal/tickets/${ticketId}/priority`, {
+    method: 'PATCH',
+    headers: { [csrf.header_name]: csrf.csrf_token },
+    body: JSON.stringify({ priority }),
+  });
+}
+
+export async function postInternalTicketMessage(
+  ticketId: string,
+  visibility: TicketMessageVisibility,
+  body: string,
+): Promise<InternalTicketMessageRead> {
+  const csrf = await fetchCsrfToken();
+  return requestJson<InternalTicketMessageRead>(`/internal/tickets/${ticketId}/messages`, {
+    method: 'POST',
+    headers: { [csrf.header_name]: csrf.csrf_token },
+    body: JSON.stringify({ visibility, body }),
+  });
 }

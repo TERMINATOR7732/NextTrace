@@ -1,6 +1,7 @@
 """Pydantic schemas for authentication, session context, and CSRF boundaries."""
 
 import uuid
+from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
@@ -34,6 +35,15 @@ class UserOrganizationSummary(BaseModel):
     role_key: RoleKey
 
 
+class SupportOrganizationSummary(BaseModel):
+    """Active support-grant organization summary for internal support personnel."""
+
+    id: uuid.UUID
+    name: str
+    slug: str
+    expires_at: datetime
+
+
 class AuthenticatedUserResponse(BaseModel):
     """Minimal authenticated user representation returned by auth endpoints."""
 
@@ -43,6 +53,9 @@ class AuthenticatedUserResponse(BaseModel):
     account_type: AccountType
     status: AccountStatus
     organizations: list[UserOrganizationSummary] = Field(default_factory=list)
+    global_roles: list[RoleKey] = Field(default_factory=list)
+    permissions: list[str] = Field(default_factory=list)
+    support_organizations: list[SupportOrganizationSummary] = Field(default_factory=list)
 
 
 class CsrfTokenResponse(BaseModel):

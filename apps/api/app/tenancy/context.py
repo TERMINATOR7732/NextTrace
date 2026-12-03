@@ -45,6 +45,18 @@ def set_postgres_tenant_context(
     )
 
 
+def set_postgres_actor_context(session: Session, *, actor_user_id: uuid.UUID) -> None:
+    """Set transaction-local app.current_user_id for self-grant RLS lookups."""
+    bind = session.get_bind()
+    if bind.dialect.name != "postgresql":
+        return
+
+    session.execute(
+        text("SELECT set_config('app.current_user_id', :user_id, true)"),
+        {"user_id": str(actor_user_id)},
+    )
+
+
 def clear_postgres_tenant_context(session: Session) -> None:
     """Explicitly clear transaction-local PostgreSQL RLS variables."""
     bind = session.get_bind()

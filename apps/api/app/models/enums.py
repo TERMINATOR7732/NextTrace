@@ -117,3 +117,41 @@ class CustomerTicketEventType(StrEnum):
 
     TICKET_CREATED = "ticket_created"
     STATUS_CHANGED = "status_changed"
+
+
+class TicketPriority(StrEnum):
+    """Internal engineering triage priority levels (distinct from customer impact)."""
+
+    LOW = "low"
+    NORMAL = "normal"
+    HIGH = "high"
+    URGENT = "urgent"
+
+
+class TicketMessageVisibility(StrEnum):
+    """Visibility classification separating internal notes from customer replies."""
+
+    INTERNAL_NOTE = "internal_note"
+    CUSTOMER_REPLY = "customer_reply"
+
+
+class TicketActivityVisibility(StrEnum):
+    """Visibility classification for append-only ticket activity timeline events."""
+
+    INTERNAL_ONLY = "internal_only"
+    CUSTOMER_VISIBLE = "customer_visible"
+
+
+class TicketActivityType(StrEnum):
+    """Canonical append-only ticket workflow activity event types."""
+
+    TICKET_CREATED = "ticket_created"
+    TICKET_ASSIGNED = "ticket_assigned"
+    TICKET_REASSIGNED = "ticket_reassigned"
+    STATUS_CHANGED = "status_changed"
+    PRIORITY_CHANGED = "priority_changed"
+    INTERNAL_NOTE_ADDED = "internal_note_added"
+    CUSTOMER_REPLY_ADDED = "customer_reply_added"
+    TICKET_RESOLVED = "ticket_resolved"
+    TICKET_REOPENED = "ticket_reopened"
+    TICKET_CLOSED = "ticket_closed"

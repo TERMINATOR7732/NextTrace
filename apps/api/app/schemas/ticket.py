@@ -57,12 +57,22 @@ class CustomerTicketSummary(BaseModel):
     updated_at: datetime
 
 
+class CustomerTicketReplyRead(BaseModel):
+    """Customer-visible reply on a support ticket (excludes internal notes and user IDs)."""
+
+    id: uuid.UUID
+    author_display_name: str
+    body: str
+    created_at: datetime
+
+
 class CustomerTicketDetail(CustomerTicketSummary):
     """Customer-safe ticket detail view (excludes internal notes and staff identifiers)."""
 
     description: str
     assigned_engineer_display_name: str | None = None
     resolved_at: datetime | None = None
+    customer_replies: list[CustomerTicketReplyRead] = Field(default_factory=list)
 
 
 class CustomerTicketListResponse(BaseModel):

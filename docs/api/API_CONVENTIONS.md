@@ -12,6 +12,15 @@
   - `POST /api/v1/organizations/{organization_id}/tickets` (`201 Created`, CSRF + `customer.tickets.create`, `extra="forbid"`).
   - `GET /api/v1/organizations/{organization_id}/tickets` (`200 OK`, paginated list with optional `status` filter, `limit`, `offset`).
   - `GET /api/v1/organizations/{organization_id}/tickets/{ticket_id}` (`200 OK`, `404` for unknown or cross-org tickets; customer-safe DTO).
+- Internal Support Ticket endpoints (M03, requires `AccountType.INTERNAL` + active `OrganizationSupportGrant` scope):
+  - `GET /api/v1/internal/assignees` (`support.tickets.manage`) — active internal PSEs/Managers eligible for assignment.
+  - `GET /api/v1/internal/tickets` (`support.tickets.read`) — paginated queue across active granted organizations with `organization_id`, `status`, `priority`, `assigned_engineer_user_id`, `unassigned_only`, and `search` filters.
+  - `GET /api/v1/internal/tickets/{ticket_id}` (`support.tickets.read`) — internal workspace detail (`404` for unknown or out-of-scope orgs, `403` when user has no active grants).
+  - `PATCH /api/v1/internal/tickets/{ticket_id}/assignment` (CSRF + `support.tickets.manage`) — assign/unassign active internal support engineer.
+  - `PATCH /api/v1/internal/tickets/{ticket_id}/status` (CSRF + `support.tickets.manage`) — validated workflow state transition (`closed -> open` requires `support_manager`).
+  - `PATCH /api/v1/internal/tickets/{ticket_id}/priority` (CSRF + `support.tickets.manage`) — update triage priority.
+  - `POST /api/v1/internal/tickets/{ticket_id}/messages` (CSRF + `support.tickets.manage`, plus `support.internal_notes.read` for `internal_note`).
+  - `GET /api/v1/internal/tickets/{ticket_id}/activity` (`support.tickets.read`, internal events filtered by `support.internal_notes.read`).
 
 ## 2. Request Tracing
 

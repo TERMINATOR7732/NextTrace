@@ -9,8 +9,12 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.database.base import Base
 from app.models.enums import (
     CustomerTicketEventType,
+    TicketActivityType,
+    TicketActivityVisibility,
     TicketCategory,
     TicketImpact,
+    TicketMessageVisibility,
+    TicketPriority,
     TicketStatus,
 )
 from app.models.mixins import TimestampMixin, utc_now
@@ -38,8 +42,14 @@ class Ticket(TimestampMixin, Base):
             f"'{TicketCategory.INTEGRATION.value}', '{TicketCategory.QUESTION.value}')",
             name="category_valid",
         ),
+        CheckConstraint(
+            f"priority IN ('{TicketPriority.LOW.value}', '{TicketPriority.NORMAL.value}', "
+            f"'{TicketPriority.HIGH.value}', '{TicketPriority.URGENT.value}')",
+            name="priority_valid",
+        ),
         Index("ix_tickets_org_created_at", "organization_id", "created_at"),
         Index("ix_tickets_org_status_created_at", "organization_id", "status", "created_at"),
+        Index("ix_tickets_org_priority_created_at", "organization_id", "priority", "created_at"),
         Index("ix_tickets_assigned_engineer", "assigned_engineer_user_id"),
     )
 
@@ -64,6 +74,11 @@ class Ticket(TimestampMixin, Base):
         nullable=False,
         default=TicketStatus.NEW.value,
     )
+    priority: Mapped[str] = mapped_column(
+        String(32),
+        nullable=False,
+        default=TicketPriority.NORMAL.value,
+    )
     created_by_user_id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True),
         ForeignKey("users.id", ondelete="RESTRICT"),
@@ -81,6 +96,16 @@ class Ticket(TimestampMixin, Base):
     assigned_engineer = relationship("User", foreign_keys=[assigned_engineer_user_id])
     customer_events = relationship(
         "CustomerTicketEvent",
+        back_populates="ticket",
+        cascade="all, delete-orphan",
+    )
+    messages = relationship(
+        "TicketMessage",
+        back_populates="ticket",
+        cascade="all, delete-orphan",
+    )
+    activity_events = relationship(
+        "TicketActivityEvent",
         back_populates="ticket",
         cascade="all, delete-orphan",
     )
@@ -129,3 +154,121 @@ class CustomerTicketEvent(Base):
     )
 
     ticket = relationship("Ticket", back_populates="customer_events")
+
+
+class TicketMessage(Base):
+    """Ticket message separated explicitly by visibility (internal_note vs customer_reply)."""
+
+    __tablename__ = "ticket_messages"
+    __table_args__ = (
+        CheckConstraint(
+            f"visibility IN ('{TicketMessageVisibility.INTERNAL_NOTE.value}', "
+            f"'{TicketMessageVisibility.CUSTOMER_REPLY.value}')",
+            name="visibility_valid",
+        ),
+        Index(
+            "ix_ticket_messages_org_ticket_created",
+            "organization_id",
+            "ticket_id",
+            "created_at",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+    )
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("organizations.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    ticket_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("tickets.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    author_user_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("users.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    visibility: Mapped[str] = mapped_column(String(32), nullable=False)
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=utc_now,
+        nullable=False,
+    )
+
+    ticket = relationship("Ticket", back_populates="messages")
+    author = relationship("User", foreign_keys=[author_user_id])
+
+
+class TicketActivityEvent(Base):
+    """Append-only controlled workflow activity timeline for tickets."""
+
+    __tablename__ = "ticket_activity_events"
+    __table_args__ = (
+        CheckConstraint(
+            "event_type IN ("
+            f"'{TicketActivityType.TICKET_CREATED.value}', "
+            f"'{TicketActivityType.TICKET_ASSIGNED.value}', "
+            f"'{TicketActivityType.TICKET_REASSIGNED.value}', "
+            f"'{TicketActivityType.STATUS_CHANGED.value}', "
+            f"'{TicketActivityType.PRIORITY_CHANGED.value}', "
+            f"'{TicketActivityType.INTERNAL_NOTE_ADDED.value}', "
+            f"'{TicketActivityType.CUSTOMER_REPLY_ADDED.value}', "
+            f"'{TicketActivityType.TICKET_RESOLVED.value}', "
+            f"'{TicketActivityType.TICKET_REOPENED.value}', "
+            f"'{TicketActivityType.TICKET_CLOSED.value}'"
+            ")",
+            name="event_type_valid",
+        ),
+        CheckConstraint(
+            f"visibility IN ('{TicketActivityVisibility.INTERNAL_ONLY.value}', "
+            f"'{TicketActivityVisibility.CUSTOMER_VISIBLE.value}')",
+            name="visibility_valid",
+        ),
+        Index(
+            "ix_ticket_activity_events_org_ticket_created",
+            "organization_id",
+            "ticket_id",
+            "created_at",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+    )
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("organizations.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    ticket_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("tickets.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    actor_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    event_type: Mapped[str] = mapped_column(String(48), nullable=False)
+    visibility: Mapped[str] = mapped_column(String(32), nullable=False)
+    summary: Mapped[str] = mapped_column(String(256), nullable=False)
+    previous_value: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    new_value: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=utc_now,
+        nullable=False,
+    )
+
+    ticket = relationship("Ticket", back_populates="activity_events")
+    actor = relationship("User", foreign_keys=[actor_user_id])

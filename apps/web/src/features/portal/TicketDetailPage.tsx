@@ -179,6 +179,36 @@ export function TicketDetailPage() {
               {ticket.resolved_at && ` · Resolved: ${formatTicketTimestamp(ticket.resolved_at)}`}
             </div>
           </div>
+
+          <div className="rounded-lg border border-slate-200 bg-white p-6">
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+              Support Updates &amp; Replies
+            </h2>
+            {ticket.customer_replies && ticket.customer_replies.length > 0 ? (
+              <div className="mt-4 space-y-3">
+                {ticket.customer_replies.map((reply) => (
+                  <div
+                    key={reply.id}
+                    className="rounded-md border border-slate-200 bg-slate-50 p-4"
+                  >
+                    <div className="flex items-center justify-between text-xs text-slate-500">
+                      <span className="font-medium text-slate-900">
+                        {reply.author_display_name}
+                      </span>
+                      <span>{formatTicketTimestamp(reply.created_at)}</span>
+                    </div>
+                    <p className="mt-2 whitespace-pre-wrap text-sm text-slate-800">
+                      {reply.body}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="mt-3 text-sm text-slate-500">
+                No support replies posted yet.
+              </p>
+            )}
+          </div>
         </div>
       )}
     </div>

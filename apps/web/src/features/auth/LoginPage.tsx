@@ -14,9 +14,10 @@ export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const state = (location.state as LocationState | null) ?? null;
-  const redirectTarget = state?.from?.pathname && state.from.pathname !== '/login'
-    ? state.from.pathname
-    : '/portal';
+  const explicitRedirect =
+    state?.from?.pathname && state.from.pathname !== '/login'
+      ? state.from.pathname
+      : null;
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -24,7 +25,14 @@ export function LoginPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   if (!isLoading && user) {
-    return <Navigate to={redirectTarget} replace />;
+    const canUseExplicit =
+      explicitRedirect &&
+      ((user.account_type === 'internal' && explicitRedirect.startsWith('/internal')) ||
+        (user.account_type === 'customer' && explicitRedirect.startsWith('/portal')));
+    const target =
+      (canUseExplicit ? explicitRedirect : null) ??
+      (user.account_type === 'internal' ? '/internal/tickets' : '/portal');
+    return <Navigate to={target} replace />;
   }
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -39,8 +47,17 @@ export function LoginPage() {
 
     setIsSubmitting(true);
     try {
-      await login(trimmedEmail, password);
-      navigate(redirectTarget, { replace: true });
+      const authenticated = await login(trimmedEmail, password);
+      const canUseExplicit =
+        explicitRedirect &&
+        ((authenticated.account_type === 'internal' &&
+          explicitRedirect.startsWith('/internal')) ||
+          (authenticated.account_type === 'customer' &&
+            explicitRedirect.startsWith('/portal')));
+      const target =
+        (canUseExplicit ? explicitRedirect : null) ??
+        (authenticated.account_type === 'internal' ? '/internal/tickets' : '/portal');
+      navigate(target, { replace: true });
     } catch (err) {
       if (err instanceof ApiError) {
         if (err.status === 429) {

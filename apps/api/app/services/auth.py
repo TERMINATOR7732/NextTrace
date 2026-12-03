@@ -25,6 +25,7 @@ from app.models.membership import OrganizationMembership
 from app.models.mixins import utc_now
 from app.models.organization import Organization
 from app.models.role import Role
+from app.models.support_grant import OrganizationSupportGrant
 from app.models.user import User
 from app.repositories.auth import (
     AuthAuditRepository,
@@ -33,7 +34,11 @@ from app.repositories.auth import (
     ThrottleRepository,
 )
 from app.repositories.identity import UserRepository
-from app.schemas.auth import AuthenticatedUserResponse, UserOrganizationSummary
+from app.schemas.auth import (
+    AuthenticatedUserResponse,
+    SupportOrganizationSummary,
+    UserOrganizationSummary,
+)
 from app.security.passwords import (
     hash_password,
     verify_dummy_password,
@@ -138,10 +143,64 @@ def get_user_organization_summaries(
     ]
 
 
+def get_user_internal_auth_context(
+    session: Session,
+    user: User,
+) -> tuple[list[RoleKey], list[str], list[SupportOrganizationSummary]]:
+    """Return roles, permissions, and active support-grant orgs for internal users."""
+    if user.account_type != AccountType.INTERNAL.value or user.status != AccountStatus.ACTIVE.value:
+        return [], [], []
+
+    from app.authorization.service import resolve_global_authorization
+    from app.tenancy.context import set_postgres_actor_context
+
+    set_postgres_actor_context(session, actor_user_id=user.id)
+    roles, perms = resolve_global_authorization(session, user=user)
+    now = utc_now()
+    stmt = (
+        select(
+            Organization.id,
+            Organization.name,
+            Organization.slug,
+            OrganizationSupportGrant.expires_at,
+        )
+        .join(
+            OrganizationSupportGrant,
+            OrganizationSupportGrant.organization_id == Organization.id,
+        )
+        .where(
+            OrganizationSupportGrant.user_id == user.id,
+            OrganizationSupportGrant.revoked_at.is_(None),
+            OrganizationSupportGrant.expires_at > now,
+            Organization.status == OrganizationStatus.ACTIVE.value,
+        )
+        .order_by(Organization.name.asc(), OrganizationSupportGrant.expires_at.desc())
+    )
+    rows = session.execute(stmt).all()
+    seen_orgs: set[object] = set()
+    support_orgs: list[SupportOrganizationSummary] = []
+    for org_id, org_name, org_slug, expires_at in rows:
+        if org_id in seen_orgs:
+            continue
+        seen_orgs.add(org_id)
+        support_orgs.append(
+            SupportOrganizationSummary(
+                id=org_id,
+                name=org_name,
+                slug=org_slug,
+                expires_at=expires_at,
+            )
+        )
+    return list(roles), sorted(perms), support_orgs
+
+
 def to_authenticated_user_response(
     user: User,
     *,
     organizations: list[UserOrganizationSummary] | None = None,
+    global_roles: list[RoleKey] | None = None,
+    permissions: list[str] | None = None,
+    support_organizations: list[SupportOrganizationSummary] | None = None,
 ) -> AuthenticatedUserResponse:
     """Convert ORM User into minimal safe AuthenticatedUserResponse."""
     return AuthenticatedUserResponse(
@@ -151,6 +210,9 @@ def to_authenticated_user_response(
         account_type=AccountType(user.account_type),
         status=AccountStatus(user.status),
         organizations=organizations or [],
+        global_roles=global_roles or [],
+        permissions=permissions or [],
+        support_organizations=support_organizations or [],
     )
 
 
@@ -404,9 +466,16 @@ def authenticate_with_password(
     session.commit()
 
     organizations = get_user_organization_summaries(session, user)
+    global_roles, permissions, support_orgs = get_user_internal_auth_context(session, user)
 
     return LoginResult(
-        user=to_authenticated_user_response(user, organizations=organizations),
+        user=to_authenticated_user_response(
+            user,
+            organizations=organizations,
+            global_roles=global_roles,
+            permissions=permissions,
+            support_organizations=support_orgs,
+        ),
         session=new_session,
         raw_session_token=raw_token,
     )
