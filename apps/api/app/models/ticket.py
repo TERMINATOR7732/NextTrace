@@ -1,0 +1,131 @@
+"""SQLAlchemy models for customer support tickets and customer-visible ticket events."""
+
+import uuid
+from datetime import datetime
+
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, String, Text, Uuid
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.database.base import Base
+from app.models.enums import (
+    CustomerTicketEventType,
+    TicketCategory,
+    TicketImpact,
+    TicketStatus,
+)
+from app.models.mixins import TimestampMixin, utc_now
+
+
+class Ticket(TimestampMixin, Base):
+    """Tenant-owned customer support ticket."""
+
+    __tablename__ = "tickets"
+    __table_args__ = (
+        CheckConstraint(
+            f"status IN ('{TicketStatus.NEW.value}', '{TicketStatus.OPEN.value}', "
+            f"'{TicketStatus.IN_PROGRESS.value}', '{TicketStatus.WAITING_ON_CUSTOMER.value}', "
+            f"'{TicketStatus.RESOLVED.value}', '{TicketStatus.CLOSED.value}')",
+            name="status_valid",
+        ),
+        CheckConstraint(
+            f"impact IN ('{TicketImpact.LOW.value}', '{TicketImpact.MEDIUM.value}', "
+            f"'{TicketImpact.HIGH.value}', '{TicketImpact.CRITICAL.value}')",
+            name="impact_valid",
+        ),
+        CheckConstraint(
+            f"category IN ('{TicketCategory.BUG.value}', '{TicketCategory.CONFIGURATION.value}', "
+            f"'{TicketCategory.PERFORMANCE.value}', '{TicketCategory.SECURITY.value}', "
+            f"'{TicketCategory.INTEGRATION.value}', '{TicketCategory.QUESTION.value}')",
+            name="category_valid",
+        ),
+        Index("ix_tickets_org_created_at", "organization_id", "created_at"),
+        Index("ix_tickets_org_status_created_at", "organization_id", "status", "created_at"),
+        Index("ix_tickets_assigned_engineer", "assigned_engineer_user_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+    )
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("organizations.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    reference: Mapped[str] = mapped_column(String(32), unique=True, nullable=False)
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    description: Mapped[str] = mapped_column(Text, nullable=False)
+    product_service: Mapped[str] = mapped_column(String(120), nullable=False)
+    category: Mapped[str] = mapped_column(String(32), nullable=False)
+    impact: Mapped[str] = mapped_column(String(32), nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(32),
+        nullable=False,
+        default=TicketStatus.NEW.value,
+    )
+    created_by_user_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("users.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    assigned_engineer_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    organization = relationship("Organization")
+    created_by = relationship("User", foreign_keys=[created_by_user_id])
+    assigned_engineer = relationship("User", foreign_keys=[assigned_engineer_user_id])
+    customer_events = relationship(
+        "CustomerTicketEvent",
+        back_populates="ticket",
+        cascade="all, delete-orphan",
+    )
+
+
+class CustomerTicketEvent(Base):
+    """Append-only customer-visible ticket lifecycle events (isolated from internal notes)."""
+
+    __tablename__ = "customer_ticket_events"
+    __table_args__ = (
+        CheckConstraint(
+            f"event_type IN ('{CustomerTicketEventType.TICKET_CREATED.value}', "
+            f"'{CustomerTicketEventType.STATUS_CHANGED.value}')",
+            name="event_type_valid",
+        ),
+        Index("ix_customer_ticket_events_org_ticket", "organization_id", "ticket_id"),
+        Index("ix_customer_ticket_events_created_at", "created_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+    )
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("organizations.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    ticket_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("tickets.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    actor_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    event_type: Mapped[str] = mapped_column(String(48), nullable=False)
+    summary: Mapped[str] = mapped_column(String(256), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=utc_now,
+        nullable=False,
+    )
+
+    ticket = relationship("Ticket", back_populates="customer_events")

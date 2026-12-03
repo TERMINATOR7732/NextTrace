@@ -4,8 +4,20 @@ test('application shell loads and navigates without uncaught errors', async ({ p
   const pageErrors: Error[] = [];
   const initialConsoleErrors: string[] = [];
   page.on('pageerror', (error) => pageErrors.push(error));
+  await page.route('**/api/v1/auth/me', (route) =>
+    route.fulfill({
+      status: 401,
+      contentType: 'application/json',
+      body: JSON.stringify({ detail: 'Not authenticated' }),
+    }),
+  );
+
   page.on('console', (msg) => {
-    if (msg.type() === 'error' && !page.url().includes('/system-status')) {
+    if (
+      msg.type() === 'error' &&
+      !page.url().includes('/system-status') &&
+      !msg.text().includes('401')
+    ) {
       initialConsoleErrors.push(msg.text());
     }
   });
@@ -13,7 +25,7 @@ test('application shell loads and navigates without uncaught errors', async ({ p
   await page.goto('/');
 
   await expect(page.getByRole('heading', { name: 'NextTrace Platform Foundation' })).toBeVisible();
-  await expect(page.getByText('M00 · Foundation')).toBeVisible();
+  await expect(page.getByText('M02 · Customer Portal')).toBeVisible();
   expect(initialConsoleErrors).toHaveLength(0);
 
   await page.getByRole('link', { name: 'System Status', exact: true }).click();

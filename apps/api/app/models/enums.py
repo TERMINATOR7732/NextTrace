@@ -79,3 +79,41 @@ class AuthEventType(StrEnum):
     AUTHZ_DENIED = "authz_denied"
     SUPPORT_ACCESS_GRANTED = "support_access_granted"
     SUPPORT_ACCESS_REVOKED = "support_access_revoked"
+
+
+class TicketStatus(StrEnum):
+    """Customer-visible ticket lifecycle statuses."""
+
+    NEW = "new"
+    OPEN = "open"
+    IN_PROGRESS = "in_progress"
+    WAITING_ON_CUSTOMER = "waiting_on_customer"
+    RESOLVED = "resolved"
+    CLOSED = "closed"
+
+
+class TicketImpact(StrEnum):
+    """Business impact levels for customer support tickets."""
+
+    LOW = "low"
+    MEDIUM = "medium"
+    HIGH = "high"
+    CRITICAL = "critical"
+
+
+class TicketCategory(StrEnum):
+    """Categorization for customer support requests."""
+
+    BUG = "bug"
+    CONFIGURATION = "configuration"
+    PERFORMANCE = "performance"
+    SECURITY = "security"
+    INTEGRATION = "integration"
+    QUESTION = "question"
+
+
+class CustomerTicketEventType(StrEnum):
+    """Customer-visible ticket audit event types."""
+
+    TICKET_CREATED = "ticket_created"
+    STATUS_CHANGED = "status_changed"

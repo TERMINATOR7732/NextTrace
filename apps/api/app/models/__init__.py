@@ -11,17 +11,22 @@ from app.models.enums import (
     AccountType,
     AuthAuditOutcome,
     AuthEventType,
+    CustomerTicketEventType,
     MembershipStatus,
     OrganizationStatus,
     RoleKey,
     RoleScope,
     ThrottleScope,
+    TicketCategory,
+    TicketImpact,
+    TicketStatus,
 )
 from app.models.membership import OrganizationMembership
 from app.models.organization import Organization
 from app.models.permission import Permission
 from app.models.role import Role, RolePermission, UserGlobalRole
 from app.models.support_grant import OrganizationSupportGrant
+from app.models.ticket import CustomerTicketEvent, Ticket
 from app.models.user import User
 
 __all__ = [
@@ -31,6 +36,8 @@ __all__ = [
     "AuthAuditOutcome",
     "AuthEventType",
     "AuthLoginAttempt",
+    "CustomerTicketEvent",
+    "CustomerTicketEventType",
     "MembershipStatus",
     "Organization",
     "OrganizationMembership",
@@ -42,6 +49,10 @@ __all__ = [
     "RolePermission",
     "RoleScope",
     "ThrottleScope",
+    "Ticket",
+    "TicketCategory",
+    "TicketImpact",
+    "TicketStatus",
     "User",
     "UserCredential",
     "UserGlobalRole",

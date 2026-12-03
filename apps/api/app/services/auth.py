@@ -5,6 +5,7 @@ import logging
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
@@ -15,9 +16,15 @@ from app.models.enums import (
     AccountType,
     AuthAuditOutcome,
     AuthEventType,
+    MembershipStatus,
+    OrganizationStatus,
+    RoleKey,
     ThrottleScope,
 )
+from app.models.membership import OrganizationMembership
 from app.models.mixins import utc_now
+from app.models.organization import Organization
+from app.models.role import Role
 from app.models.user import User
 from app.repositories.auth import (
     AuthAuditRepository,
@@ -26,7 +33,7 @@ from app.repositories.auth import (
     ThrottleRepository,
 )
 from app.repositories.identity import UserRepository
-from app.schemas.auth import AuthenticatedUserResponse
+from app.schemas.auth import AuthenticatedUserResponse, UserOrganizationSummary
 from app.security.passwords import (
     hash_password,
     verify_dummy_password,
@@ -97,7 +104,45 @@ def _sanitize_user_agent(raw_ua: str | None) -> str | None:
     return cleaned[:256] if cleaned else None
 
 
-def to_authenticated_user_response(user: User) -> AuthenticatedUserResponse:
+def get_user_organization_summaries(
+    session: Session,
+    user: User,
+) -> list[UserOrganizationSummary]:
+    """Return active organization memberships for an active customer user."""
+    if user.account_type != AccountType.CUSTOMER.value or user.status != AccountStatus.ACTIVE.value:
+        return []
+
+    stmt = (
+        select(Organization.id, Organization.name, Organization.slug, Role.key)
+        .join(
+            OrganizationMembership,
+            OrganizationMembership.organization_id == Organization.id,
+        )
+        .join(Role, Role.id == OrganizationMembership.role_id)
+        .where(
+            OrganizationMembership.user_id == user.id,
+            OrganizationMembership.status == MembershipStatus.ACTIVE.value,
+            Organization.status == OrganizationStatus.ACTIVE.value,
+        )
+        .order_by(Organization.name.asc(), Organization.id.asc())
+    )
+    rows = session.execute(stmt).all()
+    return [
+        UserOrganizationSummary(
+            id=org_id,
+            name=org_name,
+            slug=org_slug,
+            role_key=RoleKey(role_key),
+        )
+        for org_id, org_name, org_slug, role_key in rows
+    ]
+
+
+def to_authenticated_user_response(
+    user: User,
+    *,
+    organizations: list[UserOrganizationSummary] | None = None,
+) -> AuthenticatedUserResponse:
     """Convert ORM User into minimal safe AuthenticatedUserResponse."""
     return AuthenticatedUserResponse(
         id=user.id,
@@ -105,6 +150,7 @@ def to_authenticated_user_response(user: User) -> AuthenticatedUserResponse:
         display_name=user.display_name,
         account_type=AccountType(user.account_type),
         status=AccountStatus(user.status),
+        organizations=organizations or [],
     )
 
 
@@ -357,8 +403,10 @@ def authenticate_with_password(
     )
     session.commit()
 
+    organizations = get_user_organization_summaries(session, user)
+
     return LoginResult(
-        user=to_authenticated_user_response(user),
+        user=to_authenticated_user_response(user, organizations=organizations),
         session=new_session,
         raw_session_token=raw_token,
     )

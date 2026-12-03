@@ -29,6 +29,7 @@
 ## 4. PostgreSQL Row-Level Security (RLS) & Pool Safety
 
 - Migration `20261203_0004` enables and forces (`ENABLE` + `FORCE ROW LEVEL SECURITY`) tenant policies on `organization_memberships` and `organization_support_grants`.
+- Migration `20261203_0005` enables and forces (`ENABLE` + `FORCE ROW LEVEL SECURITY`) tenant policies on `tickets` and `customer_ticket_events`.
 - Policies use `NULLIF(current_setting('app.current_organization_id', true), '')::uuid`, denying all reads and writes when the transaction-local variable is unset or empty.
 - **Operational Requirement:** The runtime application database role must **not** hold `SUPERUSER` or `BYPASSRLS` privileges.
 - **Limitation:** Live PostgreSQL RLS verification (`test_postgres_rls_enforces_tenant_isolation_for_non_owner_role`) remains unexecuted until a PostgreSQL 16+ instance is available.

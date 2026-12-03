@@ -5,6 +5,7 @@ from app.schemas.auth import (
     CsrfTokenResponse,
     LoginRequest,
     LogoutResponse,
+    UserOrganizationSummary,
 )
 from app.schemas.authorization import (
     GlobalRoleAssignmentInput,
@@ -17,12 +18,21 @@ from app.schemas.health import DependencyStatus, HealthResponse, ReadinessRespon
 from app.schemas.identity import UserCreateInput, UserRead
 from app.schemas.membership import MembershipCreateInput, MembershipRead
 from app.schemas.organization import OrganizationCreateInput, OrganizationRead
+from app.schemas.ticket import (
+    CustomerTicketDetail,
+    CustomerTicketListResponse,
+    CustomerTicketSummary,
+    TicketCreateRequest,
+)
 
 __all__ = [
     "ApiErrorDetail",
     "ApiErrorResponse",
     "AuthenticatedUserResponse",
     "CsrfTokenResponse",
+    "CustomerTicketDetail",
+    "CustomerTicketListResponse",
+    "CustomerTicketSummary",
     "DependencyStatus",
     "GlobalRoleAssignmentInput",
     "HealthResponse",
@@ -35,7 +45,9 @@ __all__ = [
     "PermissionRead",
     "ReadinessResponse",
     "RoleRead",
+    "TicketCreateRequest",
     "UserCreateInput",
     "UserGlobalRoleRead",
+    "UserOrganizationSummary",
     "UserRead",
 ]

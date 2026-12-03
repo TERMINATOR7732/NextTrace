@@ -6,6 +6,12 @@
 - Foundation endpoints implemented in M00:
   - `GET /api/v1/health` — Process liveness check (`200 OK`). Must never expose environment variables, credentials, filesystem paths, or stack traces.
   - `GET /api/v1/ready` — Dependency readiness check (`200 OK` when ready, `503 Service Unavailable` when PostgreSQL is unconfigured or unreachable).
+- Authentication & Session endpoints (M01.2 / M02):
+  - `POST /api/v1/auth/login`, `POST /api/v1/auth/logout`, `GET /api/v1/auth/me` (includes active `organizations` list for customer accounts), `GET /api/v1/auth/csrf`.
+- Customer Ticket endpoints (M02):
+  - `POST /api/v1/organizations/{organization_id}/tickets` (`201 Created`, CSRF + `customer.tickets.create`, `extra="forbid"`).
+  - `GET /api/v1/organizations/{organization_id}/tickets` (`200 OK`, paginated list with optional `status` filter, `limit`, `offset`).
+  - `GET /api/v1/organizations/{organization_id}/tickets/{ticket_id}` (`200 OK`, `404` for unknown or cross-org tickets; customer-safe DTO).
 
 ## 2. Request Tracing
 

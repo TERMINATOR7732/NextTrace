@@ -6,7 +6,7 @@ from typing import Literal
 from pydantic import BaseModel, Field, field_validator
 
 from app.core.domain_errors import DomainValidationError
-from app.models.enums import AccountStatus, AccountType
+from app.models.enums import AccountStatus, AccountType, RoleKey
 from app.services.validators import normalize_and_validate_email
 
 
@@ -25,6 +25,15 @@ class LoginRequest(BaseModel):
             raise ValueError(str(exc)) from exc
 
 
+class UserOrganizationSummary(BaseModel):
+    """Active organization membership summary for authenticated customer users."""
+
+    id: uuid.UUID
+    name: str
+    slug: str
+    role_key: RoleKey
+
+
 class AuthenticatedUserResponse(BaseModel):
     """Minimal authenticated user representation returned by auth endpoints."""
 
@@ -33,6 +42,7 @@ class AuthenticatedUserResponse(BaseModel):
     display_name: str
     account_type: AccountType
     status: AccountStatus
+    organizations: list[UserOrganizationSummary] = Field(default_factory=list)
 
 
 class CsrfTokenResponse(BaseModel):

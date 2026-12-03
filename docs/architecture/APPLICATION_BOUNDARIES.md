@@ -8,7 +8,7 @@ NextTrace serves two distinct human user groups and one non-human agent runtime 
 
 ### 2.1 Customer-Facing Web Surface
 - **Actors:** Authorized users belonging to external customer organizations.
-- **Capabilities (Future Milestones):** Submit and track support tickets, view customer-visible updates, inspect approved diagnostic findings shared with their organization.
+- **Capabilities (M02 Implemented & Future):** Sign in via cookie-backed sessions (`/login`), view organization-scoped support tickets (`/portal`), submit new support tickets (`/portal/tickets/new`), and inspect customer-safe ticket details (`/portal/tickets/:ticketId`). Future milestones will add customer-visible updates and approved diagnostic findings.
 - **Hard Restrictions:**
   - Cannot view internal PSE investigation notes, escalation internals, or workforce metrics.
   - Cannot view or infer the existence of any other customer organization.
