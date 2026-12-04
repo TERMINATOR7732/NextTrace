@@ -44,17 +44,30 @@ def test_sqlalchemy_base_has_naming_conventions_and_m01_2_tables() -> None:
         "ticket_sla_instances",
         "ticket_sla_events",
         "ticket_escalations",
+        "incidents",
+        "incident_organizations",
+        "incident_ticket_links",
+        "incident_evidence_links",
+        "incident_timeline_events",
+        "incident_customer_updates",
+        "problems",
+        "problem_incident_links",
+        "problem_ticket_links",
+        "problem_evidence_links",
+        "problem_timeline_events",
+        "post_incident_reviews",
+        "post_incident_action_items",
     }
     assert set(Base.metadata.tables.keys()) == expected_tables
 
 
-def test_alembic_head_revision_is_m08() -> None:
+def test_alembic_head_revision_is_m09() -> None:
     api_root = Path(__file__).resolve().parents[1]
     alembic_cfg = Config(str(api_root / "alembic.ini"))
     alembic_cfg.set_main_option("script_location", str(api_root / "migrations"))
 
     script = ScriptDirectory.from_config(alembic_cfg)
-    assert script.get_heads() == ["20261204_0011"]
+    assert script.get_heads() == ["20261204_0012"]
 
 
 def test_database_connectivity_reports_not_configured_without_url() -> None:
@@ -117,7 +130,7 @@ def test_alembic_upgrade_downgrade_roundtrip_when_test_database_url_is_provided(
             role_count = conn.execute(text("SELECT COUNT(*) FROM roles")).scalar_one()
             perm_count = conn.execute(text("SELECT COUNT(*) FROM permissions")).scalar_one()
             assert role_count == 5
-            assert perm_count == 15
+            assert perm_count == 21
     finally:
         engine.dispose()
 

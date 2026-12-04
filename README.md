@@ -193,5 +193,9 @@ TEST_DATABASE_URL="postgresql+psycopg://USER:PASSWORD@localhost:5432/DATABASE" p
 - **M02 (Completed):** Customer Support Portal & Ticket Creation (`/portal`, `/api/v1/organizations/{organization_id}/tickets`)
 - **M03 (Completed):** Internal Ticket Management & PSE Workflow Foundation (`/internal/tickets`, `/api/v1/internal/tickets/*`)
 - **M04 (Completed):** Product Support Engineer Workbench (`/internal`, workbench queue views, triage filters, workspace layout)
-- **M05 (Current):** Investigation Evidence & Audit Timeline (`investigation_evidence`, secret redaction, unified chronological timeline)
-- **M06+:** Diagnostic Agent, SLA/Escalation Engine, Incident/Problem Management, Knowledge Base & Operational Analytics
+- **M05 (Completed):** Investigation Evidence & Audit Timeline (`investigation_evidence`, secret redaction, unified chronological timeline)
+- **M06 (Completed):** Secure Local Diagnostic Agent Foundation (`apps/agent`, enrollment codes, heartbeats)
+- **M07 (Completed):** Sandboxed Diagnostic Execution Engine & Allowlisted Tools
+- **M08 (Completed):** SLA, Response Targets & Escalation Engine (`sla_policies`, `ticket_sla_instances`, `ticket_escalations`)
+- **M09 (Completed):** Incident & Problem Management, Post-Incident Reviews & Shared Multi-Org Disclosure (`docs/incidents/`, `docs/problems/`, `docs/decisions/ADR-013-incident-tenancy-and-shared-disclosure.md`)
+- **M10+:** Knowledge Base & Operational Analytics

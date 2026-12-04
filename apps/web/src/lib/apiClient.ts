@@ -1120,3 +1120,495 @@ export function getOrganizationSlaSummary(
     { method: 'GET', signal: signal ?? null },
   );
 }
+
+// ---------------------------------------------------------------------------
+// M09: Incident, Problem & Post-Incident Review Management
+// ---------------------------------------------------------------------------
+
+export type IncidentSeverity = 'sev1' | 'sev2' | 'sev3' | 'sev4';
+export type IncidentStatus =
+  | 'detected'
+  | 'investigating'
+  | 'identified'
+  | 'mitigating'
+  | 'monitoring'
+  | 'resolved'
+  | 'closed';
+export type ProblemStatus =
+  | 'new'
+  | 'investigating'
+  | 'root_cause_identified'
+  | 'known_error'
+  | 'fix_in_progress'
+  | 'resolved'
+  | 'closed';
+export type PostIncidentReviewStatus =
+  | 'draft'
+  | 'in_review'
+  | 'approved'
+  | 'rejected'
+  | 'published';
+export type CorrectiveActionStatus = 'open' | 'in_progress' | 'completed' | 'cancelled';
+
+export interface IncidentOrganizationRead {
+  id: string;
+  organization_id: string;
+  organization_name: string;
+  organization_slug: string;
+  added_by_user_id: string;
+  created_at: string;
+}
+
+export interface IncidentLinkedTicketRead {
+  link_id: string;
+  ticket_id: string;
+  organization_id: string;
+  organization_name: string;
+  reference: string;
+  title: string;
+  status: string;
+  priority: string;
+  impact: string;
+  sla_status: string | null;
+  first_response_due_at: string | null;
+  resolution_due_at: string | null;
+  escalation_count: number;
+  linked_at: string;
+  unlinked_at: string | null;
+  unlink_reason: string | null;
+}
+
+export interface IncidentEvidenceLinkRead {
+  id: string;
+  evidence_id: string;
+  organization_id: string;
+  ticket_id: string;
+  title: string;
+  category: string;
+  visibility: string;
+  linked_at: string;
+}
+
+export interface IncidentTimelineEventRead {
+  id: string;
+  incident_id: string;
+  actor_user_id: string | null;
+  actor_name: string | null;
+  event_type: string;
+  visibility: string;
+  summary: string;
+  body: string | null;
+  metadata_json: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface IncidentCustomerUpdateRead {
+  id: string;
+  incident_id: string;
+  incident_reference: string;
+  incident_severity: string;
+  organization_id: string;
+  organization_name: string | null;
+  title: string;
+  body: string;
+  status_snapshot: string;
+  published_at: string;
+}
+
+export interface PostIncidentActionRead {
+  id: string;
+  review_id: string;
+  title: string;
+  description: string | null;
+  owner_user_id: string | null;
+  owner_name: string | null;
+  target_date: string | null;
+  status: CorrectiveActionStatus;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PostIncidentReviewRead {
+  id: string;
+  incident_id: string;
+  status: PostIncidentReviewStatus;
+  summary: string;
+  customer_service_impact: string;
+  timeline_summary: string;
+  detection_method: string;
+  root_cause: string | null;
+  contributing_factors: string | null;
+  what_went_well: string | null;
+  what_went_poorly: string | null;
+  author_user_id: string;
+  reviewer_user_id: string | null;
+  submitted_at: string | null;
+  reviewed_at: string | null;
+  review_notes: string | null;
+  published_at: string | null;
+  published_by_user_id: string | null;
+  actions: PostIncidentActionRead[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface IncidentSummaryRead {
+  id: string;
+  reference: string;
+  title: string;
+  severity: IncidentSeverity;
+  status: IncidentStatus;
+  category: string;
+  affected_services: string[];
+  is_shared: boolean;
+  detected_at: string;
+  resolved_at: string | null;
+  owner_user_id: string | null;
+  owner_name: string | null;
+  commander_user_id: string | null;
+  commander_name: string | null;
+  organization_count: number;
+  linked_ticket_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface IncidentDetailRead extends IncidentSummaryRead {
+  description: string;
+  impact_description: string | null;
+  mitigation_summary: string | null;
+  started_at: string | null;
+  mitigated_at: string | null;
+  closed_at: string | null;
+  created_by_user_id: string;
+  organizations: IncidentOrganizationRead[];
+  linked_tickets: IncidentLinkedTicketRead[];
+  linked_evidence: IncidentEvidenceLinkRead[];
+  timeline: IncidentTimelineEventRead[];
+  customer_updates: IncidentCustomerUpdateRead[];
+  linked_problem_ids: string[];
+  post_incident_review: PostIncidentReviewRead | null;
+}
+
+export interface ProblemTimelineEventRead {
+  id: string;
+  problem_id: string;
+  actor_user_id: string | null;
+  actor_name: string | null;
+  event_type: string;
+  summary: string;
+  metadata_json: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface ProblemLinkedIncidentRead {
+  incident_id: string;
+  reference: string;
+  title: string;
+  severity: string;
+  status: string;
+  linked_at: string;
+}
+
+export interface ProblemSummaryRead {
+  id: string;
+  reference: string;
+  title: string;
+  status: ProblemStatus;
+  priority: string;
+  category: string;
+  has_confirmed_root_cause: boolean;
+  has_workaround: boolean;
+  owner_user_id: string | null;
+  owner_name: string | null;
+  linked_incident_count: number;
+  linked_ticket_count: number;
+  detected_at: string;
+  resolved_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ProblemDetailRead extends ProblemSummaryRead {
+  description: string;
+  suspected_root_cause: string | null;
+  confirmed_root_cause: string | null;
+  root_cause_confirmed_at: string | null;
+  workaround: string | null;
+  permanent_corrective_action: string | null;
+  closed_at: string | null;
+  created_by_user_id: string;
+  linked_incidents: ProblemLinkedIncidentRead[];
+  linked_tickets: IncidentLinkedTicketRead[];
+  linked_evidence: IncidentEvidenceLinkRead[];
+  timeline: ProblemTimelineEventRead[];
+}
+
+export function listInternalIncidents(
+  params?: { status?: string; severity?: string; organization_id?: string },
+  signal?: AbortSignal,
+): Promise<IncidentSummaryRead[]> {
+  const qs = new URLSearchParams();
+  if (params?.status) qs.set('status', params.status);
+  if (params?.severity) qs.set('severity', params.severity);
+  if (params?.organization_id) qs.set('organization_id', params.organization_id);
+  const query = qs.toString();
+  return requestJson<IncidentSummaryRead[]>(
+    `/internal/incidents${query ? `?${query}` : ''}`,
+    { method: 'GET', signal: signal ?? null },
+  );
+}
+
+export async function createInternalIncident(payload: {
+  title: string;
+  description: string;
+  severity: IncidentSeverity;
+  category?: string;
+  affected_services?: string[];
+  impact_description?: string;
+  is_shared?: boolean;
+  organization_ids?: string[];
+}): Promise<IncidentDetailRead> {
+  const csrf = await fetchCsrfToken();
+  return requestJson<IncidentDetailRead>('/internal/incidents', {
+    method: 'POST',
+    headers: { [csrf.header_name]: csrf.csrf_token },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function getInternalIncidentDetail(
+  incidentId: string,
+  signal?: AbortSignal,
+): Promise<IncidentDetailRead> {
+  return requestJson<IncidentDetailRead>(`/internal/incidents/${incidentId}`, {
+    method: 'GET',
+    signal: signal ?? null,
+  });
+}
+
+export async function transitionInternalIncident(
+  incidentId: string,
+  payload: { status: IncidentStatus; justification?: string; mitigation_summary?: string },
+): Promise<IncidentDetailRead> {
+  const csrf = await fetchCsrfToken();
+  return requestJson<IncidentDetailRead>(`/internal/incidents/${incidentId}/transition`, {
+    method: 'POST',
+    headers: { [csrf.header_name]: csrf.csrf_token },
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function changeInternalIncidentSeverity(
+  incidentId: string,
+  payload: { severity: IncidentSeverity; reason: string },
+): Promise<IncidentDetailRead> {
+  const csrf = await fetchCsrfToken();
+  return requestJson<IncidentDetailRead>(`/internal/incidents/${incidentId}/severity`, {
+    method: 'POST',
+    headers: { [csrf.header_name]: csrf.csrf_token },
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function addIncidentNote(
+  incidentId: string,
+  payload: { summary: string; body: string },
+): Promise<IncidentDetailRead> {
+  const csrf = await fetchCsrfToken();
+  return requestJson<IncidentDetailRead>(`/internal/incidents/${incidentId}/notes`, {
+    method: 'POST',
+    headers: { [csrf.header_name]: csrf.csrf_token },
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function publishIncidentCustomerUpdate(
+  incidentId: string,
+  payload: {
+    organization_ids: string[];
+    title: string;
+    body: string;
+    confirm_customer_visible: boolean;
+  },
+): Promise<IncidentDetailRead> {
+  const csrf = await fetchCsrfToken();
+  return requestJson<IncidentDetailRead>(`/internal/incidents/${incidentId}/customer-updates`, {
+    method: 'POST',
+    headers: { [csrf.header_name]: csrf.csrf_token },
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function linkTicketToIncident(
+  incidentId: string,
+  ticketId: string,
+): Promise<IncidentDetailRead> {
+  const csrf = await fetchCsrfToken();
+  return requestJson<IncidentDetailRead>(`/internal/incidents/${incidentId}/tickets`, {
+    method: 'POST',
+    headers: { [csrf.header_name]: csrf.csrf_token },
+    body: JSON.stringify({ ticket_id: ticketId }),
+  });
+}
+
+export async function upsertIncidentPostmortem(
+  incidentId: string,
+  payload: {
+    summary: string;
+    customer_service_impact: string;
+    timeline_summary: string;
+    detection_method: string;
+    root_cause?: string;
+    contributing_factors?: string;
+    what_went_well?: string;
+    what_went_poorly?: string;
+  },
+): Promise<PostIncidentReviewRead> {
+  const csrf = await fetchCsrfToken();
+  return requestJson<PostIncidentReviewRead>(`/internal/incidents/${incidentId}/postmortem`, {
+    method: 'PUT',
+    headers: { [csrf.header_name]: csrf.csrf_token },
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function submitIncidentPostmortem(
+  incidentId: string,
+): Promise<PostIncidentReviewRead> {
+  const csrf = await fetchCsrfToken();
+  return requestJson<PostIncidentReviewRead>(
+    `/internal/incidents/${incidentId}/postmortem/submit`,
+    { method: 'POST', headers: { [csrf.header_name]: csrf.csrf_token } },
+  );
+}
+
+export async function reviewIncidentPostmortem(
+  incidentId: string,
+  payload: { decision: 'approved' | 'rejected'; review_notes?: string },
+): Promise<PostIncidentReviewRead> {
+  const csrf = await fetchCsrfToken();
+  return requestJson<PostIncidentReviewRead>(
+    `/internal/incidents/${incidentId}/postmortem/review`,
+    {
+      method: 'POST',
+      headers: { [csrf.header_name]: csrf.csrf_token },
+      body: JSON.stringify(payload),
+    },
+  );
+}
+
+export async function publishIncidentPostmortem(
+  incidentId: string,
+): Promise<PostIncidentReviewRead> {
+  const csrf = await fetchCsrfToken();
+  return requestJson<PostIncidentReviewRead>(
+    `/internal/incidents/${incidentId}/postmortem/publish`,
+    { method: 'POST', headers: { [csrf.header_name]: csrf.csrf_token } },
+  );
+}
+
+export async function addPostmortemAction(
+  incidentId: string,
+  payload: { title: string; description?: string; target_date?: string },
+): Promise<PostIncidentReviewRead> {
+  const csrf = await fetchCsrfToken();
+  return requestJson<PostIncidentReviewRead>(
+    `/internal/incidents/${incidentId}/postmortem/actions`,
+    {
+      method: 'POST',
+      headers: { [csrf.header_name]: csrf.csrf_token },
+      body: JSON.stringify(payload),
+    },
+  );
+}
+
+export function listCustomerIncidentUpdates(
+  organizationId: string,
+  signal?: AbortSignal,
+): Promise<IncidentCustomerUpdateRead[]> {
+  return requestJson<IncidentCustomerUpdateRead[]>(
+    `/organizations/${organizationId}/incidents`,
+    { method: 'GET', signal: signal ?? null },
+  );
+}
+
+export function listInternalProblems(
+  params?: { status?: string },
+  signal?: AbortSignal,
+): Promise<ProblemSummaryRead[]> {
+  const qs = new URLSearchParams();
+  if (params?.status) qs.set('status', params.status);
+  const query = qs.toString();
+  return requestJson<ProblemSummaryRead[]>(
+    `/internal/problems${query ? `?${query}` : ''}`,
+    { method: 'GET', signal: signal ?? null },
+  );
+}
+
+export async function createInternalProblem(payload: {
+  title: string;
+  description: string;
+  priority?: string;
+  category?: string;
+  suspected_root_cause?: string;
+  workaround?: string;
+}): Promise<ProblemDetailRead> {
+  const csrf = await fetchCsrfToken();
+  return requestJson<ProblemDetailRead>('/internal/problems', {
+    method: 'POST',
+    headers: { [csrf.header_name]: csrf.csrf_token },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function getInternalProblemDetail(
+  problemId: string,
+  signal?: AbortSignal,
+): Promise<ProblemDetailRead> {
+  return requestJson<ProblemDetailRead>(`/internal/problems/${problemId}`, {
+    method: 'GET',
+    signal: signal ?? null,
+  });
+}
+
+export async function updateInternalProblem(
+  problemId: string,
+  payload: {
+    suspected_root_cause?: string;
+    confirmed_root_cause?: string;
+    workaround?: string;
+    permanent_corrective_action?: string;
+  },
+): Promise<ProblemDetailRead> {
+  const csrf = await fetchCsrfToken();
+  return requestJson<ProblemDetailRead>(`/internal/problems/${problemId}`, {
+    method: 'PATCH',
+    headers: { [csrf.header_name]: csrf.csrf_token },
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function transitionInternalProblem(
+  problemId: string,
+  payload: { status: ProblemStatus; justification?: string },
+): Promise<ProblemDetailRead> {
+  const csrf = await fetchCsrfToken();
+  return requestJson<ProblemDetailRead>(`/internal/problems/${problemId}/transition`, {
+    method: 'POST',
+    headers: { [csrf.header_name]: csrf.csrf_token },
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function linkIncidentToProblem(
+  problemId: string,
+  incidentId: string,
+): Promise<ProblemDetailRead> {
+  const csrf = await fetchCsrfToken();
+  return requestJson<ProblemDetailRead>(`/internal/problems/${problemId}/incidents`, {
+    method: 'POST',
+    headers: { [csrf.header_name]: csrf.csrf_token },
+    body: JSON.stringify({ incident_id: incidentId }),
+  });
+}

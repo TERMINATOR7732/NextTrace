@@ -6,12 +6,17 @@ import { LoginPage } from '@/features/auth/LoginPage';
 import { ProtectedRoute } from '@/features/auth/ProtectedRoute';
 import { FoundationOverviewPage } from '@/features/foundation/FoundationOverviewPage';
 import { InternalAgentsPage } from '@/features/internal/InternalAgentsPage';
+import { InternalIncidentDetailPage } from '@/features/internal/InternalIncidentDetailPage';
+import { InternalIncidentsPage } from '@/features/internal/InternalIncidentsPage';
+import { InternalProblemDetailPage } from '@/features/internal/InternalProblemDetailPage';
+import { InternalProblemsPage } from '@/features/internal/InternalProblemsPage';
 import { InternalQueuePage } from '@/features/internal/InternalQueuePage';
 import { InternalSlaAdminPage } from '@/features/internal/InternalSlaAdminPage';
 import { InternalTicketWorkspacePage } from '@/features/internal/InternalTicketWorkspacePage';
 import { InternalWorkbenchPage } from '@/features/internal/InternalWorkbenchPage';
 import { CreateTicketPage } from '@/features/portal/CreateTicketPage';
 import { CustomerDashboardPage } from '@/features/portal/CustomerDashboardPage';
+import { CustomerIncidentsPage } from '@/features/portal/CustomerIncidentsPage';
 import { TicketDetailPage } from '@/features/portal/TicketDetailPage';
 import { SystemStatusPage } from '@/features/system-status/SystemStatusPage';
 import { AppShell } from '@/layouts/AppShell';
@@ -53,6 +58,10 @@ export const appRoutes = [
             path: 'portal/tickets/:ticketId',
             element: <TicketDetailPage />,
           },
+          {
+            path: 'portal/incidents',
+            element: <CustomerIncidentsPage />,
+          },
         ],
       },
       {
@@ -77,6 +86,22 @@ export const appRoutes = [
           {
             path: 'internal/sla',
             element: <InternalSlaAdminPage />,
+          },
+          {
+            path: 'internal/incidents',
+            element: <InternalIncidentsPage />,
+          },
+          {
+            path: 'internal/incidents/:incidentId',
+            element: <InternalIncidentDetailPage />,
+          },
+          {
+            path: 'internal/problems',
+            element: <InternalProblemsPage />,
+          },
+          {
+            path: 'internal/problems/:problemId',
+            element: <InternalProblemDetailPage />,
           },
         ],
       },

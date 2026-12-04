@@ -287,3 +287,96 @@ class EscalationStatus(StrEnum):
     OPEN = "open"
     ACKNOWLEDGED = "acknowledged"
     RESOLVED = "resolved"
+
+
+class IncidentSeverity(StrEnum):
+    """Operational severity classification for incidents."""
+
+    SEV1 = "sev1"
+    SEV2 = "sev2"
+    SEV3 = "sev3"
+    SEV4 = "sev4"
+
+
+class IncidentStatus(StrEnum):
+    """Lifecycle states for operational incidents."""
+
+    DETECTED = "detected"
+    INVESTIGATING = "investigating"
+    IDENTIFIED = "identified"
+    MITIGATING = "mitigating"
+    MONITORING = "monitoring"
+    RESOLVED = "resolved"
+    CLOSED = "closed"
+
+
+class IncidentEventType(StrEnum):
+    """Append-only incident timeline event types."""
+
+    INCIDENT_CREATED = "incident_created"
+    STATUS_CHANGED = "status_changed"
+    SEVERITY_CHANGED = "severity_changed"
+    OWNER_ASSIGNED = "owner_assigned"
+    INTERNAL_UPDATE_ADDED = "internal_update_added"
+    CUSTOMER_UPDATE_PUBLISHED = "customer_update_published"
+    MITIGATION_UPDATED = "mitigation_updated"
+    TICKET_LINKED = "ticket_linked"
+    TICKET_UNLINKED = "ticket_unlinked"
+    EVIDENCE_LINKED = "evidence_linked"
+    EVIDENCE_UNLINKED = "evidence_unlinked"
+    PROBLEM_LINKED = "problem_linked"
+    ORGANIZATION_LINKED = "organization_linked"
+    POSTMORTEM_CREATED = "postmortem_created"
+    POSTMORTEM_SUBMITTED = "postmortem_submitted"
+    POSTMORTEM_APPROVED = "postmortem_approved"
+    POSTMORTEM_REJECTED = "postmortem_rejected"
+    POSTMORTEM_PUBLISHED = "postmortem_published"
+
+
+class ProblemStatus(StrEnum):
+    """Lifecycle states for underlying problem records."""
+
+    NEW = "new"
+    INVESTIGATING = "investigating"
+    ROOT_CAUSE_IDENTIFIED = "root_cause_identified"
+    KNOWN_ERROR = "known_error"
+    FIX_IN_PROGRESS = "fix_in_progress"
+    RESOLVED = "resolved"
+    CLOSED = "closed"
+
+
+class ProblemEventType(StrEnum):
+    """Append-only problem timeline event types."""
+
+    PROBLEM_CREATED = "problem_created"
+    STATUS_CHANGED = "status_changed"
+    OWNER_ASSIGNED = "owner_assigned"
+    SUSPECTED_ROOT_CAUSE_UPDATED = "suspected_root_cause_updated"
+    ROOT_CAUSE_CONFIRMED = "root_cause_confirmed"
+    WORKAROUND_UPDATED = "workaround_updated"
+    CORRECTIVE_ACTION_UPDATED = "corrective_action_updated"
+    INCIDENT_LINKED = "incident_linked"
+    INCIDENT_UNLINKED = "incident_unlinked"
+    TICKET_LINKED = "ticket_linked"
+    TICKET_UNLINKED = "ticket_unlinked"
+    EVIDENCE_LINKED = "evidence_linked"
+    EVIDENCE_UNLINKED = "evidence_unlinked"
+
+
+class PostIncidentReviewStatus(StrEnum):
+    """Approval and publication workflow for post-incident reviews."""
+
+    DRAFT = "draft"
+    IN_REVIEW = "in_review"
+    APPROVED = "approved"
+    REJECTED = "rejected"
+    PUBLISHED = "published"
+
+
+class CorrectiveActionStatus(StrEnum):
+    """Execution status for post-incident corrective/preventive actions."""
+
+    OPEN = "open"
+    IN_PROGRESS = "in_progress"
+    COMPLETED = "completed"
+    CANCELLED = "cancelled"

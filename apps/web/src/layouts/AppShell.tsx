@@ -1,7 +1,10 @@
 import {
   Activity,
+  AlertTriangle,
+  Bell,
   Clock,
   Cpu,
+  GitBranch,
   Inbox,
   LayoutDashboard,
   LogIn,
@@ -75,19 +78,34 @@ export function AppShell() {
             )}
 
             {user?.account_type === 'customer' && activeOrganization && (
-              <NavLink
-                to="/portal/tickets/new"
-                className={({ isActive }) =>
-                  `flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-                    isActive
-                      ? 'bg-slate-900 text-white'
-                      : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
-                  }`
-                }
-              >
-                <PlusCircle className="h-4 w-4" />
-                Create Ticket
-              </NavLink>
+              <>
+                <NavLink
+                  to="/portal/tickets/new"
+                  className={({ isActive }) =>
+                    `flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+                      isActive
+                        ? 'bg-slate-900 text-white'
+                        : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
+                    }`
+                  }
+                >
+                  <PlusCircle className="h-4 w-4" />
+                  Create Ticket
+                </NavLink>
+                <NavLink
+                  to="/portal/incidents"
+                  className={({ isActive }) =>
+                    `flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+                      isActive
+                        ? 'bg-slate-900 text-white'
+                        : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
+                    }`
+                  }
+                >
+                  <Bell className="h-4 w-4" />
+                  Service Incidents
+                </NavLink>
+              </>
             )}
 
             {user?.account_type === 'internal' &&
@@ -170,6 +188,40 @@ export function AppShell() {
                 >
                   <Clock className="h-4 w-4" />
                   SLA &amp; Escalations
+                </NavLink>
+              )}
+
+            {user?.account_type === 'internal' &&
+              (user.permissions ?? []).includes('support.incidents.read') && (
+                <NavLink
+                  to="/internal/incidents"
+                  className={({ isActive }) =>
+                    `flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+                      isActive
+                        ? 'bg-slate-900 text-white'
+                        : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
+                    }`
+                  }
+                >
+                  <AlertTriangle className="h-4 w-4" />
+                  Incidents
+                </NavLink>
+              )}
+
+            {user?.account_type === 'internal' &&
+              (user.permissions ?? []).includes('support.problems.read') && (
+                <NavLink
+                  to="/internal/problems"
+                  className={({ isActive }) =>
+                    `flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+                      isActive
+                        ? 'bg-slate-900 text-white'
+                        : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
+                    }`
+                  }
+                >
+                  <GitBranch className="h-4 w-4" />
+                  Problems
                 </NavLink>
               )}
 
