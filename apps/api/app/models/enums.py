@@ -79,6 +79,10 @@ class AuthEventType(StrEnum):
     AUTHZ_DENIED = "authz_denied"
     SUPPORT_ACCESS_GRANTED = "support_access_granted"
     SUPPORT_ACCESS_REVOKED = "support_access_revoked"
+    AGENT_ENROLLMENT_CODE_CREATED = "agent_enrollment_code_created"
+    AGENT_ENROLLED = "agent_enrolled"
+    AGENT_REVOKED = "agent_revoked"
+    AGENT_AUTH_FAILED = "agent_auth_failed"
 
 
 class TicketStatus(StrEnum):
@@ -184,6 +188,22 @@ class EvidenceVisibility(StrEnum):
     """Visibility classification for investigation evidence (strictly internal-only in M05)."""
 
     INTERNAL_ONLY = "internal_only"
+
+
+class AgentDeviceStatus(StrEnum):
+    """Lifecycle status for enrolled local diagnostic agent devices."""
+
+    ACTIVE = "active"
+    REVOKED = "revoked"
+
+
+class AgentJobStatus(StrEnum):
+    """Lifecycle status for versioned diagnostic job protocol envelopes (no execution in M06)."""
+
+    PENDING = "pending"
+    DELIVERED = "delivered"
+    EXPIRED = "expired"
+    REJECTED = "rejected"
 
 
 class WorkbenchView(StrEnum):

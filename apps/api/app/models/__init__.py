@@ -1,5 +1,10 @@
 """SQLAlchemy ORM models for NextTrace identity, organizations, memberships, RBAC, and auth."""
 
+from app.models.agent import (
+    AgentEnrollmentCode,
+    DiagnosticAgentDevice,
+    DiagnosticAgentJob,
+)
 from app.models.auth import (
     AuthAuditEvent,
     AuthLoginAttempt,
@@ -9,6 +14,8 @@ from app.models.auth import (
 from app.models.enums import (
     AccountStatus,
     AccountType,
+    AgentDeviceStatus,
+    AgentJobStatus,
     AuthAuditOutcome,
     AuthEventType,
     CustomerTicketEventType,
@@ -46,12 +53,17 @@ from app.models.user import User
 __all__ = [
     "AccountStatus",
     "AccountType",
+    "AgentDeviceStatus",
+    "AgentEnrollmentCode",
+    "AgentJobStatus",
     "AuthAuditEvent",
     "AuthAuditOutcome",
     "AuthEventType",
     "AuthLoginAttempt",
     "CustomerTicketEvent",
     "CustomerTicketEventType",
+    "DiagnosticAgentDevice",
+    "DiagnosticAgentJob",
     "EvidenceCategory",
     "EvidenceClassification",
     "EvidenceVisibility",

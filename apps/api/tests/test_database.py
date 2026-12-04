@@ -33,17 +33,20 @@ def test_sqlalchemy_base_has_naming_conventions_and_m01_2_tables() -> None:
         "ticket_messages",
         "ticket_activity_events",
         "investigation_evidence",
+        "agent_enrollment_codes",
+        "diagnostic_agent_devices",
+        "diagnostic_agent_jobs",
     }
     assert set(Base.metadata.tables.keys()) == expected_tables
 
 
-def test_alembic_head_revision_is_m05() -> None:
+def test_alembic_head_revision_is_m06() -> None:
     api_root = Path(__file__).resolve().parents[1]
     alembic_cfg = Config(str(api_root / "alembic.ini"))
     alembic_cfg.set_main_option("script_location", str(api_root / "migrations"))
 
     script = ScriptDirectory.from_config(alembic_cfg)
-    assert script.get_heads() == ["20261204_0008"]
+    assert script.get_heads() == ["20261204_0009"]
 
 
 def test_database_connectivity_reports_not_configured_without_url() -> None:
@@ -94,6 +97,9 @@ def test_alembic_upgrade_downgrade_roundtrip_when_test_database_url_is_provided(
         assert "ticket_messages" in inspector.get_table_names()
         assert "ticket_activity_events" in inspector.get_table_names()
         assert "investigation_evidence" in inspector.get_table_names()
+        assert "agent_enrollment_codes" in inspector.get_table_names()
+        assert "diagnostic_agent_devices" in inspector.get_table_names()
+        assert "diagnostic_agent_jobs" in inspector.get_table_names()
         with engine.connect() as conn:
             role_count = conn.execute(text("SELECT COUNT(*) FROM roles")).scalar_one()
             perm_count = conn.execute(text("SELECT COUNT(*) FROM permissions")).scalar_one()
@@ -131,5 +137,7 @@ def test_postgres_rls_enforces_tenant_isolation_for_non_owner_role() -> None:
             assert act_rows == []
             ev_rows = conn.execute(text("SELECT id FROM investigation_evidence")).fetchall()
             assert ev_rows == []
+            job_rows = conn.execute(text("SELECT id FROM diagnostic_agent_jobs")).fetchall()
+            assert job_rows == []
     finally:
         engine.dispose()

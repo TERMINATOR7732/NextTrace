@@ -2,7 +2,9 @@
 
 ## 1. Overview
 
-The future Windows PSE Diagnostic Agent (`agent/pse-agent`, deferred beyond M00) executes diagnostic workflows requested during support engineering investigations. Because diagnostics may inspect logs, system telemetry, or customer-supplied artifacts, the agent operates under a strict least-privilege containment model.
+The NextTrace local diagnostic agent (`apps/agent`, foundation established in M06) runs on an internal PSE's workstation to support diagnostic workflows requested during support engineering investigations. Because diagnostics may inspect logs, system telemetry, or customer-supplied artifacts, the agent operates under a strict least-privilege containment model.
+
+In **M06**, only enrollment, protected local credential storage, heartbeats, capability registration (`agent.health`, `agent.version`, `agent.platform_info`), and safe versioned job envelope validation (`protocol_version = "1.0"`) are implemented. **No diagnostic command, shell, PowerShell, or Docker execution is enabled in M06.**
 
 ## 2. Trust Boundary
 

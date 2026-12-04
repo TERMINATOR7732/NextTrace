@@ -680,3 +680,67 @@ export function getTicketTimeline(
     { method: 'GET', signal: signal ?? null },
   );
 }
+
+export type AgentDeviceStatus = 'active' | 'revoked';
+
+export interface AgentDeviceRead {
+  id: string;
+  owner_user_id: string;
+  owner_display_name: string;
+  device_name: string;
+  status: AgentDeviceStatus;
+  agent_version: string;
+  os_family: string;
+  os_version: string;
+  capabilities: string[];
+  health_status: string;
+  last_seen_at: string | null;
+  is_stale: boolean;
+  revoked_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AgentEnrollmentCodeCreatePayload {
+  device_name_hint?: string | null;
+  expires_in_minutes?: number;
+}
+
+export interface AgentEnrollmentCodeCreateResponse {
+  code_id: string;
+  enrollment_code: string;
+  device_name_hint: string | null;
+  expires_at: string;
+}
+
+export interface AgentRevokeResponse {
+  device_id: string;
+  status: AgentDeviceStatus;
+  revoked_at: string;
+}
+
+export function listAgentDevices(signal?: AbortSignal): Promise<AgentDeviceRead[]> {
+  return requestJson<AgentDeviceRead[]>('/internal/agents', {
+    method: 'GET',
+    signal: signal ?? null,
+  });
+}
+
+export async function createAgentEnrollmentCode(
+  payload: AgentEnrollmentCodeCreatePayload,
+): Promise<AgentEnrollmentCodeCreateResponse> {
+  const csrf = await fetchCsrfToken();
+  return requestJson<AgentEnrollmentCodeCreateResponse>('/internal/agents/enrollment-codes', {
+    method: 'POST',
+    headers: { [csrf.header_name]: csrf.csrf_token },
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function revokeAgentDevice(deviceId: string): Promise<AgentRevokeResponse> {
+  const csrf = await fetchCsrfToken();
+  return requestJson<AgentRevokeResponse>(`/internal/agents/${deviceId}/revoke`, {
+    method: 'POST',
+    headers: { [csrf.header_name]: csrf.csrf_token },
+  });
+}

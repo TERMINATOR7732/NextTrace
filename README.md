@@ -4,18 +4,18 @@
 
 NextTrace connects customer support, engineering investigation, controlled diagnostic execution, and operational intelligence through auditable, multi-tenant workflows.
 
-> **Current Status:** **Milestone M00 (Foundation & Repository Architecture)**
-> M00 establishes the repository structure, FastAPI backend foundation, PostgreSQL/Alembic migration infrastructure, React/TypeScript application shell, testing harnesses, CI pipeline, and security/architecture documentation. Customer portal, authentication, ticketing, and the Windows diagnostic agent are intentionally deferred to M01+.
+> **Current Status:** **Milestone M06 (Secure Local Diagnostic Agent Foundation)**
+> M06 builds on M00–M05 (identity, Argon2id/DB sessions, RBAC, PostgreSQL RLS tenant isolation, customer portal, PSE workbench, evidence/timeline) by adding the standalone local diagnostic agent (`apps/agent`), device enrollment/revocation, DPAPI credential protection, and internal agent management UI (`/internal/agents`).
 
 ---
 
 ## Architecture Overview
 
-NextTrace is structured as a modular monolith backend paired with an independent web client and a deferred standalone Windows diagnostic agent:
+NextTrace is structured as a modular monolith backend paired with an independent web client and a standalone local diagnostic agent:
 
-- `apps/web` — React + TypeScript + Vite + Tailwind CSS + Lucide icons application shell
+- `apps/web` — React + TypeScript + Vite + Tailwind CSS + Lucide icons application
 - `apps/api` — Python 3.12 + FastAPI + SQLAlchemy 2.x + Alembic + Pydantic v2 modular monolith API
-- `agent/pse-agent` — Reserved for the future Windows Python PSE Diagnostic Agent (M03+)
+- `apps/agent` — Standalone zero-dependency Python 3.12+ local diagnostic agent (M06 enrollment, heartbeat, DPAPI credential storage, safe job protocol)
 - `packages/contracts` — Reserved for shared API/diagnostic schemas (post-M00)
 - `infrastructure/` — Disposable local dev PostgreSQL Compose config and future deployment notes
 - `docs/` — Architecture, application boundaries, deployment portability, security model, database conventions, and ADRs

@@ -1,5 +1,17 @@
 """Shared Pydantic response and domain boundary schemas."""
 
+from app.schemas.agent import (
+    AgentDeviceRead,
+    AgentEnrollmentCodeCreateRequest,
+    AgentEnrollmentCodeCreateResponse,
+    AgentEnrollRequest,
+    AgentEnrollResponse,
+    AgentHeartbeatRequest,
+    AgentHeartbeatResponse,
+    AgentJobEnvelope,
+    AgentNextJobResponse,
+    AgentRevokeResponse,
+)
 from app.schemas.auth import (
     AuthenticatedUserResponse,
     CsrfTokenResponse,
@@ -50,6 +62,16 @@ from app.schemas.ticket import (
 )
 
 __all__ = [
+    "AgentDeviceRead",
+    "AgentEnrollRequest",
+    "AgentEnrollResponse",
+    "AgentEnrollmentCodeCreateRequest",
+    "AgentEnrollmentCodeCreateResponse",
+    "AgentHeartbeatRequest",
+    "AgentHeartbeatResponse",
+    "AgentJobEnvelope",
+    "AgentNextJobResponse",
+    "AgentRevokeResponse",
     "ApiErrorDetail",
     "ApiErrorResponse",
     "AuthenticatedUserResponse",

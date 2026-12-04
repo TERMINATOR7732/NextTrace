@@ -5,6 +5,7 @@ import { InternalRoute } from '@/features/auth/InternalRoute';
 import { LoginPage } from '@/features/auth/LoginPage';
 import { ProtectedRoute } from '@/features/auth/ProtectedRoute';
 import { FoundationOverviewPage } from '@/features/foundation/FoundationOverviewPage';
+import { InternalAgentsPage } from '@/features/internal/InternalAgentsPage';
 import { InternalQueuePage } from '@/features/internal/InternalQueuePage';
 import { InternalTicketWorkspacePage } from '@/features/internal/InternalTicketWorkspacePage';
 import { InternalWorkbenchPage } from '@/features/internal/InternalWorkbenchPage';
@@ -67,6 +68,10 @@ export const appRoutes = [
           {
             path: 'internal/tickets/:ticketId',
             element: <InternalTicketWorkspacePage />,
+          },
+          {
+            path: 'internal/agents',
+            element: <InternalAgentsPage />,
           },
         ],
       },
