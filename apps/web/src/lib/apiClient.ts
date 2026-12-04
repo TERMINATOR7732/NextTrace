@@ -846,3 +846,277 @@ export async function cancelDiagnosticJob(jobId: string): Promise<DiagnosticJobR
     headers: { [csrf.header_name]: csrf.csrf_token },
   });
 }
+
+export type SlaClockStatus = 'active' | 'paused' | 'met' | 'breached';
+export type SlaMetric = 'first_response' | 'resolution';
+export type EscalationStatus = 'open' | 'acknowledged' | 'resolved';
+export type EscalationTargetType = 'assigned_pse' | 'support_manager' | 'org_support_lead';
+
+export interface TicketSlaRead {
+  id: string;
+  organization_id: string;
+  ticket_id: string;
+  sla_policy_id: string | null;
+  policy_name: string;
+  policy_version: number;
+  first_response_deadline_at: string;
+  resolution_deadline_at: string;
+  first_response_met_at: string | null;
+  resolution_met_at: string | null;
+  first_response_breached_at: string | null;
+  resolution_breached_at: string | null;
+  first_response_status: SlaClockStatus;
+  resolution_status: SlaClockStatus;
+  first_response_remaining_seconds: number | null;
+  resolution_remaining_seconds: number | null;
+  is_paused: boolean;
+  paused_at: string | null;
+  accumulated_paused_seconds: number;
+  last_calculated_at: string;
+}
+
+export interface TicketSlaEventRead {
+  id: string;
+  ticket_id: string;
+  event_type: string;
+  summary: string;
+  actor_user_id: string | null;
+  actor_display_name: string | null;
+  metadata: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface TicketEscalationRead {
+  id: string;
+  organization_id: string;
+  ticket_id: string;
+  ticket_sla_instance_id: string;
+  level_order: number;
+  sla_metric: SlaMetric;
+  target_type: EscalationTargetType;
+  target_user_id: string | null;
+  target_display_name: string | null;
+  status: EscalationStatus;
+  triggered_at: string;
+  acknowledged_at: string | null;
+  acknowledged_by_user_id: string | null;
+  acknowledged_by_display_name: string | null;
+  resolved_at: string | null;
+  resolved_by_user_id: string | null;
+  notes: string | null;
+}
+
+export interface BusinessCalendarRead {
+  id: string;
+  organization_id: string;
+  name: string;
+  timezone: string;
+  working_days: number[];
+  working_intervals: Array<{ start: string; end: string }>;
+  holidays: string[];
+  exceptional_working_days: Record<string, Array<{ start: string; end: string }>>;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface EscalationPolicyRead {
+  id: string;
+  organization_id: string;
+  name: string;
+  description: string | null;
+  is_active: boolean;
+  levels: Array<{
+    id: string;
+    level_order: number;
+    sla_metric: SlaMetric;
+    trigger_offset_minutes: number;
+    target_type: EscalationTargetType;
+    require_acknowledgement: boolean;
+    is_active: boolean;
+  }>;
+}
+
+export interface SlaPolicyRead {
+  id: string;
+  organization_id: string;
+  name: string;
+  description: string | null;
+  version: number;
+  is_active: boolean;
+  priorities: string[];
+  categories: string[] | null;
+  first_response_target_minutes: number;
+  resolution_target_minutes: number;
+  use_business_hours: boolean;
+  business_calendar_id: string | null;
+  pause_on_waiting_on_customer: boolean;
+  escalation_policy_id: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface OrganizationSlaSummaryRead {
+  organization_id: string;
+  total_tracked: number;
+  active_count: number;
+  paused_count: number;
+  response_met_count: number;
+  response_breached_count: number;
+  resolution_met_count: number;
+  resolution_breached_count: number;
+  open_escalations_count: number;
+}
+
+export function getTicketSla(ticketId: string, signal?: AbortSignal): Promise<TicketSlaRead> {
+  return requestJson<TicketSlaRead>(`/internal/tickets/${ticketId}/sla`, {
+    method: 'GET',
+    signal: signal ?? null,
+  });
+}
+
+export function listTicketSlaEvents(
+  ticketId: string,
+  signal?: AbortSignal,
+): Promise<TicketSlaEventRead[]> {
+  return requestJson<TicketSlaEventRead[]>(`/internal/tickets/${ticketId}/sla/events`, {
+    method: 'GET',
+    signal: signal ?? null,
+  });
+}
+
+export function listEscalations(
+  params: { ticketId?: string; status?: EscalationStatus } = {},
+  signal?: AbortSignal,
+): Promise<TicketEscalationRead[]> {
+  const qs = new URLSearchParams();
+  if (params.ticketId) qs.set('ticket_id', params.ticketId);
+  if (params.status) qs.set('status', params.status);
+  const query = qs.toString();
+  return requestJson<TicketEscalationRead[]>(
+    `/internal/escalations${query ? `?${query}` : ''}`,
+    { method: 'GET', signal: signal ?? null },
+  );
+}
+
+export async function acknowledgeEscalation(
+  escalationId: string,
+  notes?: string,
+): Promise<TicketEscalationRead> {
+  const csrf = await fetchCsrfToken();
+  return requestJson<TicketEscalationRead>(`/internal/escalations/${escalationId}/acknowledge`, {
+    method: 'POST',
+    headers: { [csrf.header_name]: csrf.csrf_token },
+    body: JSON.stringify(notes ? { notes } : {}),
+  });
+}
+
+export async function resolveEscalation(
+  escalationId: string,
+  notes?: string,
+): Promise<TicketEscalationRead> {
+  const csrf = await fetchCsrfToken();
+  return requestJson<TicketEscalationRead>(`/internal/escalations/${escalationId}/resolve`, {
+    method: 'POST',
+    headers: { [csrf.header_name]: csrf.csrf_token },
+    body: JSON.stringify(notes ? { notes } : {}),
+  });
+}
+
+export function listBusinessCalendars(
+  organizationId: string,
+  signal?: AbortSignal,
+): Promise<BusinessCalendarRead[]> {
+  return requestJson<BusinessCalendarRead[]>(
+    `/internal/organizations/${organizationId}/sla/calendars`,
+    { method: 'GET', signal: signal ?? null },
+  );
+}
+
+export async function createBusinessCalendar(
+  organizationId: string,
+  payload: {
+    name: string;
+    timezone: string;
+    working_days: number[];
+    working_intervals: Array<{ start: string; end: string }>;
+    holidays?: string[];
+  },
+): Promise<BusinessCalendarRead> {
+  const csrf = await fetchCsrfToken();
+  return requestJson<BusinessCalendarRead>(
+    `/internal/organizations/${organizationId}/sla/calendars`,
+    {
+      method: 'POST',
+      headers: { [csrf.header_name]: csrf.csrf_token },
+      body: JSON.stringify(payload),
+    },
+  );
+}
+
+export function listEscalationPolicies(
+  organizationId: string,
+  signal?: AbortSignal,
+): Promise<EscalationPolicyRead[]> {
+  return requestJson<EscalationPolicyRead[]>(
+    `/internal/organizations/${organizationId}/sla/escalation-policies`,
+    { method: 'GET', signal: signal ?? null },
+  );
+}
+
+export function listSlaPolicies(
+  organizationId: string,
+  signal?: AbortSignal,
+): Promise<SlaPolicyRead[]> {
+  return requestJson<SlaPolicyRead[]>(
+    `/internal/organizations/${organizationId}/sla/policies`,
+    { method: 'GET', signal: signal ?? null },
+  );
+}
+
+export async function createSlaPolicy(
+  organizationId: string,
+  payload: {
+    name: string;
+    priorities: string[];
+    first_response_target_minutes: number;
+    resolution_target_minutes: number;
+    use_business_hours: boolean;
+    business_calendar_id?: string | null;
+    pause_on_waiting_on_customer: boolean;
+    escalation_policy_id?: string | null;
+  },
+): Promise<SlaPolicyRead> {
+  const csrf = await fetchCsrfToken();
+  return requestJson<SlaPolicyRead>(`/internal/organizations/${organizationId}/sla/policies`, {
+    method: 'POST',
+    headers: { [csrf.header_name]: csrf.csrf_token },
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function updateSlaPolicy(
+  organizationId: string,
+  policyId: string,
+  payload: { is_active?: boolean },
+): Promise<SlaPolicyRead> {
+  const csrf = await fetchCsrfToken();
+  return requestJson<SlaPolicyRead>(
+    `/internal/organizations/${organizationId}/sla/policies/${policyId}`,
+    {
+      method: 'PATCH',
+      headers: { [csrf.header_name]: csrf.csrf_token },
+      body: JSON.stringify(payload),
+    },
+  );
+}
+
+export function getOrganizationSlaSummary(
+  organizationId: string,
+  signal?: AbortSignal,
+): Promise<OrganizationSlaSummaryRead> {
+  return requestJson<OrganizationSlaSummaryRead>(
+    `/internal/organizations/${organizationId}/sla/summary`,
+    { method: 'GET', signal: signal ?? null },
+  );
+}

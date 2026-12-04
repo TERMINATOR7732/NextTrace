@@ -236,3 +236,54 @@ class WorkbenchView(StrEnum):
     UNASSIGNED = "unassigned"
     WAITING_ON_CUSTOMER = "waiting_on_customer"
     RECENTLY_UPDATED = "recently_updated"
+
+
+class SlaClockStatus(StrEnum):
+    """Independent lifecycle state for a first-response or resolution SLA clock."""
+
+    ACTIVE = "active"
+    PAUSED = "paused"
+    MET = "met"
+    BREACHED = "breached"
+
+
+class SlaMetric(StrEnum):
+    """Target metric evaluated by an escalation level."""
+
+    FIRST_RESPONSE = "first_response"
+    RESOLUTION = "resolution"
+
+
+class SlaEventType(StrEnum):
+    """Append-only SLA and escalation audit event types."""
+
+    POLICY_APPLIED = "policy_applied"
+    POLICY_CHANGED = "policy_changed"
+    FIRST_RESPONSE_MET = "first_response_met"
+    RESOLUTION_MET = "resolution_met"
+    SLA_PAUSED = "sla_paused"
+    SLA_RESUMED = "sla_resumed"
+    RESPONSE_APPROACHING = "response_approaching"
+    RESPONSE_BREACHED = "response_breached"
+    RESOLUTION_APPROACHING = "resolution_approaching"
+    RESOLUTION_BREACHED = "resolution_breached"
+    DEADLINE_RECALCULATED = "deadline_recalculated"
+    ESCALATION_TRIGGERED = "escalation_triggered"
+    ESCALATION_ACKNOWLEDGED = "escalation_acknowledged"
+    ESCALATION_RESOLVED = "escalation_resolved"
+
+
+class EscalationTargetType(StrEnum):
+    """Supported internal escalation recipient targets."""
+
+    ASSIGNED_PSE = "assigned_pse"
+    SUPPORT_MANAGER = "support_manager"
+    ORG_SUPPORT_LEAD = "org_support_lead"
+
+
+class EscalationStatus(StrEnum):
+    """Lifecycle status of a triggered ticket escalation."""
+
+    OPEN = "open"
+    ACKNOWLEDGED = "acknowledged"
+    RESOLVED = "resolved"

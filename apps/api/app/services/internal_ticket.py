@@ -43,6 +43,11 @@ from app.schemas.internal_ticket import (
     InternalTicketSummary,
     InternalWorkbenchSummaryResponse,
 )
+from app.services.sla_engine import (
+    handle_internal_public_reply,
+    handle_ticket_priority_change,
+    handle_ticket_status_change,
+)
 from app.tenancy.context import (
     bind_tenant_context,
     clear_postgres_tenant_context,
@@ -509,6 +514,13 @@ def transition_internal_ticket_status(
             new_value=new_status.value,
         )
 
+    handle_ticket_status_change(
+        session,
+        ticket=ticket,
+        old_status=current_status.value,
+        new_status=new_status.value,
+        actor_user_id=tenant_context.actor_user_id,
+    )
     session.commit()
     session.expire(ticket)
     refreshed = repo.get_by_id_for_tenant(tenant_context, ticket.id)
@@ -542,6 +554,13 @@ def update_internal_ticket_priority(
         summary=f"Priority changed from {previous_priority.value} to {new_priority.value}.",
         previous_value=previous_priority.value,
         new_value=new_priority.value,
+    )
+    handle_ticket_priority_change(
+        session,
+        ticket=ticket,
+        old_priority=previous_priority.value,
+        new_priority=new_priority.value,
+        actor_user_id=tenant_context.actor_user_id,
     )
     session.commit()
     session.expire(ticket)
@@ -587,6 +606,12 @@ def add_internal_ticket_message(
         visibility=activity_visibility,
         summary=summary,
     )
+    if payload.visibility == TicketMessageVisibility.CUSTOMER_REPLY:
+        actor_user = session.get(User, tenant_context.actor_user_id)
+        if actor_user is not None:
+            handle_internal_public_reply(
+                session, ticket=ticket, message=message, actor=actor_user
+            )
     session.commit()
 
     messages = repo.list_messages_for_tenant(tenant_context, ticket.id, include_internal=True)

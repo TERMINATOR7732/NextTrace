@@ -4,8 +4,8 @@
 
 NextTrace connects customer support, engineering investigation, controlled diagnostic execution, and operational intelligence through auditable, multi-tenant workflows.
 
-> **Current Status:** **Milestone M07 (Sandboxed Diagnostic Execution Engine & Allowlisted Tools)**
-> M07 extends M00–M06 with server-side diagnostic capability & target policy enforcement, atomic job claiming, a fail-closed Docker sandbox provider in `apps/agent`, four predefined read-only diagnostic tools, internal-only evidence/timeline integration, and a confirmation-gated diagnostic launcher in the internal ticket workspace.
+> **Current Status:** **Milestone M08 (SLA, Response Targets & Escalation Engine)**
+> M08 extends M00–M07 with organization-scoped SLA policies, IANA-timezone business calendars, independent first-response and resolution clocks, pause/resume on `waiting_on_customer`, ordered idempotent escalations, a database-backed SLA scheduler worker (`app.workers.sla_scheduler`), internal workspace SLA indicators, and SLA administration (`/internal/sla`).
 
 ---
 

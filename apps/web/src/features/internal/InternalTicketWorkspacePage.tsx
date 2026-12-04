@@ -40,6 +40,7 @@ import {
 } from '@/lib/apiClient';
 import { InvestigationEvidenceSection } from './InvestigationEvidenceSection';
 import { TicketDiagnosticsSection } from './TicketDiagnosticsSection';
+import { TicketSlaPanel } from './TicketSlaPanel';
 
 const STATUS_TRANSITIONS: Record<TicketStatus, TicketStatus[]> = {
   new: ['open'],
@@ -78,6 +79,8 @@ export function InternalTicketWorkspacePage() {
     canManage && (user?.permissions.includes('support.internal_notes.read') ?? false);
   const canExecuteDiagnostics =
     user?.permissions.includes('support.diagnostics.execute') ?? false;
+  const canReadSla = user?.permissions.includes('support.sla.read') ?? false;
+  const canManageSla = user?.permissions.includes('support.sla.manage') ?? false;
 
   useEffect(() => {
     if (!user) {
@@ -659,6 +662,14 @@ export function InternalTicketWorkspacePage() {
                 ))}
               </ol>
             </div>
+
+            {canReadSla && (
+              <TicketSlaPanel
+                ticketId={ticket.id}
+                canManageSla={canManageSla}
+                reloadNonce={reloadNonce}
+              />
+            )}
           </div>
         </div>
       )}

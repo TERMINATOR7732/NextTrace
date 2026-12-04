@@ -156,6 +156,23 @@ export function AppShell() {
                 </NavLink>
               )}
 
+            {user?.account_type === 'internal' &&
+              (user.permissions ?? []).includes('support.sla.read') && (
+                <NavLink
+                  to="/internal/sla"
+                  className={({ isActive }) =>
+                    `flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+                      isActive
+                        ? 'bg-slate-900 text-white'
+                        : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
+                    }`
+                  }
+                >
+                  <Clock className="h-4 w-4" />
+                  SLA &amp; Escalations
+                </NavLink>
+              )}
+
             <NavLink
               to="/system-status"
               className={({ isActive }) =>

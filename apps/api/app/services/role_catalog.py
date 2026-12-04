@@ -81,6 +81,16 @@ PERMISSION_CATALOG: tuple[PermissionSpec, ...] = (
         "View internal operational and workforce analytics",
     ),
     PermissionSpec(
+        "support.sla.read",
+        "support",
+        "View ticket SLA state, history, and escalations",
+    ),
+    PermissionSpec(
+        "support.sla.manage",
+        "support",
+        "Manage SLA policies, business calendars, escalation policies, and escalation actions",
+    ),
+    PermissionSpec(
         "customer.tickets.create",
         "customer",
         "Create support tickets within own organization",
@@ -108,6 +118,8 @@ ROLE_CATALOG: tuple[RoleSpec, ...] = (
             "platform.organizations.manage",
             "platform.users.read",
             "platform.users.manage",
+            "support.sla.read",
+            "support.sla.manage",
         ),
     ),
     RoleSpec(
@@ -123,6 +135,8 @@ ROLE_CATALOG: tuple[RoleSpec, ...] = (
             "support.internal_notes.read",
             "support.incidents.manage",
             "support.analytics.read",
+            "support.sla.read",
+            "support.sla.manage",
         ),
     ),
     RoleSpec(
@@ -137,6 +151,7 @@ ROLE_CATALOG: tuple[RoleSpec, ...] = (
             "support.internal_notes.read",
             "support.diagnostics.execute",
             "support.incidents.manage",
+            "support.sla.read",
         ),
     ),
     RoleSpec(
