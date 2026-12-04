@@ -2,6 +2,7 @@
 
 import uuid
 from collections.abc import Sequence
+from datetime import datetime, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -21,6 +22,7 @@ from app.models.enums import (
     TicketMessageVisibility,
     TicketPriority,
     TicketStatus,
+    WorkbenchView,
 )
 from app.models.mixins import utc_now
 from app.models.organization import Organization
@@ -39,6 +41,7 @@ from app.schemas.internal_ticket import (
     InternalTicketMessageCreateRequest,
     InternalTicketMessageRead,
     InternalTicketSummary,
+    InternalWorkbenchSummaryResponse,
 )
 from app.tenancy.context import (
     bind_tenant_context,
@@ -190,16 +193,29 @@ def list_internal_tickets(
     session: Session,
     *,
     user: User,
+    view: WorkbenchView | None = None,
     organization_id: uuid.UUID | None = None,
     status_filter: TicketStatus | None = None,
     priority_filter: TicketPriority | None = None,
     assigned_engineer_user_id: uuid.UUID | None = None,
     unassigned_only: bool = False,
+    product_service: str | None = None,
+    updated_since: datetime | None = None,
     search: str | None = None,
     limit: int = 20,
     offset: int = 0,
 ) -> InternalTicketListResponse:
     """List tickets across the internal user's explicitly granted organizations."""
+    if view == WorkbenchView.MY_QUEUE:
+        # Derive personal queue identity strictly from the authenticated session.
+        assigned_engineer_user_id = user.id
+        unassigned_only = False
+    elif view == WorkbenchView.UNASSIGNED:
+        unassigned_only = True
+        assigned_engineer_user_id = None
+    elif view == WorkbenchView.WAITING_ON_CUSTOMER:
+        status_filter = TicketStatus.WAITING_ON_CUSTOMER
+
     authorized_org_ids = list_authorized_support_organization_ids(session, user=user)
     if organization_id is not None:
         if organization_id not in authorized_org_ids:
@@ -224,6 +240,8 @@ def list_internal_tickets(
             priority_filter=priority_filter,
             assigned_engineer_user_id=assigned_engineer_user_id,
             unassigned_only=unassigned_only,
+            product_service=product_service,
+            updated_since=updated_since,
             search=search,
             limit=limit,
             offset=offset,
@@ -248,6 +266,8 @@ def list_internal_tickets(
             priority_filter=priority_filter,
             assigned_engineer_user_id=assigned_engineer_user_id,
             unassigned_only=unassigned_only,
+            product_service=product_service,
+            updated_since=updated_since,
             search=search,
             limit=offset + limit,
             offset=0,
@@ -265,6 +285,41 @@ def list_internal_tickets(
     )
 
 
+def get_internal_workbench_summary(
+    session: Session,
+    *,
+    user: User,
+) -> InternalWorkbenchSummaryResponse:
+    """Compute workbench queue counts strictly within active organization support grants."""
+    authorized_org_ids = list_authorized_support_organization_ids(session, user=user)
+    totals = {
+        "my_queue_count": 0,
+        "team_queue_count": 0,
+        "unassigned_count": 0,
+        "waiting_on_customer_count": 0,
+        "recently_updated_24h_count": 0,
+    }
+    if not authorized_org_ids:
+        return InternalWorkbenchSummaryResponse(**totals)
+
+    repo = TicketRepository(session)
+    recent_cutoff = utc_now() - timedelta(hours=24)
+    for org_id in authorized_org_ids:
+        set_postgres_tenant_context(session, organization_id=org_id, actor_user_id=user.id)
+        tenant_ctx = resolve_tenant_context(session, user=user, organization_id=org_id)
+        if tenant_ctx is None:
+            continue
+        org_counts = repo.count_workbench_summary_for_tenant(
+            tenant_ctx,
+            user_id=user.id,
+            recent_cutoff=recent_cutoff,
+        )
+        for key, value in org_counts.items():
+            totals[key] += value
+
+    return InternalWorkbenchSummaryResponse(**totals)
+
+
 def get_internal_ticket_detail(
     session: Session,
     *,
@@ -278,17 +333,27 @@ def get_internal_ticket_detail(
         tenant_context,
         ticket.id,
         include_internal=include_internal,
+        limit=100,
     )
     activity = repo.list_activity_for_tenant(
         tenant_context,
         ticket.id,
         include_internal=include_internal,
+        limit=100,
+    )
+    customer_replies_count = sum(
+        1 for msg in messages if msg.visibility == TicketMessageVisibility.CUSTOMER_REPLY.value
+    )
+    internal_notes_count = sum(
+        1 for msg in messages if msg.visibility == TicketMessageVisibility.INTERNAL_NOTE.value
     )
     summary = _to_internal_summary(ticket)
     return InternalTicketDetail(
         **summary.model_dump(),
         description=ticket.description,
         resolved_at=ticket.resolved_at,
+        customer_replies_count=customer_replies_count,
+        internal_notes_count=internal_notes_count,
         messages=[_to_message_read(msg) for msg in messages],
         activity=[_to_activity_read(evt) for evt in activity],
     )

@@ -24,6 +24,7 @@ from app.models.enums import (
     TicketMessageVisibility,
     TicketPriority,
     TicketStatus,
+    WorkbenchView,
 )
 from app.models.membership import OrganizationMembership
 from app.models.organization import Organization
@@ -72,4 +73,5 @@ __all__ = [
     "UserCredential",
     "UserGlobalRole",
     "UserSession",
+    "WorkbenchView",
 ]

@@ -84,8 +84,20 @@ class InternalTicketDetail(InternalTicketSummary):
 
     description: str
     resolved_at: datetime | None = None
+    customer_replies_count: int = 0
+    internal_notes_count: int = 0
     messages: list[InternalTicketMessageRead] = Field(default_factory=list)
     activity: list[InternalTicketActivityRead] = Field(default_factory=list)
+
+
+class InternalWorkbenchSummaryResponse(BaseModel):
+    """Server-computed queue counts strictly within the user's active support grants."""
+
+    my_queue_count: int
+    team_queue_count: int
+    unassigned_count: int
+    waiting_on_customer_count: int
+    recently_updated_24h_count: int
 
 
 class InternalTicketListResponse(BaseModel):

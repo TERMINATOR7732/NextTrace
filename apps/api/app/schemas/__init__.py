@@ -29,6 +29,7 @@ from app.schemas.internal_ticket import (
     InternalTicketPriorityRequest,
     InternalTicketStatusRequest,
     InternalTicketSummary,
+    InternalWorkbenchSummaryResponse,
 )
 from app.schemas.membership import MembershipCreateInput, MembershipRead
 from app.schemas.organization import OrganizationCreateInput, OrganizationRead
@@ -63,6 +64,7 @@ __all__ = [
     "InternalTicketPriorityRequest",
     "InternalTicketStatusRequest",
     "InternalTicketSummary",
+    "InternalWorkbenchSummaryResponse",
     "LoginRequest",
     "LogoutResponse",
     "MembershipCreateInput",

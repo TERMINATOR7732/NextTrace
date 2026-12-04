@@ -31,7 +31,7 @@ export function LoginPage() {
         (user.account_type === 'customer' && explicitRedirect.startsWith('/portal')));
     const target =
       (canUseExplicit ? explicitRedirect : null) ??
-      (user.account_type === 'internal' ? '/internal/tickets' : '/portal');
+      (user.account_type === 'internal' ? '/internal' : '/portal');
     return <Navigate to={target} replace />;
   }
 
@@ -56,7 +56,7 @@ export function LoginPage() {
             explicitRedirect.startsWith('/portal')));
       const target =
         (canUseExplicit ? explicitRedirect : null) ??
-        (authenticated.account_type === 'internal' ? '/internal/tickets' : '/portal');
+        (authenticated.account_type === 'internal' ? '/internal' : '/portal');
       navigate(target, { replace: true });
     } catch (err) {
       if (err instanceof ApiError) {

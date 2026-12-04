@@ -68,7 +68,8 @@ All `/api/v1/internal/*` routes require `AccountType.INTERNAL` plus an active `O
 
 | Endpoint | Required Permission(s) | Additional Policy |
 |---|---|---|
-| `GET /api/v1/internal/tickets` | `support.tickets.read` | Scoped to active support grants |
+| `GET /api/v1/internal/workbench/summary` | `support.tickets.read` | Aggregates counts strictly within active support grants |
+| `GET /api/v1/internal/tickets` | `support.tickets.read` | Scoped to active support grants; `view=my_queue` enforces session user ID |
 | `GET /api/v1/internal/tickets/{id}` | `support.tickets.read` | `404` for out-of-scope orgs; `403` if no active grants |
 | `GET /api/v1/internal/tickets/{id}/activity` | `support.tickets.read` | `internal_only` events require `support.internal_notes.read` |
 | `GET /api/v1/internal/assignees` | `support.tickets.manage` | Returns active internal PSEs/Managers only |

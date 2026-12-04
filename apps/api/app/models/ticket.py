@@ -50,6 +50,19 @@ class Ticket(TimestampMixin, Base):
         Index("ix_tickets_org_created_at", "organization_id", "created_at"),
         Index("ix_tickets_org_status_created_at", "organization_id", "status", "created_at"),
         Index("ix_tickets_org_priority_created_at", "organization_id", "priority", "created_at"),
+        Index("ix_tickets_org_updated_at", "organization_id", "updated_at"),
+        Index(
+            "ix_tickets_org_assignee_updated_at",
+            "organization_id",
+            "assigned_engineer_user_id",
+            "updated_at",
+        ),
+        Index(
+            "ix_tickets_org_product_updated_at",
+            "organization_id",
+            "product_service",
+            "updated_at",
+        ),
         Index("ix_tickets_assigned_engineer", "assigned_engineer_user_id"),
     )
 

@@ -16,7 +16,7 @@ NextTrace serves two distinct human user groups and one non-human agent runtime 
 
 ### 2.2 Internal Product Support Engineering (PSE) Web Surface
 - **Actors:** Internal employees of the NextTrace operating company (PSEs, team leads, support managers, platform administrators).
-- **Capabilities (M03 Implemented & Future):** View cross-organization ticket queues strictly within active `OrganizationSupportGrant` scope (`/internal/tickets`), open internal ticket workspaces (`/internal/tickets/:ticketId`), assign active internal engineers, update priority and validated workflow status, add `internal_note` and `customer_reply` messages, and review append-only activity timelines. Future milestones will add diagnostic runs, escalations/incidents, and operational analytics.
+- **Capabilities (M03–M04 Implemented & Future):** Use the PSE Workbench (`/internal`) and cross-organization ticket queues (`/internal/tickets` with `my_queue`, `team_queue`, `unassigned`, `waiting_on_customer`, `recently_updated` views) strictly within active `OrganizationSupportGrant` scope, open internal ticket workspaces (`/internal/tickets/:ticketId`), assign active internal engineers, update priority and validated workflow status, add `internal_note` and `customer_reply` messages, and review append-only activity timelines. Future milestones will add diagnostic runs, escalations/incidents, and operational analytics.
 - **Hard Restrictions:**
   - Every cross-organization action must be explicitly authorized via platform-level internal roles and recorded in an immutable audit log.
   - Internal notes must be structurally separated from customer-visible comments at both the schema and API serializer levels.

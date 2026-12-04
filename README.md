@@ -191,6 +191,7 @@ TEST_DATABASE_URL="postgresql+psycopg://USER:PASSWORD@localhost:5432/DATABASE" p
 - **M01.3 (Completed):** RBAC Enforcement & Backend Authorization (`app/authorization/`)
 - **M01.4 (Completed):** Multi-Tenant Isolation, Internal Support Grants & PostgreSQL RLS (`app/tenancy/`)
 - **M02 (Completed):** Customer Support Portal & Ticket Creation (`/portal`, `/api/v1/organizations/{organization_id}/tickets`)
-- **M03 (Current):** Internal Ticket Management & PSE Workflow Foundation (`/internal/tickets`, `/api/v1/internal/tickets/*`)
-- **M04:** Windows PSE Diagnostic Agent & Isolated Evidence Collection
-- **M05+:** SLA/Escalation Engine, Incident/Problem Management, Knowledge Base & Operational Analytics
+- **M03 (Completed):** Internal Ticket Management & PSE Workflow Foundation (`/internal/tickets`, `/api/v1/internal/tickets/*`)
+- **M04 (Current):** Product Support Engineer Workbench (`/internal`, workbench queue views, triage filters, workspace layout)
+- **M05:** Windows PSE Diagnostic Agent & Isolated Evidence Collection
+- **M06+:** SLA/Escalation Engine, Incident/Problem Management, Knowledge Base & Operational Analytics

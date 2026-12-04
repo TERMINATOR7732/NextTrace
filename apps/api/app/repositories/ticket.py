@@ -2,6 +2,7 @@
 
 import uuid
 from collections.abc import Sequence
+from datetime import datetime
 
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import joinedload
@@ -87,6 +88,8 @@ class TicketRepository(TenantScopedRepository):
         priority_filter: TicketPriority | None = None,
         assigned_engineer_user_id: uuid.UUID | None = None,
         unassigned_only: bool = False,
+        product_service: str | None = None,
+        updated_since: datetime | None = None,
         search: str | None = None,
         limit: int = 20,
         offset: int = 0,
@@ -102,7 +105,11 @@ class TicketRepository(TenantScopedRepository):
             filters.append(Ticket.assigned_engineer_user_id.is_(None))
         elif assigned_engineer_user_id is not None:
             filters.append(Ticket.assigned_engineer_user_id == assigned_engineer_user_id)
-        if search:
+        if product_service and product_service.strip():
+            filters.append(Ticket.product_service.ilike(f"%{product_service.strip()}%"))
+        if updated_since is not None:
+            filters.append(Ticket.updated_at >= updated_since)
+        if search and search.strip():
             pattern = f"%{search.strip()}%"
             filters.append(
                 or_(
@@ -122,12 +129,65 @@ class TicketRepository(TenantScopedRepository):
                 joinedload(Ticket.assigned_engineer),
             )
             .where(*filters)
-            .order_by(Ticket.created_at.desc(), Ticket.id.desc())
+            .order_by(Ticket.updated_at.desc(), Ticket.created_at.desc(), Ticket.id.desc())
             .limit(limit)
             .offset(offset)
         )
         items = list(self._session.scalars(items_stmt).all())
         return items, total
+
+    def count_workbench_summary_for_tenant(
+        self,
+        tenant_context: TenantContext,
+        *,
+        user_id: uuid.UUID,
+        recent_cutoff: datetime,
+    ) -> dict[str, int]:
+        """Compute bounded workbench counts within one verified TenantContext."""
+        tenant_id = self.require_tenant_id(tenant_context)
+        base = Ticket.organization_id == tenant_id
+        team_count = int(
+            self._session.scalar(select(func.count()).select_from(Ticket).where(base)) or 0
+        )
+        my_count = int(
+            self._session.scalar(
+                select(func.count())
+                .select_from(Ticket)
+                .where(base, Ticket.assigned_engineer_user_id == user_id)
+            )
+            or 0
+        )
+        unassigned_count = int(
+            self._session.scalar(
+                select(func.count())
+                .select_from(Ticket)
+                .where(base, Ticket.assigned_engineer_user_id.is_(None))
+            )
+            or 0
+        )
+        waiting_count = int(
+            self._session.scalar(
+                select(func.count())
+                .select_from(Ticket)
+                .where(base, Ticket.status == TicketStatus.WAITING_ON_CUSTOMER.value)
+            )
+            or 0
+        )
+        recent_count = int(
+            self._session.scalar(
+                select(func.count())
+                .select_from(Ticket)
+                .where(base, Ticket.updated_at >= recent_cutoff)
+            )
+            or 0
+        )
+        return {
+            "my_queue_count": my_count,
+            "team_queue_count": team_count,
+            "unassigned_count": unassigned_count,
+            "waiting_on_customer_count": waiting_count,
+            "recently_updated_24h_count": recent_count,
+        }
 
     def get_by_id_for_tenant(
         self,
@@ -155,6 +215,7 @@ class TicketRepository(TenantScopedRepository):
         ticket_id: uuid.UUID,
         *,
         include_internal: bool,
+        limit: int = 100,
     ) -> list[TicketMessage]:
         """List messages for a ticket with strict visibility enforcement."""
         tenant_id = self.require_tenant_id(tenant_context)
@@ -171,6 +232,7 @@ class TicketRepository(TenantScopedRepository):
             .options(joinedload(TicketMessage.author))
             .where(*filters)
             .order_by(TicketMessage.created_at.asc(), TicketMessage.id.asc())
+            .limit(limit)
         )
         return list(self._session.scalars(stmt).all())
 
@@ -180,6 +242,7 @@ class TicketRepository(TenantScopedRepository):
         ticket_id: uuid.UUID,
         *,
         include_internal: bool,
+        limit: int = 100,
     ) -> list[TicketActivityEvent]:
         """List append-only activity events with strict visibility enforcement."""
         tenant_id = self.require_tenant_id(tenant_context)
@@ -197,6 +260,7 @@ class TicketRepository(TenantScopedRepository):
             .options(joinedload(TicketActivityEvent.actor))
             .where(*filters)
             .order_by(TicketActivityEvent.created_at.asc(), TicketActivityEvent.id.asc())
+            .limit(limit)
         )
         return list(self._session.scalars(stmt).all())
 

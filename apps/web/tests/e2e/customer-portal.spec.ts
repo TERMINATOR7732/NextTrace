@@ -153,7 +153,7 @@ test('customer can sign in, create a ticket, view detail, filter list, and sign 
   await page.getByLabel('Password').fill('StrongPassword!123');
   await page.getByRole('button', { name: 'Sign in' }).click();
 
-  await expect(page.getByRole('heading', { name: 'Support Tickets' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Support Tickets', exact: true })).toBeVisible();
   await expect(page.getByText('No support tickets yet')).toBeVisible();
 
   await page.getByRole('link', { name: 'New Ticket' }).click();

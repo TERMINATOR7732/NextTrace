@@ -5,10 +5,11 @@ import {
   ChevronRight,
   Inbox,
   RefreshCw,
+  RotateCcw,
   Search,
   ShieldCheck,
 } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 
 import { useAuth } from '@/features/auth/AuthContext';
 import {
@@ -23,9 +24,18 @@ import {
   type InternalTicketSummary,
   type TicketPriority,
   type TicketStatus,
+  type WorkbenchView,
 } from '@/lib/apiClient';
 
 const PAGE_SIZE = 15;
+
+const WORKBENCH_VIEWS: Array<{ value: WorkbenchView; label: string }> = [
+  { value: 'my_queue', label: 'My Queue' },
+  { value: 'team_queue', label: 'Team Queue' },
+  { value: 'unassigned', label: 'Unassigned' },
+  { value: 'waiting_on_customer', label: 'Waiting on Customer' },
+  { value: 'recently_updated', label: 'Recently Updated' },
+];
 
 const STATUS_OPTIONS: Array<{ value: TicketStatus | ''; label: string }> = [
   { value: '', label: 'All statuses' },
@@ -45,12 +55,29 @@ const PRIORITY_OPTIONS: Array<{ value: TicketPriority | ''; label: string }> = [
   { value: 'urgent', label: 'Urgent' },
 ];
 
+function parseViewParam(raw: string | null): WorkbenchView {
+  if (
+    raw === 'my_queue' ||
+    raw === 'team_queue' ||
+    raw === 'unassigned' ||
+    raw === 'waiting_on_customer' ||
+    raw === 'recently_updated'
+  ) {
+    return raw;
+  }
+  return 'team_queue';
+}
+
 export function InternalQueuePage() {
   const { user } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeView = parseViewParam(searchParams.get('view'));
+
   const [organizationId, setOrganizationId] = useState('');
   const [statusFilter, setStatusFilter] = useState<TicketStatus | ''>('');
   const [priorityFilter, setPriorityFilter] = useState<TicketPriority | ''>('');
-  const [unassignedOnly, setUnassignedOnly] = useState(false);
+  const [productFilter, setProductFilter] = useState('');
+  const [assignmentFilter, setAssignmentFilter] = useState<'all' | 'me' | 'unassigned'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [offset, setOffset] = useState(0);
 
@@ -60,17 +87,38 @@ export function InternalQueuePage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [reloadNonce, setReloadNonce] = useState(0);
 
+  const selectView = (view: WorkbenchView) => {
+    setOffset(0);
+    setSearchParams({ view });
+  };
+
+  const resetFilters = () => {
+    setOrganizationId('');
+    setStatusFilter('');
+    setPriorityFilter('');
+    setProductFilter('');
+    setAssignmentFilter('all');
+    setSearchQuery('');
+    setOffset(0);
+  };
+
   const loadQueue = useCallback(
     async (signal?: AbortSignal) => {
+      if (!user) {
+        return;
+      }
       setIsLoading(true);
       setErrorMessage(null);
       try {
         const res = await listInternalTickets(
           {
+            view: activeView,
             ...(organizationId ? { organization_id: organizationId } : {}),
             status: statusFilter,
             priority: priorityFilter,
-            unassigned_only: unassignedOnly,
+            ...(productFilter.trim() ? { product_service: productFilter.trim() } : {}),
+            ...(assignmentFilter === 'me' ? { assigned_engineer_user_id: user.id } : {}),
+            unassigned_only: assignmentFilter === 'unassigned',
             search: searchQuery,
             limit: PAGE_SIZE,
             offset,
@@ -92,7 +140,17 @@ export function InternalQueuePage() {
         }
       }
     },
-    [organizationId, statusFilter, priorityFilter, unassignedOnly, searchQuery, offset],
+    [
+      user,
+      activeView,
+      organizationId,
+      statusFilter,
+      priorityFilter,
+      productFilter,
+      assignmentFilter,
+      searchQuery,
+      offset,
+    ],
   );
 
   useEffect(() => {
@@ -112,7 +170,7 @@ export function InternalQueuePage() {
   const rangeEnd = offset + items.length;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
@@ -125,21 +183,57 @@ export function InternalQueuePage() {
             Internal Ticket Queue
           </h1>
           <p className="mt-1 text-sm text-slate-600">
-            Manage customer tickets strictly within your active organization support grants.
+            Server-filtered queue strictly scoped to your active organization support grants.
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setReloadNonce((n) => n + 1)}
-          className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-        >
-          <RefreshCw className="h-3.5 w-3.5" />
-          Refresh
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={resetFilters}
+            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            Reset Filters
+          </button>
+          <button
+            type="button"
+            onClick={() => setReloadNonce((n) => n + 1)}
+            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            Refresh
+          </button>
+        </div>
       </div>
 
-      <div className="grid gap-3 rounded-lg border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-5">
+      <div
+        role="tablist"
+        aria-label="Workbench Queue Views"
+        className="flex flex-wrap gap-2 border-b border-slate-200 pb-3"
+      >
+        {WORKBENCH_VIEWS.map((view) => {
+          const isActive = activeView === view.value;
+          return (
+            <button
+              key={view.value}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              onClick={() => selectView(view.value)}
+              className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+                isActive
+                  ? 'bg-slate-900 text-white'
+                  : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+              }`}
+            >
+              {view.label}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="grid gap-3 rounded-lg border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-6">
         <label className="relative flex items-center lg:col-span-2">
           <Search className="pointer-events-none absolute left-3 h-4 w-4 text-slate-400" />
           <input
@@ -150,7 +244,7 @@ export function InternalQueuePage() {
               setSearchQuery(e.target.value);
               setOffset(0);
             }}
-            placeholder="Search reference, subject, or service..."
+            placeholder="Search reference or title..."
             className="w-full rounded-md border border-slate-300 bg-white py-1.5 pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none"
           />
         </label>
@@ -172,14 +266,27 @@ export function InternalQueuePage() {
           ))}
         </select>
 
+        <input
+          aria-label="Filter by product or service"
+          type="text"
+          value={productFilter}
+          onChange={(e) => {
+            setProductFilter(e.target.value);
+            setOffset(0);
+          }}
+          placeholder="Product / service..."
+          className="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none"
+        />
+
         <select
           aria-label="Filter by status"
-          value={statusFilter}
+          disabled={activeView === 'waiting_on_customer'}
+          value={activeView === 'waiting_on_customer' ? 'waiting_on_customer' : statusFilter}
           onChange={(e) => {
             setStatusFilter(e.target.value as TicketStatus | '');
             setOffset(0);
           }}
-          className="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+          className="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500"
         >
           {STATUS_OPTIONS.map((option) => (
             <option key={option.label} value={option.value}>
@@ -188,7 +295,7 @@ export function InternalQueuePage() {
           ))}
         </select>
 
-        <div className="flex items-center gap-3">
+        <div className="flex gap-2">
           <select
             aria-label="Filter by priority"
             value={priorityFilter}
@@ -205,18 +312,26 @@ export function InternalQueuePage() {
             ))}
           </select>
 
-          <label className="flex shrink-0 items-center gap-1.5 text-xs font-medium text-slate-700">
-            <input
-              type="checkbox"
-              checked={unassignedOnly}
-              onChange={(e) => {
-                setUnassignedOnly(e.target.checked);
-                setOffset(0);
-              }}
-              className="rounded border-slate-300 text-slate-900 focus:ring-slate-900"
-            />
-            Unassigned
-          </label>
+          <select
+            aria-label="Filter by assignment"
+            disabled={activeView === 'my_queue' || activeView === 'unassigned'}
+            value={
+              activeView === 'my_queue'
+                ? 'me'
+                : activeView === 'unassigned'
+                  ? 'unassigned'
+                  : assignmentFilter
+            }
+            onChange={(e) => {
+              setAssignmentFilter(e.target.value as 'all' | 'me' | 'unassigned');
+              setOffset(0);
+            }}
+            className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500"
+          >
+            <option value="all">All assignees</option>
+            <option value="me">Assigned to me</option>
+            <option value="unassigned">Unassigned</option>
+          </select>
         </div>
       </div>
 
@@ -255,7 +370,7 @@ export function InternalQueuePage() {
           <p className="mt-1 text-sm text-slate-600">
             {supportOrgs.length === 0
               ? 'An active OrganizationSupportGrant is required to view customer tickets.'
-              : 'Adjust your search or status/priority filters to view other authorized tickets.'}
+              : 'Reset filters or switch queue views to inspect other authorized tickets.'}
           </p>
         </div>
       ) : (
@@ -267,6 +382,7 @@ export function InternalQueuePage() {
                   <th className="px-4 py-3">Reference</th>
                   <th className="px-4 py-3">Title</th>
                   <th className="px-4 py-3">Organization</th>
+                  <th className="px-4 py-3">Product / Service</th>
                   <th className="px-4 py-3">Status</th>
                   <th className="px-4 py-3">Priority</th>
                   <th className="px-4 py-3">Assignee</th>
@@ -291,10 +407,12 @@ export function InternalQueuePage() {
                       >
                         {ticket.title}
                       </Link>
-                      <div className="text-xs text-slate-500">{ticket.product_service}</div>
                     </td>
                     <td className="whitespace-nowrap px-4 py-3 text-slate-700">
                       {ticket.organization_name}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3 text-xs text-slate-600">
+                      {ticket.product_service}
                     </td>
                     <td className="whitespace-nowrap px-4 py-3">
                       <span

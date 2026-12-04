@@ -4,6 +4,7 @@
 
 - Migration `20261203_0005` (`m02_customer_tickets`) introduces `tickets` and `customer_ticket_events`.
 - Migration `20261203_0006` (`m03_internal_ticket_workflow`) adds `tickets.priority`, `ticket_messages`, `ticket_activity_events`, and `ENABLE` + `FORCE ROW LEVEL SECURITY` policies.
+- Migration `20261204_0007` (`m04_workbench_indexes`) adds composite indexes on `tickets` (`ix_tickets_org_updated_at`, `ix_tickets_org_assignee_updated_at`, `ix_tickets_org_product_updated_at`) supporting M04 workbench queue views and filters.
 
 ## 2. `tickets` Table
 

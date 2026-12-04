@@ -180,8 +180,15 @@ describe('NextTrace M03 Internal Support Workbench', () => {
     const router = createMemoryRouter(appRoutes, { initialEntries: ['/internal/tickets'] });
     render(<RouterProvider router={router} />);
 
-    expect(await screen.findByText('Support Queue')).toBeInTheDocument();
+    expect(await screen.findByText('PSE Workbench')).toBeInTheDocument();
     expect(await screen.findByText('NT-INT00001')).toBeInTheDocument();
+
+    // Switch to My Queue tab
+    fireEvent.click(screen.getByRole('tab', { name: 'My Queue' }));
+    expect(await screen.findByText('NT-INT00001')).toBeInTheDocument();
+
+    // Reset Filters button works cleanly
+    fireEvent.click(screen.getByRole('button', { name: 'Reset Filters' }));
 
     fireEvent.click(screen.getByRole('link', { name: 'Telemetry ingestion lag' }));
     expect(await screen.findByText('Workflow Controls')).toBeInTheDocument();
@@ -212,8 +219,40 @@ describe('NextTrace M03 Internal Support Workbench', () => {
     fireEvent.change(screen.getByLabelText('Message body'), {
       target: { value: 'Checked worker pool metrics.' },
     });
+    expect(screen.getByRole('note')).toHaveTextContent('Internal Note Mode');
     fireEvent.click(screen.getByRole('button', { name: 'Post Internal Note' }));
     expect(await screen.findByText('Checked worker pool metrics.')).toBeInTheDocument();
     expect(screen.getByText('Internal Note')).toBeInTheDocument();
+  });
+
+  it('renders PSE Workbench landing page with server-computed counts and previews', async () => {
+    const ticket = makeTicketDetail();
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      if (url.endsWith('/auth/me')) {
+        return jsonResponse(makeInternalPse());
+      }
+      if (url.endsWith('/internal/workbench/summary')) {
+        return jsonResponse({
+          my_queue_count: 2,
+          team_queue_count: 7,
+          unassigned_count: 3,
+          waiting_on_customer_count: 1,
+          recently_updated_24h_count: 5,
+        });
+      }
+      if (url.includes('/internal/tickets')) {
+        return jsonResponse({ items: [ticket], total: 1, limit: 5, offset: 0 });
+      }
+      return jsonResponse({}, 404);
+    });
+
+    const router = createMemoryRouter(appRoutes, { initialEntries: ['/internal'] });
+    render(<RouterProvider router={router} />);
+
+    expect(await screen.findByText('Welcome, Priya PSE')).toBeInTheDocument();
+    expect(screen.getByText('My Assigned Queue')).toBeInTheDocument();
+    expect(screen.getByText('Unassigned Triage')).toBeInTheDocument();
+    expect(screen.getByText('7')).toBeInTheDocument();
   });
 });

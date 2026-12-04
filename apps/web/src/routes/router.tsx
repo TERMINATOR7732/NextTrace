@@ -7,6 +7,7 @@ import { ProtectedRoute } from '@/features/auth/ProtectedRoute';
 import { FoundationOverviewPage } from '@/features/foundation/FoundationOverviewPage';
 import { InternalQueuePage } from '@/features/internal/InternalQueuePage';
 import { InternalTicketWorkspacePage } from '@/features/internal/InternalTicketWorkspacePage';
+import { InternalWorkbenchPage } from '@/features/internal/InternalWorkbenchPage';
 import { CreateTicketPage } from '@/features/portal/CreateTicketPage';
 import { CustomerDashboardPage } from '@/features/portal/CustomerDashboardPage';
 import { TicketDetailPage } from '@/features/portal/TicketDetailPage';
@@ -55,6 +56,10 @@ export const appRoutes = [
       {
         element: <InternalRoute />,
         children: [
+          {
+            path: 'internal',
+            element: <InternalWorkbenchPage />,
+          },
           {
             path: 'internal/tickets',
             element: <InternalQueuePage />,

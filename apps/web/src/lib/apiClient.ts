@@ -156,8 +156,25 @@ export interface InternalTicketSummary {
 export interface InternalTicketDetail extends InternalTicketSummary {
   description: string;
   resolved_at: string | null;
+  customer_replies_count?: number;
+  internal_notes_count?: number;
   messages: InternalTicketMessageRead[];
   activity: InternalTicketActivityRead[];
+}
+
+export type WorkbenchView =
+  | 'my_queue'
+  | 'team_queue'
+  | 'unassigned'
+  | 'waiting_on_customer'
+  | 'recently_updated';
+
+export interface InternalWorkbenchSummaryResponse {
+  my_queue_count: number;
+  team_queue_count: number;
+  unassigned_count: number;
+  waiting_on_customer_count: number;
+  recently_updated_24h_count: number;
 }
 
 export interface InternalTicketListResponse {
@@ -397,12 +414,25 @@ export function listEligibleAssignees(
   });
 }
 
+export function getInternalWorkbenchSummary(
+  signal?: AbortSignal,
+): Promise<InternalWorkbenchSummaryResponse> {
+  return requestJson<InternalWorkbenchSummaryResponse>('/internal/workbench/summary', {
+    method: 'GET',
+    signal: signal ?? null,
+  });
+}
+
 export function listInternalTickets(
   params: {
+    view?: WorkbenchView;
     organization_id?: string;
     status?: TicketStatus | '';
     priority?: TicketPriority | '';
+    assigned_engineer_user_id?: string;
     unassigned_only?: boolean;
+    product_service?: string;
+    updated_since?: string;
     search?: string;
     limit?: number;
     offset?: number;
@@ -410,6 +440,9 @@ export function listInternalTickets(
   signal?: AbortSignal,
 ): Promise<InternalTicketListResponse> {
   const searchParams = new URLSearchParams();
+  if (params.view) {
+    searchParams.set('view', params.view);
+  }
   if (params.organization_id) {
     searchParams.set('organization_id', params.organization_id);
   }
@@ -419,8 +452,17 @@ export function listInternalTickets(
   if (params.priority) {
     searchParams.set('priority', params.priority);
   }
+  if (params.assigned_engineer_user_id) {
+    searchParams.set('assigned_engineer_user_id', params.assigned_engineer_user_id);
+  }
   if (params.unassigned_only) {
     searchParams.set('unassigned_only', 'true');
+  }
+  if (params.product_service && params.product_service.trim()) {
+    searchParams.set('product_service', params.product_service.trim());
+  }
+  if (params.updated_since) {
+    searchParams.set('updated_since', params.updated_since);
   }
   if (params.search && params.search.trim()) {
     searchParams.set('search', params.search.trim());

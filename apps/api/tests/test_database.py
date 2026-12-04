@@ -36,13 +36,13 @@ def test_sqlalchemy_base_has_naming_conventions_and_m01_2_tables() -> None:
     assert set(Base.metadata.tables.keys()) == expected_tables
 
 
-def test_alembic_head_revision_is_m03() -> None:
+def test_alembic_head_revision_is_m04() -> None:
     api_root = Path(__file__).resolve().parents[1]
     alembic_cfg = Config(str(api_root / "alembic.ini"))
     alembic_cfg.set_main_option("script_location", str(api_root / "migrations"))
 
     script = ScriptDirectory.from_config(alembic_cfg)
-    assert script.get_heads() == ["20261203_0006"]
+    assert script.get_heads() == ["20261204_0007"]
 
 
 def test_database_connectivity_reports_not_configured_without_url() -> None:

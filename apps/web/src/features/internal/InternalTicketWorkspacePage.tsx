@@ -72,6 +72,12 @@ export function InternalTicketWorkspacePage() {
   const canWriteInternalNotes =
     canManage && (user?.permissions.includes('support.internal_notes.read') ?? false);
 
+  useEffect(() => {
+    if (!user) {
+      setMessageBody('');
+    }
+  }, [user]);
+
   const syncControlsFromTicket = (detail: InternalTicketDetail) => {
     setTicket(detail);
     setSelectedAssigneeId(detail.assigned_engineer_user_id ?? '');
@@ -305,6 +311,30 @@ export function InternalTicketWorkspacePage() {
                     <span>{ticket.assigned_engineer_display_name ?? 'Unassigned'}</span>
                   </dd>
                 </div>
+                <div>
+                  <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                    Impact
+                  </dt>
+                  <dd className="mt-1 text-sm font-medium text-slate-900">
+                    {TICKET_IMPACT_LABELS[ticket.impact]}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                    Created
+                  </dt>
+                  <dd className="mt-1 text-xs text-slate-700">
+                    {formatTicketTimestamp(ticket.created_at)}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                    Last Updated
+                  </dt>
+                  <dd className="mt-1 text-xs text-slate-700">
+                    {formatTicketTimestamp(ticket.updated_at)}
+                  </dd>
+                </div>
               </dl>
 
               <div className="mt-5 border-t border-slate-100 pt-4">
@@ -412,6 +442,24 @@ export function InternalTicketWorkspacePage() {
                     }
                     className="block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none"
                   />
+
+                  {messageVisibility === 'internal_note' ? (
+                    <p
+                      role="note"
+                      className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900"
+                    >
+                      Internal Note Mode — visible only to authorized support staff and never
+                      exposed to customers.
+                    </p>
+                  ) : (
+                    <p
+                      role="note"
+                      className="rounded-md border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-900"
+                    >
+                      Customer Reply Mode — this response will be visible to the customer
+                      organization on their portal ticket view.
+                    </p>
+                  )}
 
                   <div className="flex justify-end">
                     <button

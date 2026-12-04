@@ -1,6 +1,7 @@
 """Internal support engineering ticket management endpoints."""
 
 import uuid
+from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from sqlalchemy.orm import Session
@@ -15,7 +16,7 @@ from app.authorization.dependencies import require_authenticated_user
 from app.authorization.service import build_authorization_subject, record_authorization_denial
 from app.core.config import Settings
 from app.core.domain_errors import DomainValidationError, NotFoundError, RoleScopeViolationError
-from app.models.enums import AccountType, TicketPriority, TicketStatus
+from app.models.enums import AccountType, TicketPriority, TicketStatus, WorkbenchView
 from app.schemas.internal_ticket import (
     InternalAssigneeSummary,
     InternalTicketActivityListResponse,
@@ -26,6 +27,7 @@ from app.schemas.internal_ticket import (
     InternalTicketMessageRead,
     InternalTicketPriorityRequest,
     InternalTicketStatusRequest,
+    InternalWorkbenchSummaryResponse,
 )
 from app.security.tokens import hash_client_ip
 from app.services.auth import AuthContext
@@ -33,6 +35,7 @@ from app.services.internal_ticket import (
     add_internal_ticket_message,
     assign_internal_ticket,
     get_internal_ticket_detail,
+    get_internal_workbench_summary,
     list_eligible_assignees,
     list_internal_ticket_activity,
     list_internal_tickets,
@@ -131,6 +134,31 @@ def get_assignees(
 
 
 @router.get(
+    "/workbench/summary",
+    response_model=InternalWorkbenchSummaryResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Get server-computed PSE workbench queue counts",
+)
+def get_workbench_summary(
+    request: Request,
+    response: Response,
+    auth_context: AuthContext = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_app_settings),
+) -> InternalWorkbenchSummaryResponse:
+    """Return bounded queue counts strictly within active support grants."""
+    response.headers["Cache-Control"] = "no-store"
+    _require_internal_permission(
+        "support.tickets.read",
+        request=request,
+        auth_context=auth_context,
+        db=db,
+        settings=settings,
+    )
+    return get_internal_workbench_summary(db, user=auth_context.user)
+
+
+@router.get(
     "/tickets",
     response_model=InternalTicketListResponse,
     status_code=status.HTTP_200_OK,
@@ -139,11 +167,14 @@ def get_assignees(
 def get_internal_ticket_queue(
     request: Request,
     response: Response,
+    view: WorkbenchView | None = Query(default=None),
     organization_id: uuid.UUID | None = Query(default=None),
     status_filter: TicketStatus | None = Query(default=None, alias="status"),
     priority_filter: TicketPriority | None = Query(default=None, alias="priority"),
     assigned_engineer_user_id: uuid.UUID | None = Query(default=None),
     unassigned_only: bool = Query(default=False),
+    product_service: str | None = Query(default=None, max_length=120),
+    updated_since: datetime | None = Query(default=None),
     search: str | None = Query(default=None, max_length=120),
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
@@ -164,11 +195,14 @@ def get_internal_ticket_queue(
         return list_internal_tickets(
             db,
             user=auth_context.user,
+            view=view,
             organization_id=organization_id,
             status_filter=status_filter,
             priority_filter=priority_filter,
             assigned_engineer_user_id=assigned_engineer_user_id,
             unassigned_only=unassigned_only,
+            product_service=product_service,
+            updated_since=updated_since,
             search=search,
             limit=limit,
             offset=offset,

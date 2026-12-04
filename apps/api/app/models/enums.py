@@ -155,3 +155,13 @@ class TicketActivityType(StrEnum):
     TICKET_RESOLVED = "ticket_resolved"
     TICKET_REOPENED = "ticket_reopened"
     TICKET_CLOSED = "ticket_closed"
+
+
+class WorkbenchView(StrEnum):
+    """Supported server-enforced PSE workbench queue views."""
+
+    MY_QUEUE = "my_queue"
+    TEAM_QUEUE = "team_queue"
+    UNASSIGNED = "unassigned"
+    WAITING_ON_CUSTOMER = "waiting_on_customer"
+    RECENTLY_UPDATED = "recently_updated"

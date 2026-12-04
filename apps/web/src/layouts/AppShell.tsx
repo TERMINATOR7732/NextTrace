@@ -1,5 +1,6 @@
 import {
   Activity,
+  Clock,
   Inbox,
   LayoutDashboard,
   LogIn,
@@ -7,6 +8,8 @@ import {
   PlusCircle,
   ShieldCheck,
   Ticket,
+  UserCheck,
+  Users,
 } from 'lucide-react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 
@@ -88,19 +91,50 @@ export function AppShell() {
 
             {user?.account_type === 'internal' &&
               (user.permissions ?? []).includes('support.tickets.read') && (
-                <NavLink
-                  to="/internal/tickets"
-                  className={({ isActive }) =>
-                    `flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-                      isActive
-                        ? 'bg-slate-900 text-white'
-                        : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
-                    }`
-                  }
-                >
-                  <Inbox className="h-4 w-4" />
-                  Support Queue
-                </NavLink>
+                <>
+                  <NavLink
+                    to="/internal"
+                    end
+                    className={({ isActive }) =>
+                      `flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+                        isActive
+                          ? 'bg-slate-900 text-white'
+                          : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
+                      }`
+                    }
+                  >
+                    <LayoutDashboard className="h-4 w-4" />
+                    PSE Workbench
+                  </NavLink>
+                  <NavLink
+                    to="/internal/tickets?view=my_queue"
+                    className="flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900"
+                  >
+                    <UserCheck className="h-4 w-4" />
+                    My Queue
+                  </NavLink>
+                  <NavLink
+                    to="/internal/tickets?view=team_queue"
+                    className="flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900"
+                  >
+                    <Users className="h-4 w-4" />
+                    Team Queue
+                  </NavLink>
+                  <NavLink
+                    to="/internal/tickets?view=unassigned"
+                    className="flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900"
+                  >
+                    <Inbox className="h-4 w-4" />
+                    Unassigned
+                  </NavLink>
+                  <NavLink
+                    to="/internal/tickets?view=waiting_on_customer"
+                    className="flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900"
+                  >
+                    <Clock className="h-4 w-4" />
+                    Waiting on Customer
+                  </NavLink>
+                </>
               )}
 
             <NavLink
