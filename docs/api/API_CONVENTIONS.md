@@ -22,6 +22,11 @@
   - `PATCH /api/v1/internal/tickets/{ticket_id}/priority` (CSRF + `support.tickets.manage`) — update triage priority.
   - `POST /api/v1/internal/tickets/{ticket_id}/messages` (CSRF + `support.tickets.manage`, plus `support.internal_notes.read` for `internal_note`).
   - `GET /api/v1/internal/tickets/{ticket_id}/activity` (`support.tickets.read`, internal events filtered by `support.internal_notes.read`).
+  - `GET /api/v1/internal/tickets/{ticket_id}/evidence` (`support.tickets.read` + `support.internal_notes.read`) — paginated internal-only evidence list.
+  - `POST /api/v1/internal/tickets/{ticket_id}/evidence` (CSRF + `support.tickets.manage` + `support.internal_notes.read`) — create redacted internal-only evidence and `evidence_added` audit event.
+  - `GET /api/v1/internal/tickets/{ticket_id}/evidence/{evidence_id}` (`support.tickets.read` + `support.internal_notes.read`) — fetch single evidence scoped by ticket and organization.
+  - `PATCH /api/v1/internal/tickets/{ticket_id}/evidence/{evidence_id}` (CSRF + `support.tickets.manage` + `support.internal_notes.read`) — update classification/content and append `evidence_updated` audit event.
+  - `GET /api/v1/internal/tickets/{ticket_id}/timeline` (`support.tickets.read`) — paginated chronological investigation & audit timeline (`is_system_event` distinguishes system events).
 
 ## 2. Request Tracing
 

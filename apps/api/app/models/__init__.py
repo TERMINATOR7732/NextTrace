@@ -12,6 +12,9 @@ from app.models.enums import (
     AuthAuditOutcome,
     AuthEventType,
     CustomerTicketEventType,
+    EvidenceCategory,
+    EvidenceClassification,
+    EvidenceVisibility,
     MembershipStatus,
     OrganizationStatus,
     RoleKey,
@@ -33,6 +36,7 @@ from app.models.role import Role, RolePermission, UserGlobalRole
 from app.models.support_grant import OrganizationSupportGrant
 from app.models.ticket import (
     CustomerTicketEvent,
+    InvestigationEvidence,
     Ticket,
     TicketActivityEvent,
     TicketMessage,
@@ -48,6 +52,10 @@ __all__ = [
     "AuthLoginAttempt",
     "CustomerTicketEvent",
     "CustomerTicketEventType",
+    "EvidenceCategory",
+    "EvidenceClassification",
+    "EvidenceVisibility",
+    "InvestigationEvidence",
     "MembershipStatus",
     "Organization",
     "OrganizationMembership",

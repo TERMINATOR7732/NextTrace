@@ -168,6 +168,36 @@ describe('NextTrace M03 Internal Support Workbench', () => {
         });
         return jsonResponse(msg, 201);
       }
+      if (url.includes(`/internal/tickets/${TICKET_ID}/evidence`) && method === 'POST') {
+        return jsonResponse(
+          {
+            id: 'ev-1',
+            organization_id: ORG_ID,
+            ticket_id: TICKET_ID,
+            category: 'observation',
+            classification: 'relevant',
+            visibility: 'internal_only',
+            title: 'Upstream 502 trace',
+            description: 'Confirmed gateway timeout',
+            content: 'HTTP 502 from upstream',
+            source_reference: null,
+            metadata: null,
+            created_by_user_id: PSE_ID,
+            created_by_display_name: 'Priya PSE',
+            updated_by_user_id: null,
+            updated_by_display_name: null,
+            created_at: '2026-12-04T09:00:00Z',
+            updated_at: '2026-12-04T09:00:00Z',
+          },
+          201,
+        );
+      }
+      if (url.includes(`/internal/tickets/${TICKET_ID}/evidence`) && method === 'GET') {
+        return jsonResponse({ items: [], total: 0, limit: 50, offset: 0 });
+      }
+      if (url.includes(`/internal/tickets/${TICKET_ID}/timeline`) && method === 'GET') {
+        return jsonResponse({ items: currentDetail.activity, total: 1, limit: 50, offset: 0 });
+      }
       if (url.includes(`/internal/tickets/${TICKET_ID}`) && method === 'GET') {
         return jsonResponse(currentDetail);
       }
@@ -223,6 +253,25 @@ describe('NextTrace M03 Internal Support Workbench', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Post Internal Note' }));
     expect(await screen.findByText('Checked worker pool metrics.')).toBeInTheDocument();
     expect(screen.getByText('Internal Note')).toBeInTheDocument();
+
+    // Investigation Evidence section renders empty state and allows adding evidence
+    expect(
+      await screen.findByText('No investigation evidence recorded yet for this ticket.'),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Add Evidence' }));
+    fireEvent.change(screen.getByLabelText('Evidence Title'), {
+      target: { value: 'Upstream 502 trace' },
+    });
+    fireEvent.change(screen.getByLabelText('Summary / Finding Description'), {
+      target: { value: 'Confirmed gateway timeout' },
+    });
+    fireEvent.change(screen.getByLabelText('Safe Text Evidence'), {
+      target: { value: 'HTTP 502 from upstream' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save Evidence' }));
+    await waitFor(() => {
+      expect(screen.queryByLabelText('Evidence Title')).not.toBeInTheDocument();
+    });
   });
 
   it('renders PSE Workbench landing page with server-computed counts and previews', async () => {

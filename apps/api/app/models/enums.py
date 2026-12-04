@@ -155,6 +155,35 @@ class TicketActivityType(StrEnum):
     TICKET_RESOLVED = "ticket_resolved"
     TICKET_REOPENED = "ticket_reopened"
     TICKET_CLOSED = "ticket_closed"
+    EVIDENCE_ADDED = "evidence_added"
+    EVIDENCE_UPDATED = "evidence_updated"
+
+
+class EvidenceCategory(StrEnum):
+    """Categorization for internal investigation evidence records."""
+
+    OBSERVATION = "observation"
+    ERROR_MESSAGE = "error_message"
+    CONFIGURATION_DETAIL = "configuration_detail"
+    API_SUMMARY = "api_summary"
+    LOG_EXCERPT = "log_excerpt"
+    REPRODUCTION_STEP = "reproduction_step"
+    ENVIRONMENT_DETAIL = "environment_detail"
+    EXTERNAL_REFERENCE = "external_reference"
+
+
+class EvidenceClassification(StrEnum):
+    """Investigation relevance/confidence classification for evidence."""
+
+    RELEVANT = "relevant"
+    INCONCLUSIVE = "inconclusive"
+    NEEDS_FOLLOW_UP = "needs_follow_up"
+
+
+class EvidenceVisibility(StrEnum):
+    """Visibility classification for investigation evidence (strictly internal-only in M05)."""
+
+    INTERNAL_ONLY = "internal_only"
 
 
 class WorkbenchView(StrEnum):

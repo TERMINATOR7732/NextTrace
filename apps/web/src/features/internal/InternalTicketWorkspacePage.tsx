@@ -26,6 +26,7 @@ import {
   ApiError,
   assignInternalTicket,
   getInternalTicket,
+  getTicketTimeline,
   listEligibleAssignees,
   postInternalTicketMessage,
   updateInternalTicketPriority,
@@ -35,7 +36,9 @@ import {
   type TicketMessageVisibility,
   type TicketPriority,
   type TicketStatus,
+  type TimelineEventRead,
 } from '@/lib/apiClient';
+import { InvestigationEvidenceSection } from './InvestigationEvidenceSection';
 
 const STATUS_TRANSITIONS: Record<TicketStatus, TicketStatus[]> = {
   new: ['open'],
@@ -53,6 +56,7 @@ export function InternalTicketWorkspacePage() {
   const { user } = useAuth();
 
   const [ticket, setTicket] = useState<InternalTicketDetail | null>(null);
+  const [timeline, setTimeline] = useState<TimelineEventRead[]>([]);
   const [assignees, setAssignees] = useState<InternalAssigneeSummary[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -96,10 +100,18 @@ export function InternalTicketWorkspacePage() {
 
     Promise.all([
       getInternalTicket(ticketId, controller.signal),
+      getTicketTimeline(ticketId, { limit: 50, offset: 0 }, controller.signal).catch(() => null),
       canManage ? listEligibleAssignees(controller.signal) : Promise.resolve([]),
     ])
-      .then(([detail, assigneeList]) => {
+      .then(([detail, timelineRes, assigneeList]) => {
         syncControlsFromTicket(detail);
+        setTimeline(
+          timelineRes?.items ??
+            detail.activity.map((a) => ({
+              ...a,
+              is_system_event: a.actor_user_id === null,
+            })),
+        );
         setAssignees(assigneeList);
       })
       .catch((err) => {
@@ -476,6 +488,14 @@ export function InternalTicketWorkspacePage() {
                 </form>
               )}
             </div>
+
+            {canWriteInternalNotes && (
+              <InvestigationEvidenceSection
+                ticketId={ticket.id}
+                canManage={canManage}
+                onEvidenceMutated={() => setReloadNonce((n) => n + 1)}
+              />
+            )}
           </div>
 
           <div className="space-y-6">
@@ -600,14 +620,16 @@ export function InternalTicketWorkspacePage() {
                 Activity Timeline
               </h2>
               <ol className="mt-4 space-y-3">
-                {ticket.activity.map((event) => (
+                {timeline.map((event) => (
                   <li
                     key={event.id}
                     className="border-l-2 border-slate-200 pl-3 text-xs"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-semibold text-slate-900">
-                        {event.actor_display_name ?? 'System'}
+                        {event.is_system_event
+                          ? 'System'
+                          : (event.actor_display_name ?? 'Support Engineer')}
                       </span>
                       <span
                         className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${

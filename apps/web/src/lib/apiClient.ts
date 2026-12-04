@@ -177,6 +177,82 @@ export interface InternalWorkbenchSummaryResponse {
   recently_updated_24h_count: number;
 }
 
+export type EvidenceCategory =
+  | 'observation'
+  | 'error_message'
+  | 'configuration_detail'
+  | 'api_summary'
+  | 'log_excerpt'
+  | 'reproduction_step'
+  | 'environment_detail'
+  | 'external_reference';
+
+export type EvidenceClassification = 'relevant' | 'inconclusive' | 'needs_follow_up';
+
+export interface InvestigationEvidenceRead {
+  id: string;
+  organization_id: string;
+  ticket_id: string;
+  category: EvidenceCategory;
+  classification: EvidenceClassification;
+  visibility: 'internal_only';
+  title: string;
+  description: string;
+  content: string;
+  source_reference: string | null;
+  metadata: Record<string, string | number | boolean> | null;
+  created_by_user_id: string;
+  created_by_display_name: string;
+  updated_by_user_id: string | null;
+  updated_by_display_name: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface EvidenceListResponse {
+  items: InvestigationEvidenceRead[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+export interface EvidenceCreatePayload {
+  category: EvidenceCategory;
+  classification: EvidenceClassification;
+  title: string;
+  description: string;
+  content: string;
+  source_reference?: string | null;
+}
+
+export interface EvidenceUpdatePayload {
+  classification?: EvidenceClassification;
+  title?: string;
+  description?: string;
+  content?: string;
+}
+
+export interface TimelineEventRead {
+  id: string;
+  ticket_id: string;
+  event_type: string;
+  visibility: TicketActivityVisibility;
+  actor_user_id: string | null;
+  actor_display_name: string | null;
+  is_system_event: boolean;
+  summary: string;
+  previous_value: string | null;
+  new_value: string | null;
+  created_at: string;
+}
+
+export interface TimelineListResponse {
+  items: TimelineEventRead[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
 export interface InternalTicketListResponse {
   items: InternalTicketSummary[];
   total: number;
@@ -537,4 +613,70 @@ export async function postInternalTicketMessage(
     headers: { [csrf.header_name]: csrf.csrf_token },
     body: JSON.stringify({ visibility, body }),
   });
+}
+
+export function listTicketEvidence(
+  ticketId: string,
+  params: { limit?: number; offset?: number } = {},
+  signal?: AbortSignal,
+): Promise<EvidenceListResponse> {
+  const searchParams = new URLSearchParams();
+  if (params.limit !== undefined) {
+    searchParams.set('limit', String(params.limit));
+  }
+  if (params.offset !== undefined) {
+    searchParams.set('offset', String(params.offset));
+  }
+  const qs = searchParams.toString();
+  return requestJson<EvidenceListResponse>(
+    `/internal/tickets/${ticketId}/evidence${qs ? `?${qs}` : ''}`,
+    { method: 'GET', signal: signal ?? null },
+  );
+}
+
+export async function createTicketEvidence(
+  ticketId: string,
+  payload: EvidenceCreatePayload,
+): Promise<InvestigationEvidenceRead> {
+  const csrf = await fetchCsrfToken();
+  return requestJson<InvestigationEvidenceRead>(`/internal/tickets/${ticketId}/evidence`, {
+    method: 'POST',
+    headers: { [csrf.header_name]: csrf.csrf_token },
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function updateTicketEvidence(
+  ticketId: string,
+  evidenceId: string,
+  payload: EvidenceUpdatePayload,
+): Promise<InvestigationEvidenceRead> {
+  const csrf = await fetchCsrfToken();
+  return requestJson<InvestigationEvidenceRead>(
+    `/internal/tickets/${ticketId}/evidence/${evidenceId}`,
+    {
+      method: 'PATCH',
+      headers: { [csrf.header_name]: csrf.csrf_token },
+      body: JSON.stringify(payload),
+    },
+  );
+}
+
+export function getTicketTimeline(
+  ticketId: string,
+  params: { limit?: number; offset?: number } = {},
+  signal?: AbortSignal,
+): Promise<TimelineListResponse> {
+  const searchParams = new URLSearchParams();
+  if (params.limit !== undefined) {
+    searchParams.set('limit', String(params.limit));
+  }
+  if (params.offset !== undefined) {
+    searchParams.set('offset', String(params.offset));
+  }
+  const qs = searchParams.toString();
+  return requestJson<TimelineListResponse>(
+    `/internal/tickets/${ticketId}/timeline${qs ? `?${qs}` : ''}`,
+    { method: 'GET', signal: signal ?? null },
+  );
 }

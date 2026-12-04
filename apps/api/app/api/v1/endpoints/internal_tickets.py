@@ -16,7 +16,21 @@ from app.authorization.dependencies import require_authenticated_user
 from app.authorization.service import build_authorization_subject, record_authorization_denial
 from app.core.config import Settings
 from app.core.domain_errors import DomainValidationError, NotFoundError, RoleScopeViolationError
-from app.models.enums import AccountType, TicketPriority, TicketStatus, WorkbenchView
+from app.models.enums import (
+    AccountType,
+    EvidenceCategory,
+    EvidenceClassification,
+    TicketPriority,
+    TicketStatus,
+    WorkbenchView,
+)
+from app.schemas.evidence import (
+    EvidenceCreateRequest,
+    EvidenceListResponse,
+    EvidenceRead,
+    EvidenceUpdateRequest,
+    TimelineListResponse,
+)
 from app.schemas.internal_ticket import (
     InternalAssigneeSummary,
     InternalTicketActivityListResponse,
@@ -31,6 +45,13 @@ from app.schemas.internal_ticket import (
 )
 from app.security.tokens import hash_client_ip
 from app.services.auth import AuthContext
+from app.services.evidence import (
+    create_ticket_evidence,
+    get_ticket_evidence_detail,
+    get_unified_investigation_timeline,
+    list_ticket_evidence,
+    update_ticket_evidence,
+)
 from app.services.internal_ticket import (
     add_internal_ticket_message,
     assign_internal_ticket,
@@ -544,6 +565,316 @@ def get_ticket_activity(
             auth_context=auth_context,
             settings=settings,
             reason="internal_ticket_activity_denied",
+        ) from exc
+    except NotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Ticket not found.",
+        ) from exc
+
+
+@router.get(
+    "/tickets/{ticket_id}/evidence",
+    response_model=EvidenceListResponse,
+    status_code=status.HTTP_200_OK,
+    summary="List internal investigation evidence for an authorized ticket",
+)
+def get_ticket_evidence_list(
+    ticket_id: uuid.UUID,
+    request: Request,
+    response: Response,
+    category: EvidenceCategory | None = Query(default=None),
+    classification: EvidenceClassification | None = Query(default=None),
+    limit: int = Query(default=50, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    auth_context: AuthContext = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_app_settings),
+) -> EvidenceListResponse:
+    """List internal-only investigation evidence records."""
+    response.headers["Cache-Control"] = "no-store"
+    _require_internal_permission(
+        "support.tickets.read",
+        request=request,
+        auth_context=auth_context,
+        db=db,
+        settings=settings,
+    )
+    _require_internal_permission(
+        "support.internal_notes.read",
+        request=request,
+        auth_context=auth_context,
+        db=db,
+        settings=settings,
+    )
+    try:
+        tenant_ctx, ticket = resolve_ticket_in_authorized_scope(
+            db,
+            user=auth_context.user,
+            ticket_id=ticket_id,
+        )
+        try:
+            return list_ticket_evidence(
+                db,
+                tenant_context=tenant_ctx,
+                ticket=ticket,
+                category=category,
+                classification=classification,
+                limit=limit,
+                offset=offset,
+            )
+        finally:
+            bind_tenant_context(None)
+    except RoleScopeViolationError as exc:
+        raise _record_scope_denial(
+            db,
+            request=request,
+            auth_context=auth_context,
+            settings=settings,
+            reason="internal_ticket_evidence_denied",
+        ) from exc
+    except NotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Ticket not found.",
+        ) from exc
+
+
+@router.post(
+    "/tickets/{ticket_id}/evidence",
+    response_model=EvidenceRead,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_csrf_for_session)],
+    summary="Record internal investigation evidence for an authorized ticket",
+)
+def post_ticket_evidence(
+    ticket_id: uuid.UUID,
+    payload: EvidenceCreateRequest,
+    request: Request,
+    response: Response,
+    auth_context: AuthContext = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_app_settings),
+) -> EvidenceRead:
+    """Create redacted internal-only investigation evidence and audit event."""
+    response.headers["Cache-Control"] = "no-store"
+    _require_internal_permission(
+        "support.tickets.manage",
+        request=request,
+        auth_context=auth_context,
+        db=db,
+        settings=settings,
+    )
+    _require_internal_permission(
+        "support.internal_notes.read",
+        request=request,
+        auth_context=auth_context,
+        db=db,
+        settings=settings,
+    )
+    try:
+        tenant_ctx, ticket = resolve_ticket_in_authorized_scope(
+            db,
+            user=auth_context.user,
+            ticket_id=ticket_id,
+        )
+        try:
+            return create_ticket_evidence(
+                db,
+                tenant_context=tenant_ctx,
+                ticket=ticket,
+                payload=payload,
+            )
+        finally:
+            bind_tenant_context(None)
+    except RoleScopeViolationError as exc:
+        raise _record_scope_denial(
+            db,
+            request=request,
+            auth_context=auth_context,
+            settings=settings,
+            reason="internal_ticket_evidence_create_denied",
+        ) from exc
+    except NotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Ticket not found.",
+        ) from exc
+
+
+@router.get(
+    "/tickets/{ticket_id}/evidence/{evidence_id}",
+    response_model=EvidenceRead,
+    status_code=status.HTTP_200_OK,
+    summary="Get a single internal investigation evidence record",
+)
+def get_ticket_evidence_item(
+    ticket_id: uuid.UUID,
+    evidence_id: uuid.UUID,
+    request: Request,
+    response: Response,
+    auth_context: AuthContext = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_app_settings),
+) -> EvidenceRead:
+    """Fetch a single internal-only evidence record scoped to ticket and org."""
+    response.headers["Cache-Control"] = "no-store"
+    _require_internal_permission(
+        "support.tickets.read",
+        request=request,
+        auth_context=auth_context,
+        db=db,
+        settings=settings,
+    )
+    _require_internal_permission(
+        "support.internal_notes.read",
+        request=request,
+        auth_context=auth_context,
+        db=db,
+        settings=settings,
+    )
+    try:
+        tenant_ctx, ticket = resolve_ticket_in_authorized_scope(
+            db,
+            user=auth_context.user,
+            ticket_id=ticket_id,
+        )
+        try:
+            return get_ticket_evidence_detail(
+                db,
+                tenant_context=tenant_ctx,
+                ticket=ticket,
+                evidence_id=evidence_id,
+            )
+        finally:
+            bind_tenant_context(None)
+    except RoleScopeViolationError as exc:
+        raise _record_scope_denial(
+            db,
+            request=request,
+            auth_context=auth_context,
+            settings=settings,
+            reason="internal_ticket_evidence_get_denied",
+        ) from exc
+    except NotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(exc),
+        ) from exc
+
+
+@router.patch(
+    "/tickets/{ticket_id}/evidence/{evidence_id}",
+    response_model=EvidenceRead,
+    status_code=status.HTTP_200_OK,
+    dependencies=[Depends(require_csrf_for_session)],
+    summary="Update internal investigation evidence classification or content",
+)
+def patch_ticket_evidence_item(
+    ticket_id: uuid.UUID,
+    evidence_id: uuid.UUID,
+    payload: EvidenceUpdateRequest,
+    request: Request,
+    response: Response,
+    auth_context: AuthContext = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_app_settings),
+) -> EvidenceRead:
+    """Update redacted internal-only evidence and append an audit event."""
+    response.headers["Cache-Control"] = "no-store"
+    _require_internal_permission(
+        "support.tickets.manage",
+        request=request,
+        auth_context=auth_context,
+        db=db,
+        settings=settings,
+    )
+    _require_internal_permission(
+        "support.internal_notes.read",
+        request=request,
+        auth_context=auth_context,
+        db=db,
+        settings=settings,
+    )
+    try:
+        tenant_ctx, ticket = resolve_ticket_in_authorized_scope(
+            db,
+            user=auth_context.user,
+            ticket_id=ticket_id,
+        )
+        try:
+            return update_ticket_evidence(
+                db,
+                tenant_context=tenant_ctx,
+                ticket=ticket,
+                evidence_id=evidence_id,
+                payload=payload,
+            )
+        finally:
+            bind_tenant_context(None)
+    except RoleScopeViolationError as exc:
+        raise _record_scope_denial(
+            db,
+            request=request,
+            auth_context=auth_context,
+            settings=settings,
+            reason="internal_ticket_evidence_patch_denied",
+        ) from exc
+    except NotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(exc),
+        ) from exc
+
+
+@router.get(
+    "/tickets/{ticket_id}/timeline",
+    response_model=TimelineListResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Get paginated chronological investigation and audit timeline",
+)
+def get_ticket_timeline_endpoint(
+    ticket_id: uuid.UUID,
+    request: Request,
+    response: Response,
+    limit: int = Query(default=50, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    auth_context: AuthContext = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_app_settings),
+) -> TimelineListResponse:
+    """Return paginated chronological timeline events with visibility filtering."""
+    response.headers["Cache-Control"] = "no-store"
+    _require_internal_permission(
+        "support.tickets.read",
+        request=request,
+        auth_context=auth_context,
+        db=db,
+        settings=settings,
+    )
+    try:
+        tenant_ctx, ticket = resolve_ticket_in_authorized_scope(
+            db,
+            user=auth_context.user,
+            ticket_id=ticket_id,
+        )
+        try:
+            return get_unified_investigation_timeline(
+                db,
+                tenant_context=tenant_ctx,
+                ticket=ticket,
+                limit=limit,
+                offset=offset,
+            )
+        finally:
+            bind_tenant_context(None)
+    except RoleScopeViolationError as exc:
+        raise _record_scope_denial(
+            db,
+            request=request,
+            auth_context=auth_context,
+            settings=settings,
+            reason="internal_ticket_timeline_denied",
         ) from exc
     except NotFoundError as exc:
         raise HTTPException(

@@ -3,12 +3,15 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, String, Text, Uuid
+from sqlalchemy import JSON, CheckConstraint, DateTime, ForeignKey, Index, String, Text, Uuid
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database.base import Base
 from app.models.enums import (
     CustomerTicketEventType,
+    EvidenceCategory,
+    EvidenceClassification,
+    EvidenceVisibility,
     TicketActivityType,
     TicketActivityVisibility,
     TicketCategory,
@@ -235,7 +238,9 @@ class TicketActivityEvent(Base):
             f"'{TicketActivityType.CUSTOMER_REPLY_ADDED.value}', "
             f"'{TicketActivityType.TICKET_RESOLVED.value}', "
             f"'{TicketActivityType.TICKET_REOPENED.value}', "
-            f"'{TicketActivityType.TICKET_CLOSED.value}'"
+            f"'{TicketActivityType.TICKET_CLOSED.value}', "
+            f"'{TicketActivityType.EVIDENCE_ADDED.value}', "
+            f"'{TicketActivityType.EVIDENCE_UPDATED.value}'"
             ")",
             name="event_type_valid",
         ),
@@ -285,3 +290,91 @@ class TicketActivityEvent(Base):
 
     ticket = relationship("Ticket", back_populates="activity_events")
     actor = relationship("User", foreign_keys=[actor_user_id])
+
+
+class InvestigationEvidence(TimestampMixin, Base):
+    """Tenant-scoped internal investigation evidence record (never exposed to customers)."""
+
+    __tablename__ = "investigation_evidence"
+    __table_args__ = (
+        CheckConstraint(
+            "category IN ("
+            f"'{EvidenceCategory.OBSERVATION.value}', "
+            f"'{EvidenceCategory.ERROR_MESSAGE.value}', "
+            f"'{EvidenceCategory.CONFIGURATION_DETAIL.value}', "
+            f"'{EvidenceCategory.API_SUMMARY.value}', "
+            f"'{EvidenceCategory.LOG_EXCERPT.value}', "
+            f"'{EvidenceCategory.REPRODUCTION_STEP.value}', "
+            f"'{EvidenceCategory.ENVIRONMENT_DETAIL.value}', "
+            f"'{EvidenceCategory.EXTERNAL_REFERENCE.value}'"
+            ")",
+            name="category_valid",
+        ),
+        CheckConstraint(
+            "classification IN ("
+            f"'{EvidenceClassification.RELEVANT.value}', "
+            f"'{EvidenceClassification.INCONCLUSIVE.value}', "
+            f"'{EvidenceClassification.NEEDS_FOLLOW_UP.value}'"
+            ")",
+            name="classification_valid",
+        ),
+        CheckConstraint(
+            f"visibility IN ('{EvidenceVisibility.INTERNAL_ONLY.value}')",
+            name="visibility_valid",
+        ),
+        Index(
+            "ix_investigation_evidence_org_ticket_created",
+            "organization_id",
+            "ticket_id",
+            "created_at",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+    )
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("organizations.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    ticket_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("tickets.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    created_by_user_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("users.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    updated_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    category: Mapped[str] = mapped_column(String(48), nullable=False)
+    classification: Mapped[str] = mapped_column(
+        String(32),
+        nullable=False,
+        default=EvidenceClassification.INCONCLUSIVE.value,
+    )
+    visibility: Mapped[str] = mapped_column(
+        String(32),
+        nullable=False,
+        default=EvidenceVisibility.INTERNAL_ONLY.value,
+    )
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    description: Mapped[str] = mapped_column(String(2000), nullable=False)
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    source_reference: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    metadata_json: Mapped[dict[str, str | int | float | bool] | None] = mapped_column(
+        JSON,
+        nullable=True,
+    )
+
+    ticket = relationship("Ticket")
+    created_by = relationship("User", foreign_keys=[created_by_user_id])
+    updated_by = relationship("User", foreign_keys=[updated_by_user_id])

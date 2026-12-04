@@ -31,6 +31,7 @@
 - Migration `20261203_0004` enables and forces (`ENABLE` + `FORCE ROW LEVEL SECURITY`) tenant policies on `organization_memberships` and `organization_support_grants`.
 - Migration `20261203_0005` enables and forces (`ENABLE` + `FORCE ROW LEVEL SECURITY`) tenant policies on `tickets` and `customer_ticket_events`.
 - Migration `20261203_0006` enables and forces (`ENABLE` + `FORCE ROW LEVEL SECURITY`) tenant policies on `ticket_messages` and `ticket_activity_events`, plus a `FOR SELECT` self-grant lookup policy on `organization_support_grants` keyed by `app.current_user_id` for internal multi-org ticket queue resolution.
+- Migration `20261204_0008` enables and forces (`ENABLE` + `FORCE ROW LEVEL SECURITY`) tenant isolation on `investigation_evidence` using `app.current_organization_id`.
 - Policies use `NULLIF(current_setting('app.current_organization_id', true), '')::uuid`, denying all reads and writes when the transaction-local variable is unset or empty.
 - **Operational Requirement:** The runtime application database role must **not** hold `SUPERUSER` or `BYPASSRLS` privileges.
 - **Limitation:** Live PostgreSQL RLS verification (`test_postgres_rls_enforces_tenant_isolation_for_non_owner_role`) remains unexecuted until a PostgreSQL 16+ instance is available.

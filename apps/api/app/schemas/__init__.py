@@ -15,6 +15,14 @@ from app.schemas.authorization import (
     UserGlobalRoleRead,
 )
 from app.schemas.common import ApiErrorDetail, ApiErrorResponse
+from app.schemas.evidence import (
+    EvidenceCreateRequest,
+    EvidenceListResponse,
+    EvidenceRead,
+    EvidenceUpdateRequest,
+    TimelineEventRead,
+    TimelineListResponse,
+)
 from app.schemas.health import DependencyStatus, HealthResponse, ReadinessResponse
 from app.schemas.identity import UserCreateInput, UserRead
 from app.schemas.internal_ticket import (
@@ -51,6 +59,10 @@ __all__ = [
     "CustomerTicketReplyRead",
     "CustomerTicketSummary",
     "DependencyStatus",
+    "EvidenceCreateRequest",
+    "EvidenceListResponse",
+    "EvidenceRead",
+    "EvidenceUpdateRequest",
     "GlobalRoleAssignmentInput",
     "HealthResponse",
     "InternalAssigneeSummary",
@@ -76,6 +88,8 @@ __all__ = [
     "RoleRead",
     "SupportOrganizationSummary",
     "TicketCreateRequest",
+    "TimelineEventRead",
+    "TimelineListResponse",
     "UserCreateInput",
     "UserGlobalRoleRead",
     "UserOrganizationSummary",

@@ -77,3 +77,8 @@ All `/api/v1/internal/*` routes require `AccountType.INTERNAL` plus an active `O
 | `PATCH /api/v1/internal/tickets/{id}/status` | `support.tickets.manage` + CSRF | `closed -> open` requires `RoleKey.SUPPORT_MANAGER` |
 | `PATCH /api/v1/internal/tickets/{id}/priority` | `support.tickets.manage` + CSRF | Records `priority_changed` internal event |
 | `POST /api/v1/internal/tickets/{id}/messages` | `support.tickets.manage` + CSRF | `internal_note` also requires `support.internal_notes.read` |
+| `GET /api/v1/internal/tickets/{id}/evidence` | `support.tickets.read` + `support.internal_notes.read` | Internal-only; customers denied (`403`) |
+| `POST /api/v1/internal/tickets/{id}/evidence` | `support.tickets.manage` + `support.internal_notes.read` + CSRF | Secret-redacted; records `evidence_added` event |
+| `GET /api/v1/internal/tickets/{id}/evidence/{ev_id}` | `support.tickets.read` + `support.internal_notes.read` | Scoped by both `organization_id` and `ticket_id` (`404` otherwise) |
+| `PATCH /api/v1/internal/tickets/{id}/evidence/{ev_id}` | `support.tickets.manage` + `support.internal_notes.read` + CSRF | `extra="forbid"` prevents org/ticket reassignment |
+| `GET /api/v1/internal/tickets/{id}/timeline` | `support.tickets.read` | Paginated chronological timeline; internal events require `support.internal_notes.read` |
