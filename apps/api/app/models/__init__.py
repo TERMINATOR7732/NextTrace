@@ -4,6 +4,7 @@ from app.models.agent import (
     AgentEnrollmentCode,
     DiagnosticAgentDevice,
     DiagnosticAgentJob,
+    OrganizationDiagnosticTargetPolicy,
 )
 from app.models.auth import (
     AuthAuditEvent,
@@ -70,6 +71,7 @@ __all__ = [
     "InvestigationEvidence",
     "MembershipStatus",
     "Organization",
+    "OrganizationDiagnosticTargetPolicy",
     "OrganizationMembership",
     "OrganizationStatus",
     "OrganizationSupportGrant",

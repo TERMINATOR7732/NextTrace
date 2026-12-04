@@ -3,7 +3,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session, joinedload
 
 from app.models.agent import (
@@ -117,9 +117,13 @@ class AgentJobRepository(TenantScopedRepository):
         device_id: uuid.UUID,
         issued_by_user_id: uuid.UUID,
         capability_id: str,
+        capability_version: str = "1.0.0",
+        parameters_json: dict[str, object] | None = None,
+        target_policy_json: dict[str, object] | None = None,
         correlation_id: str,
         nonce: str,
         expires_at: datetime,
+        status: str = AgentJobStatus.QUEUED.value,
     ) -> DiagnosticAgentJob:
         tenant_id = self.require_tenant_id(tenant_context)
         job = DiagnosticAgentJob(
@@ -128,7 +132,10 @@ class AgentJobRepository(TenantScopedRepository):
             device_id=device_id,
             issued_by_user_id=issued_by_user_id,
             capability_id=capability_id,
-            status=AgentJobStatus.PENDING.value,
+            capability_version=capability_version,
+            parameters_json=parameters_json or {},
+            target_policy_json=target_policy_json,
+            status=status,
             protocol_version="1.0",
             correlation_id=correlation_id,
             nonce=nonce,
@@ -150,8 +157,92 @@ class AgentJobRepository(TenantScopedRepository):
             .where(
                 DiagnosticAgentJob.organization_id == tenant_id,
                 DiagnosticAgentJob.device_id == device_id,
-                DiagnosticAgentJob.status == AgentJobStatus.PENDING.value,
+                DiagnosticAgentJob.status.in_(
+                    [AgentJobStatus.PENDING.value, AgentJobStatus.QUEUED.value]
+                ),
             )
             .order_by(DiagnosticAgentJob.created_at.asc())
         )
         return list(self._session.scalars(stmt).all())
+
+    def atomic_claim_job(
+        self,
+        tenant_context: TenantContext,
+        *,
+        job_id: uuid.UUID,
+        device_id: uuid.UUID,
+        now: datetime,
+    ) -> bool:
+        tenant_id = self.require_tenant_id(tenant_context)
+        stmt = (
+            update(DiagnosticAgentJob)
+            .where(
+                DiagnosticAgentJob.id == job_id,
+                DiagnosticAgentJob.organization_id == tenant_id,
+                DiagnosticAgentJob.device_id == device_id,
+                DiagnosticAgentJob.status.in_(
+                    [AgentJobStatus.QUEUED.value, AgentJobStatus.PENDING.value]
+                ),
+                DiagnosticAgentJob.expires_at > now,
+            )
+            .values(
+                status=AgentJobStatus.CLAIMED.value,
+                claimed_at=now,
+            )
+            .execution_options(synchronize_session=False)
+        )
+        result = self._session.execute(stmt)
+        self._session.flush()
+        return getattr(result, "rowcount", 0) == 1
+
+    def list_for_ticket_in_tenant(
+        self,
+        tenant_context: TenantContext,
+        *,
+        ticket_id: uuid.UUID,
+    ) -> list[DiagnosticAgentJob]:
+        tenant_id = self.require_tenant_id(tenant_context)
+        stmt = (
+            select(DiagnosticAgentJob)
+            .options(
+                joinedload(DiagnosticAgentJob.device),
+                joinedload(DiagnosticAgentJob.issued_by),
+            )
+            .where(
+                DiagnosticAgentJob.organization_id == tenant_id,
+                DiagnosticAgentJob.ticket_id == ticket_id,
+            )
+            .order_by(DiagnosticAgentJob.created_at.desc())
+        )
+        return list(self._session.scalars(stmt).all())
+
+    def get_by_id_in_tenant(
+        self,
+        tenant_context: TenantContext,
+        *,
+        job_id: uuid.UUID,
+    ) -> DiagnosticAgentJob | None:
+        tenant_id = self.require_tenant_id(tenant_context)
+        stmt = (
+            select(DiagnosticAgentJob)
+            .options(
+                joinedload(DiagnosticAgentJob.device),
+                joinedload(DiagnosticAgentJob.issued_by),
+            )
+            .where(
+                DiagnosticAgentJob.organization_id == tenant_id,
+                DiagnosticAgentJob.id == job_id,
+            )
+        )
+        return self._session.scalar(stmt)
+
+    def get_by_id_raw(self, job_id: uuid.UUID) -> DiagnosticAgentJob | None:
+        stmt = (
+            select(DiagnosticAgentJob)
+            .options(
+                joinedload(DiagnosticAgentJob.device),
+                joinedload(DiagnosticAgentJob.issued_by),
+            )
+            .where(DiagnosticAgentJob.id == job_id)
+        )
+        return self._session.scalar(stmt)

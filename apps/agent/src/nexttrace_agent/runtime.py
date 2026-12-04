@@ -10,6 +10,8 @@ from collections.abc import Callable
 
 from nexttrace_agent.capabilities import UnsupportedCapabilityError
 from nexttrace_agent.config import AgentConfig
+from nexttrace_agent.execution.dispatcher import JobDispatcher
+from nexttrace_agent.execution.runner import run_and_report_job
 from nexttrace_agent.heartbeat import send_heartbeat
 from nexttrace_agent.identity import load_identity
 from nexttrace_agent.platform.credentials import CredentialStore
@@ -38,6 +40,7 @@ class AgentRuntime:
         *,
         transport: AgentHttpTransport | None = None,
         credential_store: CredentialStore | None = None,
+        dispatcher: JobDispatcher | None = None,
         logger: logging.Logger | None = None,
         stop_event: threading.Event | None = None,
     ) -> None:
@@ -45,6 +48,7 @@ class AgentRuntime:
         self._transport = transport or AgentHttpTransport(config)
         self._store = credential_store or CredentialStore(config.credential_path)
         self._logger = logger or logging.getLogger("nexttrace_agent")
+        self._dispatcher = dispatcher or JobDispatcher(logger=self._logger)
         self._stop_event = stop_event or threading.Event()
 
     def request_stop(self) -> None:
@@ -73,13 +77,22 @@ class AgentRuntime:
             return min(ack.heartbeat_interval_seconds, self._config.poll_interval_seconds)
 
         if envelope is not None:
-            outcome = handle_validated_job(envelope)
-            self._logger.info(
-                "Validated job %s (%s): %s",
-                envelope.job_id,
-                envelope.capability,
-                outcome["reason"],
-            )
+            if envelope.capability.startswith("diagnostic."):
+                run_and_report_job(
+                    envelope,
+                    dispatcher=self._dispatcher,
+                    transport=self._transport,
+                    bearer_token=bearer_token,
+                    logger=self._logger,
+                )
+            else:
+                outcome = handle_validated_job(envelope)
+                self._logger.info(
+                    "Validated job %s (%s): %s",
+                    envelope.job_id,
+                    envelope.capability,
+                    outcome["reason"],
+                )
         return min(ack.heartbeat_interval_seconds, self._config.poll_interval_seconds)
 
     def run_forever(

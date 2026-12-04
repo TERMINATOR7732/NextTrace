@@ -4,7 +4,12 @@
 
 The NextTrace local diagnostic agent (`apps/agent`, foundation established in M06) runs on an internal PSE's workstation to support diagnostic workflows requested during support engineering investigations. Because diagnostics may inspect logs, system telemetry, or customer-supplied artifacts, the agent operates under a strict least-privilege containment model.
 
-In **M06**, only enrollment, protected local credential storage, heartbeats, capability registration (`agent.health`, `agent.version`, `agent.platform_info`), and safe versioned job envelope validation (`protocol_version = "1.0"`) are implemented. **No diagnostic command, shell, PowerShell, or Docker execution is enabled in M06.**
+In **M06**, enrollment, protected local credential storage, heartbeats, and safe versioned job envelope validation (`protocol_version = "1.0"`) were established.
+
+In **M07**, the sandboxed diagnostic execution engine is implemented with:
+- Four predefined, read-only capabilities (`diagnostic.http_health_check`, `diagnostic.dns_lookup`, `diagnostic.tls_certificate_inspect`, `diagnostic.log_pattern_analysis`).
+- Server-side + agent-side target authorization, private-IP blocking, and DNS-rebinding checks.
+- A fail-closed Docker sandbox provider (`ReadonlyRootfs`, `CapDrop=["ALL"]`, `no-new-privileges`, `Memory`/`NanoCpus`/`PidsLimit`, non-root `65532:65532`, immutable `sha256:` digest allowlist, timeout kill + forced cleanup) that returns `SANDBOX_UNAVAILABLE` if Docker or the approved image is absent and never falls back to host execution.
 
 ## 2. Trust Boundary
 

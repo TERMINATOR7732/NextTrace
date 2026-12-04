@@ -11,6 +11,10 @@ ALLOWLISTED_CAPABILITIES: tuple[str, ...] = (
     "agent.health",
     "agent.version",
     "agent.platform_info",
+    "diagnostic.http_health_check",
+    "diagnostic.dns_lookup",
+    "diagnostic.tls_certificate_inspect",
+    "diagnostic.log_pattern_analysis",
 )
 
 
@@ -35,6 +39,8 @@ def describe_safe_capability(capability: str) -> dict[str, Any]:
             "os_version": platform.release(),
             "architecture": platform.machine(),
         }
+    if capability.startswith("diagnostic.") and is_capability_allowed(capability):
+        return {"capability": capability, "sandbox_required": True}
     raise UnsupportedCapabilityError(
         f"Capability '{capability}' is not allowlisted in M06."
     )

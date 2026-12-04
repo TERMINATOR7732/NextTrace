@@ -744,3 +744,105 @@ export async function revokeAgentDevice(deviceId: string): Promise<AgentRevokeRe
     headers: { [csrf.header_name]: csrf.csrf_token },
   });
 }
+
+export type DiagnosticJobStatus =
+  | 'pending'
+  | 'queued'
+  | 'claimed'
+  | 'validating'
+  | 'running'
+  | 'delivered'
+  | 'succeeded'
+  | 'failed'
+  | 'expired'
+  | 'rejected'
+  | 'timed_out'
+  | 'cancelled'
+  | 'sandbox_unavailable';
+
+export interface DiagnosticCapabilityRead {
+  capability_id: string;
+  version: string;
+  name: string;
+  description: string;
+  risk_classification: 'low' | 'medium';
+  required_permission: string;
+  timeout_seconds: number;
+  output_limit_bytes: number;
+  requires_sandbox: boolean;
+  requires_network: boolean;
+}
+
+export interface DiagnosticJobRead {
+  id: string;
+  organization_id: string;
+  ticket_id: string;
+  device_id: string;
+  device_name: string;
+  issued_by_user_id: string;
+  issued_by_display_name: string;
+  capability_id: string;
+  capability_version: string;
+  status: DiagnosticJobStatus;
+  correlation_id: string;
+  parameters: Record<string, unknown>;
+  result: Record<string, unknown> | null;
+  error_code: string | null;
+  error_message: string | null;
+  evidence_id: string | null;
+  sandbox_provider: string | null;
+  image_digest: string | null;
+  duration_ms: number | null;
+  claimed_at: string | null;
+  started_at: string | null;
+  completed_at: string | null;
+  cancelled_at: string | null;
+  expires_at: string;
+  created_at: string;
+}
+
+export interface DiagnosticJobCreatePayload {
+  device_id: string;
+  capability_id: string;
+  parameters: Record<string, unknown>;
+  expires_in_minutes?: number;
+}
+
+export function listDiagnosticCapabilities(
+  signal?: AbortSignal,
+): Promise<DiagnosticCapabilityRead[]> {
+  return requestJson<DiagnosticCapabilityRead[]>('/internal/diagnostics/capabilities', {
+    method: 'GET',
+    signal: signal ?? null,
+  });
+}
+
+export function listTicketDiagnosticJobs(
+  ticketId: string,
+  signal?: AbortSignal,
+): Promise<DiagnosticJobRead[]> {
+  return requestJson<DiagnosticJobRead[]>(`/internal/tickets/${ticketId}/diagnostic-jobs`, {
+    method: 'GET',
+    signal: signal ?? null,
+  });
+}
+
+export async function createTicketDiagnosticJob(
+  ticketId: string,
+  payload: DiagnosticJobCreatePayload,
+): Promise<DiagnosticJobRead> {
+  const csrf = await fetchCsrfToken();
+  return requestJson<DiagnosticJobRead>(`/internal/tickets/${ticketId}/diagnostic-jobs`, {
+    method: 'POST',
+    headers: { [csrf.header_name]: csrf.csrf_token },
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function cancelDiagnosticJob(jobId: string): Promise<DiagnosticJobRead> {
+  const csrf = await fetchCsrfToken();
+  return requestJson<DiagnosticJobRead>(`/internal/diagnostic-jobs/${jobId}/cancel`, {
+    method: 'POST',
+    headers: { [csrf.header_name]: csrf.csrf_token },
+  });
+}

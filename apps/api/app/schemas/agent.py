@@ -2,7 +2,7 @@
 
 import uuid
 from datetime import datetime
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -13,6 +13,10 @@ ALLOWLISTED_M06_CAPABILITIES: frozenset[str] = frozenset(
         "agent.health",
         "agent.version",
         "agent.platform_info",
+        "diagnostic.http_health_check",
+        "diagnostic.dns_lookup",
+        "diagnostic.tls_certificate_inspect",
+        "diagnostic.log_pattern_analysis",
     }
 )
 
@@ -165,7 +169,7 @@ class AgentRevokeResponse(BaseModel):
 
 
 class AgentJobEnvelope(BaseModel):
-    """Versioned M06 diagnostic job protocol envelope (no execution in M06)."""
+    """Versioned diagnostic job protocol envelope."""
 
     protocol_version: str
     job_id: uuid.UUID
@@ -173,9 +177,15 @@ class AgentJobEnvelope(BaseModel):
     organization_id: uuid.UUID
     issued_by_user_id: uuid.UUID
     capability_id: str
+    capability_version: str = "1.0.0"
     status: AgentJobStatus
     correlation_id: str
     nonce: str
+    parameters: dict[str, Any] = Field(default_factory=dict)
+    target_policy: dict[str, Any] | None = None
+    timeout_seconds: int = 10
+    output_limit_bytes: int = 32768
+    requires_sandbox: bool = True
     expires_at: datetime
     created_at: datetime
 
@@ -185,3 +195,83 @@ class AgentNextJobResponse(BaseModel):
 
     protocol_version: str = "1.0"
     job: AgentJobEnvelope | None = None
+
+
+class DiagnosticCapabilityRead(BaseModel):
+    """Metadata describing an approved M07 diagnostic tool."""
+
+    capability_id: str
+    version: str
+    name: str
+    description: str
+    risk_classification: Literal["low", "medium"]
+    required_permission: str
+    timeout_seconds: int
+    output_limit_bytes: int
+    requires_sandbox: bool
+    requires_network: bool
+
+
+class DiagnosticJobCreateRequest(BaseModel):
+    """Internal PSE request to queue a sandboxed diagnostic job for a ticket."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    device_id: uuid.UUID
+    capability_id: str = Field(..., min_length=3, max_length=80)
+    parameters: dict[str, Any] = Field(default_factory=dict)
+    expires_in_minutes: int = Field(default=5, ge=1, le=15)
+
+
+class DiagnosticJobRead(BaseModel):
+    """Internal ticket-workspace view of a diagnostic job and its sanitized result."""
+
+    id: uuid.UUID
+    organization_id: uuid.UUID
+    ticket_id: uuid.UUID
+    device_id: uuid.UUID
+    device_name: str
+    issued_by_user_id: uuid.UUID
+    issued_by_display_name: str
+    capability_id: str
+    capability_version: str
+    status: AgentJobStatus
+    correlation_id: str
+    parameters: dict[str, Any]
+    result: dict[str, Any] | None = None
+    error_code: str | None = None
+    error_message: str | None = None
+    evidence_id: uuid.UUID | None = None
+    sandbox_provider: str | None = None
+    image_digest: str | None = None
+    duration_ms: int | None = None
+    claimed_at: datetime | None = None
+    started_at: datetime | None = None
+    completed_at: datetime | None = None
+    cancelled_at: datetime | None = None
+    expires_at: datetime
+    created_at: datetime
+
+
+class AgentJobStatusUpdateRequest(BaseModel):
+    """Agent-reported progress transition (VALIDATING / RUNNING)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    status: Literal["validating", "running"]
+    sandbox_provider: str | None = Field(default=None, max_length=64)
+    image_digest: str | None = Field(default=None, max_length=128)
+
+
+class AgentJobResultSubmitRequest(BaseModel):
+    """Agent-reported terminal outcome and sanitized diagnostic output."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    status: Literal["succeeded", "failed", "rejected", "timed_out", "sandbox_unavailable"]
+    duration_ms: int = Field(..., ge=0, le=600_000)
+    sandbox_provider: str | None = Field(default=None, max_length=64)
+    image_digest: str | None = Field(default=None, max_length=128)
+    output: dict[str, Any] | None = None
+    error_code: str | None = Field(default=None, max_length=64)
+    error_message: str | None = Field(default=None, max_length=500)

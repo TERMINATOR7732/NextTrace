@@ -4,8 +4,8 @@
 
 NextTrace connects customer support, engineering investigation, controlled diagnostic execution, and operational intelligence through auditable, multi-tenant workflows.
 
-> **Current Status:** **Milestone M06 (Secure Local Diagnostic Agent Foundation)**
-> M06 builds on M00–M05 (identity, Argon2id/DB sessions, RBAC, PostgreSQL RLS tenant isolation, customer portal, PSE workbench, evidence/timeline) by adding the standalone local diagnostic agent (`apps/agent`), device enrollment/revocation, DPAPI credential protection, and internal agent management UI (`/internal/agents`).
+> **Current Status:** **Milestone M07 (Sandboxed Diagnostic Execution Engine & Allowlisted Tools)**
+> M07 extends M00–M06 with server-side diagnostic capability & target policy enforcement, atomic job claiming, a fail-closed Docker sandbox provider in `apps/agent`, four predefined read-only diagnostic tools, internal-only evidence/timeline integration, and a confirmation-gated diagnostic launcher in the internal ticket workspace.
 
 ---
 

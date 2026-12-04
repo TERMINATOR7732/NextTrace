@@ -39,6 +39,7 @@ import {
   type TimelineEventRead,
 } from '@/lib/apiClient';
 import { InvestigationEvidenceSection } from './InvestigationEvidenceSection';
+import { TicketDiagnosticsSection } from './TicketDiagnosticsSection';
 
 const STATUS_TRANSITIONS: Record<TicketStatus, TicketStatus[]> = {
   new: ['open'],
@@ -75,6 +76,8 @@ export function InternalTicketWorkspacePage() {
   const isSupportManager = user?.global_roles.includes('support_manager') ?? false;
   const canWriteInternalNotes =
     canManage && (user?.permissions.includes('support.internal_notes.read') ?? false);
+  const canExecuteDiagnostics =
+    user?.permissions.includes('support.diagnostics.execute') ?? false;
 
   useEffect(() => {
     if (!user) {
@@ -488,6 +491,13 @@ export function InternalTicketWorkspacePage() {
                 </form>
               )}
             </div>
+
+            {canExecuteDiagnostics && (
+              <TicketDiagnosticsSection
+                ticketId={ticket.id}
+                onDiagnosticUpdated={() => setReloadNonce((n) => n + 1)}
+              />
+            )}
 
             {canWriteInternalNotes && (
               <InvestigationEvidenceSection

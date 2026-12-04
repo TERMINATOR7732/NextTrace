@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
 
@@ -20,6 +20,8 @@ _DISALLOWED_COMMAND_KEYS: frozenset[str] = frozenset(
         "args",
         "argv",
         "executable",
+        "entrypoint",
+        "image",
         "eval",
         "exec",
     }
@@ -32,7 +34,7 @@ class ProtocolValidationError(ValueError):
 
 @dataclass(frozen=True, slots=True)
 class AgentJobEnvelope:
-    """Validated M06 job envelope received from /api/v1/agent/jobs/next."""
+    """Validated diagnostic job envelope received from /api/v1/agent/jobs/next."""
 
     job_id: str
     protocol_version: str
@@ -40,6 +42,12 @@ class AgentJobEnvelope:
     status: str
     expires_at: datetime
     payload: dict[str, Any]
+    correlation_id: str = ""
+    parameters: dict[str, Any] = field(default_factory=dict)
+    target_policy: dict[str, Any] | None = None
+    timeout_seconds: int = 10
+    output_limit_bytes: int = 32_768
+    requires_sandbox: bool = True
 
 
 def _parse_iso_datetime(value: str) -> datetime:
@@ -98,7 +106,7 @@ def parse_and_validate_job_envelope(
         raise UnsupportedCapabilityError(
             f"Rejected unknown or disallowed capability: {capability!r}"
         )
-    if not isinstance(status, str) or status not in {"pending", "delivered"}:
+    if not isinstance(status, str) or status not in {"pending", "delivered", "queued", "claimed"}:
         raise ProtocolValidationError(f"Unexpected job status: {status!r}")
     if not isinstance(expires_at_raw, str):
         raise ProtocolValidationError("Job envelope missing expires_at timestamp.")
@@ -108,10 +116,24 @@ def parse_and_validate_job_envelope(
         raise ProtocolValidationError("Job envelope is already expired.")
     if not isinstance(payload, dict):
         raise ProtocolValidationError("Job payload must be a JSON object.")
-    if _contains_disallowed_command_fields(payload):
+    parameters = raw_job.get("parameters", {})
+    if not isinstance(parameters, dict):
+        raise ProtocolValidationError("Job parameters must be a JSON object.")
+    if _contains_disallowed_command_fields(payload) or _contains_disallowed_command_fields(
+        parameters
+    ):
         raise ProtocolValidationError(
             "Job payload contains disallowed command/shell execution fields."
         )
+
+    target_policy = raw_job.get("target_policy")
+    if target_policy is not None and not isinstance(target_policy, dict):
+        raise ProtocolValidationError("target_policy must be a JSON object or null.")
+
+    timeout_seconds = raw_job.get("timeout_seconds", 10)
+    output_limit_bytes = raw_job.get("output_limit_bytes", 32_768)
+    requires_sandbox = bool(raw_job.get("requires_sandbox", True))
+    correlation_id = str(raw_job.get("correlation_id", ""))
 
     return AgentJobEnvelope(
         job_id=job_id,
@@ -120,6 +142,12 @@ def parse_and_validate_job_envelope(
         status=status,
         expires_at=expires_at,
         payload=payload,
+        correlation_id=correlation_id,
+        parameters=parameters,
+        target_policy=target_policy,
+        timeout_seconds=int(timeout_seconds),
+        output_limit_bytes=int(output_limit_bytes),
+        requires_sandbox=requires_sandbox,
     )
 
 

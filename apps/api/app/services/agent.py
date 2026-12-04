@@ -37,6 +37,7 @@ from app.schemas.agent import (
     AgentNextJobResponse,
     AgentRevokeResponse,
 )
+from app.services.diagnostic_registry import CAPABILITY_REGISTRY
 from app.services.internal_ticket import list_authorized_support_organization_ids
 from app.tenancy.context import set_postgres_tenant_context
 from app.tenancy.service import resolve_tenant_context
@@ -334,6 +335,7 @@ def revoke_agent_device(
 
 
 def _to_job_envelope(job: DiagnosticAgentJob) -> AgentJobEnvelope:
+    spec = CAPABILITY_REGISTRY.get(job.capability_id)
     return AgentJobEnvelope(
         protocol_version=job.protocol_version,
         job_id=job.id,
@@ -341,9 +343,15 @@ def _to_job_envelope(job: DiagnosticAgentJob) -> AgentJobEnvelope:
         organization_id=job.organization_id,
         issued_by_user_id=job.issued_by_user_id,
         capability_id=job.capability_id,
+        capability_version=job.capability_version,
         status=AgentJobStatus(job.status),
         correlation_id=job.correlation_id,
         nonce=job.nonce,
+        parameters=job.parameters_json or {},
+        target_policy=job.target_policy_json,
+        timeout_seconds=spec.timeout_seconds if spec else 10,
+        output_limit_bytes=spec.output_limit_bytes if spec else 32768,
+        requires_sandbox=spec.requires_sandbox if spec else True,
         expires_at=job.expires_at,
         created_at=job.created_at,
     )
@@ -354,7 +362,7 @@ def poll_next_agent_job(
     *,
     device: DiagnosticAgentDevice,
 ) -> AgentNextJobResponse:
-    """Deliver at most one valid, non-expired, allowlisted job envelope (no execution in M06)."""
+    """Deliver or atomically claim at most one valid, non-expired, allowlisted job."""
     owner = device.owner
     if owner is None:
         return AgentNextJobResponse(protocol_version="1.0", job=None)
@@ -378,6 +386,22 @@ def poll_next_agent_job(
             if job.capability_id not in ALLOWLISTED_M06_CAPABILITIES:
                 job.status = AgentJobStatus.REJECTED.value
                 continue
+            if job.status == AgentJobStatus.QUEUED.value:
+                if not job_repo.atomic_claim_job(
+                    tenant_ctx, job_id=job.id, device_id=device.id, now=now
+                ):
+                    continue
+                AuthAuditRepository(session).record(
+                    event_type=AuthEventType.DIAGNOSTIC_JOB_CLAIMED.value,
+                    outcome=AuthAuditOutcome.SUCCESS.value,
+                    user_id=device.owner_user_id,
+                    correlation_id=job.correlation_id,
+                    reason=f"job:{job.id}:device:{device.id}",
+                )
+                session.commit()
+                session.refresh(job)
+                return AgentNextJobResponse(protocol_version="1.0", job=_to_job_envelope(job))
+
             job.status = AgentJobStatus.DELIVERED.value
             session.commit()
             return AgentNextJobResponse(protocol_version="1.0", job=_to_job_envelope(job))

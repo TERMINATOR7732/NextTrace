@@ -83,6 +83,15 @@ class AuthEventType(StrEnum):
     AGENT_ENROLLED = "agent_enrolled"
     AGENT_REVOKED = "agent_revoked"
     AGENT_AUTH_FAILED = "agent_auth_failed"
+    DIAGNOSTIC_JOB_CREATED = "diagnostic_job_created"
+    DIAGNOSTIC_JOB_CLAIMED = "diagnostic_job_claimed"
+    DIAGNOSTIC_JOB_STARTED = "diagnostic_job_started"
+    DIAGNOSTIC_JOB_COMPLETED = "diagnostic_job_completed"
+    DIAGNOSTIC_JOB_FAILED = "diagnostic_job_failed"
+    DIAGNOSTIC_JOB_REJECTED = "diagnostic_job_rejected"
+    DIAGNOSTIC_JOB_TIMED_OUT = "diagnostic_job_timed_out"
+    DIAGNOSTIC_JOB_CANCELLED = "diagnostic_job_cancelled"
+    DIAGNOSTIC_SANDBOX_UNAVAILABLE = "diagnostic_sandbox_unavailable"
 
 
 class TicketStatus(StrEnum):
@@ -161,6 +170,10 @@ class TicketActivityType(StrEnum):
     TICKET_CLOSED = "ticket_closed"
     EVIDENCE_ADDED = "evidence_added"
     EVIDENCE_UPDATED = "evidence_updated"
+    DIAGNOSTIC_JOB_CREATED = "diagnostic_job_created"
+    DIAGNOSTIC_JOB_COMPLETED = "diagnostic_job_completed"
+    DIAGNOSTIC_JOB_FAILED = "diagnostic_job_failed"
+    DIAGNOSTIC_JOB_CANCELLED = "diagnostic_job_cancelled"
 
 
 class EvidenceCategory(StrEnum):
@@ -198,12 +211,21 @@ class AgentDeviceStatus(StrEnum):
 
 
 class AgentJobStatus(StrEnum):
-    """Lifecycle status for versioned diagnostic job protocol envelopes (no execution in M06)."""
+    """Lifecycle status for versioned diagnostic jobs."""
 
     PENDING = "pending"
+    QUEUED = "queued"
+    CLAIMED = "claimed"
+    VALIDATING = "validating"
+    RUNNING = "running"
     DELIVERED = "delivered"
+    SUCCEEDED = "succeeded"
+    FAILED = "failed"
     EXPIRED = "expired"
     REJECTED = "rejected"
+    TIMED_OUT = "timed_out"
+    CANCELLED = "cancelled"
+    SANDBOX_UNAVAILABLE = "sandbox_unavailable"
 
 
 class WorkbenchView(StrEnum):

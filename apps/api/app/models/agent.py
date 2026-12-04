@@ -9,6 +9,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Index,
+    Integer,
     String,
     Uuid,
 )
@@ -103,13 +104,20 @@ class DiagnosticAgentDevice(TimestampMixin, Base):
 
 
 class DiagnosticAgentJob(Base):
-    """Tenant-scoped diagnostic job protocol envelope (no execution in M06)."""
+    """Tenant-scoped diagnostic job protocol and execution record."""
 
     __tablename__ = "diagnostic_agent_jobs"
     __table_args__ = (
         CheckConstraint(
-            f"status IN ('{AgentJobStatus.PENDING.value}', '{AgentJobStatus.DELIVERED.value}', "
-            f"'{AgentJobStatus.EXPIRED.value}', '{AgentJobStatus.REJECTED.value}')",
+            "status IN ("
+            f"'{AgentJobStatus.PENDING.value}', '{AgentJobStatus.QUEUED.value}', "
+            f"'{AgentJobStatus.CLAIMED.value}', '{AgentJobStatus.VALIDATING.value}', "
+            f"'{AgentJobStatus.RUNNING.value}', '{AgentJobStatus.DELIVERED.value}', "
+            f"'{AgentJobStatus.SUCCEEDED.value}', '{AgentJobStatus.FAILED.value}', "
+            f"'{AgentJobStatus.EXPIRED.value}', '{AgentJobStatus.REJECTED.value}', "
+            f"'{AgentJobStatus.TIMED_OUT.value}', '{AgentJobStatus.CANCELLED.value}', "
+            f"'{AgentJobStatus.SANDBOX_UNAVAILABLE.value}'"
+            ")",
             name="status_valid",
         ),
         Index("ix_agent_jobs_org_ticket", "organization_id", "ticket_id"),
@@ -142,14 +150,32 @@ class DiagnosticAgentJob(Base):
         nullable=False,
     )
     capability_id: Mapped[str] = mapped_column(String(80), nullable=False)
+    capability_version: Mapped[str] = mapped_column(String(32), nullable=False, default="1.0.0")
     status: Mapped[str] = mapped_column(
         String(32),
         nullable=False,
-        default=AgentJobStatus.PENDING.value,
+        default=AgentJobStatus.QUEUED.value,
     )
     protocol_version: Mapped[str] = mapped_column(String(16), nullable=False, default="1.0")
     correlation_id: Mapped[str] = mapped_column(String(64), nullable=False)
     nonce: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    parameters_json: Mapped[dict[str, object]] = mapped_column(JSON, nullable=False, default=dict)
+    target_policy_json: Mapped[dict[str, object] | None] = mapped_column(JSON, nullable=True)
+    result_json: Mapped[dict[str, object] | None] = mapped_column(JSON, nullable=True)
+    error_code: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    error_message: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    evidence_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("investigation_evidence.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    sandbox_provider: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    image_digest: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    duration_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    claimed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
@@ -159,3 +185,31 @@ class DiagnosticAgentJob(Base):
 
     device = relationship("DiagnosticAgentDevice")
     issued_by = relationship("User", foreign_keys=[issued_by_user_id])
+
+
+class OrganizationDiagnosticTargetPolicy(TimestampMixin, Base):
+    """Admin-controlled allowlist of private/internal diagnostic targets per organization."""
+
+    __tablename__ = "organization_diagnostic_target_policies"
+    __table_args__ = (
+        Index("ix_org_diag_target_org_host", "organization_id", "allowed_hostname", unique=True),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+    )
+    organization_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    allowed_hostname: Mapped[str] = mapped_column(String(255), nullable=False)
+    allowed_ports_json: Mapped[list[int]] = mapped_column(JSON, nullable=False, default=list)
+    allow_private_network: Mapped[bool] = mapped_column(nullable=False, default=False)
+    created_by_user_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("users.id", ondelete="RESTRICT"),
+        nullable=False,
+    )

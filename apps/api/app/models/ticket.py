@@ -240,7 +240,11 @@ class TicketActivityEvent(Base):
             f"'{TicketActivityType.TICKET_REOPENED.value}', "
             f"'{TicketActivityType.TICKET_CLOSED.value}', "
             f"'{TicketActivityType.EVIDENCE_ADDED.value}', "
-            f"'{TicketActivityType.EVIDENCE_UPDATED.value}'"
+            f"'{TicketActivityType.EVIDENCE_UPDATED.value}', "
+            f"'{TicketActivityType.DIAGNOSTIC_JOB_CREATED.value}', "
+            f"'{TicketActivityType.DIAGNOSTIC_JOB_COMPLETED.value}', "
+            f"'{TicketActivityType.DIAGNOSTIC_JOB_FAILED.value}', "
+            f"'{TicketActivityType.DIAGNOSTIC_JOB_CANCELLED.value}'"
             ")",
             name="event_type_valid",
         ),
