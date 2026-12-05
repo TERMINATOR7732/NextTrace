@@ -21,6 +21,7 @@ from app.models.enums import (
     KnowledgePublicationStatus,
     KnowledgeVisibility,
 )
+from app.models.user import User
 from app.schemas.knowledge import (
     ArticleCreateRequest,
     ArticleDetailResponse,
@@ -1039,11 +1040,7 @@ def post_customer_article_feedback(
 ) -> ArticleFeedbackSummaryResponse:
     response.headers["Cache-Control"] = "no-store"
     get_customer_article_detail(db, tenant_context=tenant_context, article_id=article_id)
-    user = db.get(
-        # Fetch actor ORM user for feedback persistence
-        __import__("app.models.user", fromlist=["User"]).User,
-        tenant_context.actor_user_id,
-    )
+    user = db.get(User, tenant_context.actor_user_id)
     if user is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found.")
     return record_article_feedback(

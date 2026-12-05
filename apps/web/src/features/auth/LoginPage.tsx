@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Lock, ShieldCheck } from 'lucide-react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 
+import { ErrorAlert } from '@/components/ui/StatePanel';
 import { ApiError } from '@/lib/apiClient';
 import { useAuth } from './AuthContext';
 
@@ -22,6 +23,7 @@ export function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [correlationId, setCorrelationId] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   if (!isLoading && user) {
@@ -38,6 +40,7 @@ export function LoginPage() {
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setErrorMessage(null);
+    setCorrelationId(null);
 
     const trimmedEmail = email.trim();
     if (!trimmedEmail || !password) {
@@ -60,6 +63,7 @@ export function LoginPage() {
       navigate(target, { replace: true });
     } catch (err) {
       if (err instanceof ApiError) {
+        setCorrelationId(err.correlationId);
         if (err.status === 429) {
           const waitText = err.retryAfterSeconds
             ? ` Please retry in ${err.retryAfterSeconds} seconds.`
@@ -90,14 +94,7 @@ export function LoginPage() {
         </div>
 
         <form onSubmit={handleSubmit} className="mt-5 space-y-4" noValidate>
-          {errorMessage && (
-            <div
-              role="alert"
-              className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-800"
-            >
-              {errorMessage}
-            </div>
-          )}
+          {errorMessage && <ErrorAlert message={errorMessage} correlationId={correlationId} />}
 
           <div>
             <label htmlFor="login-email" className="block text-sm font-medium text-slate-700">

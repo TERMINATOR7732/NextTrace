@@ -11,309 +11,304 @@ import {
   LayoutDashboard,
   LogIn,
   LogOut,
+  Menu,
+  Moon,
   PlusCircle,
   ShieldCheck,
+  Sun,
   Ticket,
   UserCheck,
   Users,
+  X,
 } from 'lucide-react';
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 
 import { useAuth } from '@/features/auth/AuthContext';
+import { useTheme } from '@/features/theme/useTheme';
+
+const navItemClass = ({ isActive }: { isActive: boolean }) =>
+  `flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+    isActive
+      ? 'bg-slate-900 text-white dark:bg-blue-600 dark:text-white'
+      : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white'
+  }`;
+
+const secondaryNavItemClass =
+  'flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white';
 
 export function AppShell() {
   const { user, activeOrganization, logout } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
+  const location = useLocation();
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+
+  useEffect(() => {
+    setMobileNavOpen(false);
+  }, [location.pathname, location.search]);
+
+  useEffect(() => {
+    if (!mobileNavOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMobileNavOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileNavOpen]);
 
   const handleLogout = async () => {
     await logout();
     navigate('/login', { replace: true });
   };
 
+  const perms = user?.permissions ?? [];
+  const isInternal = user?.account_type === 'internal';
+  const isCustomer = user?.account_type === 'customer';
+
+  const contextLabel = isInternal
+    ? 'Internal Engineering'
+    : isCustomer
+      ? 'Customer Portal'
+      : 'NextTrace Platform';
+
+  const navContent = (
+    <nav className="space-y-4 p-3" aria-label="Primary Navigation">
+      <div className="space-y-1">
+        <NavLink to="/" end className={navItemClass}>
+          <LayoutDashboard className="h-4 w-4 shrink-0" />
+          Foundation Overview
+        </NavLink>
+      </div>
+
+      {(!user || isCustomer) && (
+        <div className="space-y-1">
+          <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+            Support Portal
+          </p>
+          <NavLink to="/portal" end className={navItemClass}>
+            <Ticket className="h-4 w-4 shrink-0" />
+            Customer Portal
+          </NavLink>
+          {isCustomer && activeOrganization && (
+            <>
+              <NavLink to="/portal/tickets/new" className={navItemClass}>
+                <PlusCircle className="h-4 w-4 shrink-0" />
+                Create Ticket
+              </NavLink>
+              <NavLink to="/portal/incidents" className={navItemClass}>
+                <Bell className="h-4 w-4 shrink-0" />
+                Service Incidents
+              </NavLink>
+              <NavLink to="/portal/knowledge" className={navItemClass}>
+                <BookOpen className="h-4 w-4 shrink-0" />
+                Knowledge Base
+              </NavLink>
+            </>
+          )}
+        </div>
+      )}
+
+      {isInternal && perms.includes('support.tickets.read') && (
+        <div className="space-y-1">
+          <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+            Engineering Queues
+          </p>
+          <NavLink to="/internal" end className={navItemClass}>
+            <LayoutDashboard className="h-4 w-4 shrink-0" />
+            PSE Workbench
+          </NavLink>
+          <NavLink to="/internal/tickets?view=my_queue" className={secondaryNavItemClass}>
+            <UserCheck className="h-4 w-4 shrink-0" />
+            My Queue
+          </NavLink>
+          <NavLink to="/internal/tickets?view=team_queue" className={secondaryNavItemClass}>
+            <Users className="h-4 w-4 shrink-0" />
+            Team Queue
+          </NavLink>
+          <NavLink to="/internal/tickets?view=unassigned" className={secondaryNavItemClass}>
+            <Inbox className="h-4 w-4 shrink-0" />
+            Unassigned
+          </NavLink>
+          <NavLink
+            to="/internal/tickets?view=waiting_on_customer"
+            className={secondaryNavItemClass}
+          >
+            <Clock className="h-4 w-4 shrink-0" />
+            Waiting on Customer
+          </NavLink>
+        </div>
+      )}
+
+      {isInternal &&
+        (perms.includes('support.diagnostics.execute') ||
+          perms.includes('platform.users.manage') ||
+          perms.includes('support.sla.read') ||
+          perms.includes('support.incidents.read') ||
+          perms.includes('support.problems.read')) && (
+          <div className="space-y-1">
+            <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+              Operations &amp; Governance
+            </p>
+            {(perms.includes('support.diagnostics.execute') ||
+              perms.includes('platform.users.manage')) && (
+              <NavLink to="/internal/agents" className={navItemClass}>
+                <Cpu className="h-4 w-4 shrink-0" />
+                Diagnostic Agents
+              </NavLink>
+            )}
+            {perms.includes('support.sla.read') && (
+              <NavLink to="/internal/sla" className={navItemClass}>
+                <Clock className="h-4 w-4 shrink-0" />
+                SLA &amp; Escalations
+              </NavLink>
+            )}
+            {perms.includes('support.incidents.read') && (
+              <NavLink to="/internal/incidents" className={navItemClass}>
+                <AlertTriangle className="h-4 w-4 shrink-0" />
+                Incidents
+              </NavLink>
+            )}
+            {perms.includes('support.problems.read') && (
+              <NavLink to="/internal/problems" className={navItemClass}>
+                <GitBranch className="h-4 w-4 shrink-0" />
+                Problems
+              </NavLink>
+            )}
+          </div>
+        )}
+
+      {isInternal &&
+        (perms.includes('support.knowledge.read') || perms.includes('support.runbooks.read')) && (
+          <div className="space-y-1">
+            <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+              Knowledge &amp; Runbooks
+            </p>
+            {perms.includes('support.knowledge.read') && (
+              <NavLink to="/internal/knowledge" className={navItemClass}>
+                <BookOpen className="h-4 w-4 shrink-0" />
+                Knowledge Base
+              </NavLink>
+            )}
+            {perms.includes('support.runbooks.read') && (
+              <NavLink to="/internal/runbooks" className={navItemClass}>
+                <ClipboardList className="h-4 w-4 shrink-0" />
+                Runbooks
+              </NavLink>
+            )}
+          </div>
+        )}
+
+      <div className="space-y-1 border-t border-slate-200 pt-3 dark:border-slate-800">
+        <NavLink to="/system-status" className={navItemClass}>
+          <Activity className="h-4 w-4 shrink-0" />
+          System Status
+        </NavLink>
+      </div>
+    </nav>
+  );
+
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
+    <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       <div className="flex min-h-screen flex-col lg:flex-row">
-        <aside className="w-full border-b border-slate-200 bg-white lg:w-64 lg:shrink-0 lg:border-r lg:border-b-0">
-          <div className="flex h-16 items-center gap-2.5 border-b border-slate-200 px-5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-md bg-slate-900 text-white">
+        {/* Desktop Sidebar */}
+        <aside className="hidden w-64 shrink-0 border-r border-slate-200 bg-white lg:block dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex h-16 items-center gap-2.5 border-b border-slate-200 px-5 dark:border-slate-800">
+            <div className="flex h-8 w-8 items-center justify-center rounded-md bg-slate-900 text-white dark:bg-blue-600">
               <ShieldCheck className="h-4 w-4" />
             </div>
             <div>
-              <Link to="/" className="text-sm font-semibold tracking-tight text-slate-900">
+              <Link
+                to="/"
+                className="text-sm font-semibold tracking-tight text-slate-900 dark:text-white"
+              >
                 NextTrace
               </Link>
-              <p className="text-xs text-slate-500">Support Operations</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Support Operations</p>
             </div>
           </div>
-
-          <nav className="space-y-1 p-3" aria-label="Primary Navigation">
-            <NavLink
-              to="/"
-              end
-              className={({ isActive }) =>
-                `flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-                  isActive
-                    ? 'bg-slate-900 text-white'
-                    : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
-                }`
-              }
-            >
-              <LayoutDashboard className="h-4 w-4" />
-              Foundation Overview
-            </NavLink>
-
-            {(!user || user.account_type === 'customer') && (
-              <NavLink
-                to="/portal"
-                end
-                className={({ isActive }) =>
-                  `flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-                    isActive
-                      ? 'bg-slate-900 text-white'
-                      : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
-                  }`
-                }
-              >
-                <Ticket className="h-4 w-4" />
-                Customer Portal
-              </NavLink>
-            )}
-
-            {user?.account_type === 'customer' && activeOrganization && (
-              <>
-                <NavLink
-                  to="/portal/tickets/new"
-                  className={({ isActive }) =>
-                    `flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-                      isActive
-                        ? 'bg-slate-900 text-white'
-                        : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
-                    }`
-                  }
-                >
-                  <PlusCircle className="h-4 w-4" />
-                  Create Ticket
-                </NavLink>
-                <NavLink
-                  to="/portal/incidents"
-                  className={({ isActive }) =>
-                    `flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-                      isActive
-                        ? 'bg-slate-900 text-white'
-                        : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
-                    }`
-                  }
-                >
-                  <Bell className="h-4 w-4" />
-                  Service Incidents
-                </NavLink>
-                <NavLink
-                  to="/portal/knowledge"
-                  className={({ isActive }) =>
-                    `flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-                      isActive
-                        ? 'bg-slate-900 text-white'
-                        : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
-                    }`
-                  }
-                >
-                  <BookOpen className="h-4 w-4" />
-                  Knowledge Base
-                </NavLink>
-              </>
-            )}
-
-            {user?.account_type === 'internal' &&
-              (user.permissions ?? []).includes('support.tickets.read') && (
-                <>
-                  <NavLink
-                    to="/internal"
-                    end
-                    className={({ isActive }) =>
-                      `flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-                        isActive
-                          ? 'bg-slate-900 text-white'
-                          : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
-                      }`
-                    }
-                  >
-                    <LayoutDashboard className="h-4 w-4" />
-                    PSE Workbench
-                  </NavLink>
-                  <NavLink
-                    to="/internal/tickets?view=my_queue"
-                    className="flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900"
-                  >
-                    <UserCheck className="h-4 w-4" />
-                    My Queue
-                  </NavLink>
-                  <NavLink
-                    to="/internal/tickets?view=team_queue"
-                    className="flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900"
-                  >
-                    <Users className="h-4 w-4" />
-                    Team Queue
-                  </NavLink>
-                  <NavLink
-                    to="/internal/tickets?view=unassigned"
-                    className="flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900"
-                  >
-                    <Inbox className="h-4 w-4" />
-                    Unassigned
-                  </NavLink>
-                  <NavLink
-                    to="/internal/tickets?view=waiting_on_customer"
-                    className="flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900"
-                  >
-                    <Clock className="h-4 w-4" />
-                    Waiting on Customer
-                  </NavLink>
-                </>
-              )}
-
-            {user?.account_type === 'internal' &&
-              ((user.permissions ?? []).includes('support.diagnostics.execute') ||
-                (user.permissions ?? []).includes('platform.users.manage')) && (
-                <NavLink
-                  to="/internal/agents"
-                  className={({ isActive }) =>
-                    `flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-                      isActive
-                        ? 'bg-slate-900 text-white'
-                        : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
-                    }`
-                  }
-                >
-                  <Cpu className="h-4 w-4" />
-                  Diagnostic Agents
-                </NavLink>
-              )}
-
-            {user?.account_type === 'internal' &&
-              (user.permissions ?? []).includes('support.sla.read') && (
-                <NavLink
-                  to="/internal/sla"
-                  className={({ isActive }) =>
-                    `flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-                      isActive
-                        ? 'bg-slate-900 text-white'
-                        : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
-                    }`
-                  }
-                >
-                  <Clock className="h-4 w-4" />
-                  SLA &amp; Escalations
-                </NavLink>
-              )}
-
-            {user?.account_type === 'internal' &&
-              (user.permissions ?? []).includes('support.incidents.read') && (
-                <NavLink
-                  to="/internal/incidents"
-                  className={({ isActive }) =>
-                    `flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-                      isActive
-                        ? 'bg-slate-900 text-white'
-                        : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
-                    }`
-                  }
-                >
-                  <AlertTriangle className="h-4 w-4" />
-                  Incidents
-                </NavLink>
-              )}
-
-            {user?.account_type === 'internal' &&
-              (user.permissions ?? []).includes('support.problems.read') && (
-                <NavLink
-                  to="/internal/problems"
-                  className={({ isActive }) =>
-                    `flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-                      isActive
-                        ? 'bg-slate-900 text-white'
-                        : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
-                    }`
-                  }
-                >
-                  <GitBranch className="h-4 w-4" />
-                  Problems
-                </NavLink>
-              )}
-
-            {user?.account_type === 'internal' &&
-              (user.permissions ?? []).includes('support.knowledge.read') && (
-                <NavLink
-                  to="/internal/knowledge"
-                  className={({ isActive }) =>
-                    `flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-                      isActive
-                        ? 'bg-slate-900 text-white'
-                        : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
-                    }`
-                  }
-                >
-                  <BookOpen className="h-4 w-4" />
-                  Knowledge Base
-                </NavLink>
-              )}
-
-            {user?.account_type === 'internal' &&
-              (user.permissions ?? []).includes('support.runbooks.read') && (
-                <NavLink
-                  to="/internal/runbooks"
-                  className={({ isActive }) =>
-                    `flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-                      isActive
-                        ? 'bg-slate-900 text-white'
-                        : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
-                    }`
-                  }
-                >
-                  <ClipboardList className="h-4 w-4" />
-                  Runbooks
-                </NavLink>
-              )}
-
-            <NavLink
-              to="/system-status"
-              className={({ isActive }) =>
-                `flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-                  isActive
-                    ? 'bg-slate-900 text-white'
-                    : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
-                }`
-              }
-            >
-              <Activity className="h-4 w-4" />
-              System Status
-            </NavLink>
-          </nav>
+          {navContent}
         </aside>
 
-        <div className="flex flex-1 flex-col">
-          <header className="flex h-16 items-center justify-between border-b border-slate-200 bg-white px-6">
-            <div className="flex items-center gap-2">
-              <span className="inline-flex items-center rounded border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
-                M02 · Customer Portal
+        {/* Mobile Drawer */}
+        {mobileNavOpen && (
+          <div className="fixed inset-0 z-50 flex lg:hidden">
+            <div
+              className="fixed inset-0 bg-slate-950/50"
+              aria-hidden="true"
+              onClick={() => setMobileNavOpen(false)}
+            />
+            <aside className="relative z-10 flex w-72 max-w-[85vw] flex-col border-r border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+              <div className="flex h-16 items-center justify-between border-b border-slate-200 px-5 dark:border-slate-800">
+                <div className="flex items-center gap-2.5">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-md bg-slate-900 text-white dark:bg-blue-600">
+                    <ShieldCheck className="h-4 w-4" />
+                  </div>
+                  <span className="text-sm font-semibold text-slate-900 dark:text-white">
+                    NextTrace
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  aria-label="Close navigation menu"
+                  onClick={() => setMobileNavOpen(false)}
+                  className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+              <div className="flex-1 overflow-y-auto">{navContent}</div>
+            </aside>
+          </div>
+        )}
+
+        <div className="flex min-w-0 flex-1 flex-col">
+          <header className="flex h-16 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 sm:px-6 dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                aria-label="Open navigation menu"
+                aria-expanded={mobileNavOpen}
+                onClick={() => setMobileNavOpen(true)}
+                className="inline-flex items-center justify-center rounded-md border border-slate-200 p-1.5 text-slate-700 hover:bg-slate-100 lg:hidden dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+              >
+                <Menu className="h-5 w-5" />
+              </button>
+              <span className="inline-flex items-center rounded border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                {contextLabel}
               </span>
               {activeOrganization && (
-                <span className="hidden text-xs text-slate-500 sm:inline">
+                <span className="hidden text-xs font-medium text-slate-600 sm:inline dark:text-slate-400">
                   {activeOrganization.name}
                 </span>
               )}
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={toggleTheme}
+                aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+                title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+                className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-700 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              >
+                {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+              </button>
+
               {user ? (
                 <>
-                  <div className="text-right text-xs">
-                    <div className="font-medium text-slate-900">{user.display_name}</div>
-                    <div className="text-slate-500">{user.email}</div>
+                  <div className="hidden text-right text-xs sm:block">
+                    <div className="font-medium text-slate-900 dark:text-slate-100">
+                      {user.display_name}
+                    </div>
+                    <div className="text-slate-500 dark:text-slate-400">{user.email}</div>
                   </div>
                   <button
                     type="button"
                     onClick={handleLogout}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                   >
                     <LogOut className="h-3.5 w-3.5" />
                     Sign out
@@ -322,7 +317,7 @@ export function AppShell() {
               ) : (
                 <Link
                   to="/login"
-                  className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                 >
                   <LogIn className="h-3.5 w-3.5" />
                   Sign in
@@ -331,7 +326,7 @@ export function AppShell() {
             </div>
           </header>
 
-          <main className="mx-auto w-full max-w-6xl flex-1 p-6">
+          <main className="mx-auto w-full max-w-6xl flex-1 p-4 sm:p-6">
             <Outlet />
           </main>
         </div>

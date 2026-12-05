@@ -4,6 +4,7 @@ import { AuthProvider } from '@/features/auth/AuthContext';
 import { InternalRoute } from '@/features/auth/InternalRoute';
 import { LoginPage } from '@/features/auth/LoginPage';
 import { ProtectedRoute } from '@/features/auth/ProtectedRoute';
+import { ThemeProvider } from '@/features/theme/ThemeContext';
 import { FoundationOverviewPage } from '@/features/foundation/FoundationOverviewPage';
 import { InternalAgentsPage } from '@/features/internal/InternalAgentsPage';
 import { InternalArticleDetailPage } from '@/features/internal/InternalArticleDetailPage';
@@ -32,9 +33,11 @@ export const appRoutes = [
   {
     path: '/',
     element: (
-      <AuthProvider>
-        <AppShell />
-      </AuthProvider>
+      <ThemeProvider>
+        <AuthProvider>
+          <AppShell />
+        </AuthProvider>
+      </ThemeProvider>
     ),
     children: [
       {

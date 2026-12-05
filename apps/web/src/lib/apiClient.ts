@@ -282,46 +282,108 @@ export interface CsrfTokenResponse {
 
 export class ApiError extends Error {
   status: number;
+  code: string | null;
+  correlationId: string | null;
   retryAfterSeconds: number | undefined;
 
-  constructor(status: number, message: string, retryAfterSeconds?: number) {
+  constructor(
+    status: number,
+    message: string,
+    retryAfterSeconds?: number,
+    options?: { code?: string | null; correlationId?: string | null },
+  ) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
+    this.code = options?.code ?? null;
+    this.correlationId = options?.correlationId ?? null;
     this.retryAfterSeconds = retryAfterSeconds;
   }
+}
+
+type UnauthorizedHandler = () => void;
+let unauthorizedHandler: UnauthorizedHandler | null = null;
+
+export function setUnauthorizedHandler(handler: UnauthorizedHandler | null): void {
+  unauthorizedHandler = handler;
 }
 
 function buildApiUrl(path: string): string {
   return `${appEnv.apiBaseUrl}${appEnv.apiV1Prefix}${path}`;
 }
 
-async function extractErrorMessage(response: Response): Promise<string> {
+function parseJsonSafe(rawText: string): unknown {
+  if (!rawText.trim()) {
+    return null;
+  }
   try {
-    const body = (await response.json()) as {
+    return JSON.parse(rawText) as unknown;
+  } catch {
+    return Symbol.for('invalid_json');
+  }
+}
+
+const INVALID_JSON = Symbol.for('invalid_json');
+
+function extractErrorDetails(
+  parsed: unknown,
+  status: number,
+  headerCorrelationId: string | null,
+): { message: string; code: string | null; correlationId: string | null } {
+  if (parsed && typeof parsed === 'object') {
+    const body = parsed as {
       detail?: unknown;
       message?: unknown;
-      error?: { message?: unknown };
+      error?: { code?: unknown; message?: unknown; correlation_id?: unknown };
     };
+    const corr =
+      typeof body.error?.correlation_id === 'string' && body.error.correlation_id.trim()
+        ? body.error.correlation_id
+        : headerCorrelationId;
+    const code =
+      typeof body.error?.code === 'string' && body.error.code.trim() ? body.error.code : null;
     if (typeof body.detail === 'string' && body.detail.trim()) {
-      return body.detail;
+      return { message: body.detail, code, correlationId: corr };
     }
     if (Array.isArray(body.detail) && body.detail.length > 0) {
-      const first = body.detail[0] as { msg?: unknown; loc?: unknown[] };
+      const first = body.detail[0] as { msg?: unknown };
       if (typeof first?.msg === 'string') {
-        return first.msg;
+        return { message: first.msg, code, correlationId: corr };
       }
     }
     if (typeof body.error?.message === 'string' && body.error.message.trim()) {
-      return body.error.message;
+      return { message: body.error.message, code, correlationId: corr };
     }
     if (typeof body.message === 'string' && body.message.trim()) {
-      return body.message;
+      return { message: body.message, code, correlationId: corr };
     }
-  } catch {
-    // Ignore JSON parse errors on non-JSON error responses.
+    return { message: `Request failed with status ${status}.`, code, correlationId: corr };
   }
-  return `Request failed with status ${response.status}.`;
+  return {
+    message:
+      status >= 500
+        ? `Service unavailable or returned an unexpected response (HTTP ${status}).`
+        : `Request failed with status ${status}.`,
+    code: null,
+    correlationId: headerCorrelationId,
+  };
+}
+
+async function fetchWithTimeout(
+  url: string,
+  init: RequestInit,
+  timeoutMs = 15000,
+): Promise<Response> {
+  if (init.signal) {
+    return fetch(url, init);
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 async function requestJson<T>(
@@ -333,24 +395,58 @@ async function requestJson<T>(
     headers.set('Content-Type', 'application/json');
   }
 
-  const response = await fetch(buildApiUrl(path), {
-    ...init,
-    headers,
-    credentials: 'include',
-  });
-
-  if (!response.ok) {
-    const retryAfterRaw = response.headers.get('Retry-After');
-    const retryAfter = retryAfterRaw ? Number.parseInt(retryAfterRaw, 10) : undefined;
-    const message = await extractErrorMessage(response);
+  let response: Response;
+  try {
+    response = await fetchWithTimeout(buildApiUrl(path), {
+      ...init,
+      headers,
+      credentials: 'include',
+    });
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError' && init.signal?.aborted) {
+      throw err;
+    }
+    const isTimeout = err instanceof DOMException && err.name === 'AbortError';
     throw new ApiError(
-      response.status,
-      message,
-      Number.isFinite(retryAfter) ? retryAfter : undefined,
+      0,
+      isTimeout
+        ? 'Request timed out while waiting for the NextTrace API.'
+        : 'Unable to reach the NextTrace API server.',
     );
   }
 
-  return (await response.json()) as T;
+  const headerCorr = response.headers.get('X-Correlation-ID');
+  const rawText = await response.text();
+  const parsed = parseJsonSafe(rawText);
+
+  if (!response.ok) {
+    if (response.status === 401 && unauthorizedHandler && path !== '/auth/login' && path !== '/auth/me') {
+      unauthorizedHandler();
+    }
+    const retryAfterRaw = response.headers.get('Retry-After');
+    const retryAfter = retryAfterRaw ? Number.parseInt(retryAfterRaw, 10) : undefined;
+    const details = extractErrorDetails(parsed, response.status, headerCorr);
+    throw new ApiError(
+      response.status,
+      details.message,
+      Number.isFinite(retryAfter) ? retryAfter : undefined,
+      { code: details.code, correlationId: details.correlationId },
+    );
+  }
+
+  if (response.status === 204 || parsed === null) {
+    return undefined as T;
+  }
+  if (parsed === INVALID_JSON) {
+    throw new ApiError(
+      response.status,
+      `Received an invalid non-JSON response from API (HTTP ${response.status}).`,
+      undefined,
+      { correlationId: headerCorr },
+    );
+  }
+
+  return parsed as T;
 }
 
 export async function probeEndpoint<T>(
@@ -359,28 +455,65 @@ export async function probeEndpoint<T>(
 ): Promise<ProbeResult<T>> {
   const url = buildApiUrl(path);
   try {
-    const response = await fetch(url, {
-      method: 'GET',
-      headers: { Accept: 'application/json' },
-      credentials: 'include',
-      signal: signal ?? null,
-    });
+    const response = await fetchWithTimeout(
+      url,
+      {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+        credentials: 'include',
+        ...(signal ? { signal } : {}),
+      },
+      10000,
+    );
     const correlationId = response.headers.get('X-Correlation-ID');
-    const payload = (await response.json()) as T;
+    const rawText = await response.text();
+    const parsed = parseJsonSafe(rawText);
+
+    if (parsed === null) {
+      const msg = `API returned an empty response (HTTP ${response.status}).`;
+      return {
+        ok: false,
+        statusCode: response.status,
+        httpStatus: response.status,
+        correlationId,
+        data: null,
+        error: msg,
+        errorMessage: msg,
+      };
+    }
+
+    if (parsed === INVALID_JSON) {
+      const msg = `API returned non-JSON content (HTTP ${response.status}).`;
+      return {
+        ok: false,
+        statusCode: response.status,
+        httpStatus: response.status,
+        correlationId,
+        data: null,
+        error: msg,
+        errorMessage: msg,
+      };
+    }
+
     return {
       ok: response.ok,
       statusCode: response.status,
       httpStatus: response.status,
       correlationId,
-      data: payload,
+      data: parsed as T,
       error: null,
       errorMessage: null,
     };
   } catch (err) {
-    if (err instanceof DOMException && err.name === 'AbortError') {
+    if (err instanceof DOMException && err.name === 'AbortError' && signal?.aborted) {
       throw err;
     }
-    const errMsg = err instanceof Error ? err.message : 'Network error while reaching API';
+    const isTimeout = err instanceof DOMException && err.name === 'AbortError';
+    const errMsg = isTimeout
+      ? 'Probe timed out while reaching the API server.'
+      : err instanceof Error
+        ? err.message
+        : 'Network error while reaching API';
     return {
       ok: false,
       statusCode: null,

@@ -12,6 +12,7 @@ import {
   fetchCurrentUser,
   loginUser,
   logoutUser,
+  setUnauthorizedHandler,
   type AuthenticatedUser,
   type UserOrganizationSummary,
 } from '@/lib/apiClient';
@@ -60,6 +61,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } finally {
       setIsLoading(false);
     }
+  }, [applyUser]);
+
+  useEffect(() => {
+    setUnauthorizedHandler(() => applyUser(null));
+    return () => setUnauthorizedHandler(null);
   }, [applyUser]);
 
   useEffect(() => {

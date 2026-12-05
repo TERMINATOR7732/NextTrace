@@ -18,6 +18,7 @@ from app.models.enums import (
     KnowledgeVisibility,
     RunbookSessionStatus,
     RunbookStepExecutionStatus,
+    RunbookStepType,
     TicketStatus,
 )
 from app.models.incident import Incident, Problem
@@ -1160,7 +1161,7 @@ def build_runbook_detail(db: Session, *, rb: Runbook) -> RunbookDetailResponse:
                     RunbookStepResponse(
                         id=step.id,
                         step_order=step.step_order,
-                        step_type=step.step_type,  # type: ignore[arg-type]
+                        step_type=RunbookStepType(step.step_type),
                         title=step.title,
                         instructions=step.instructions,
                         expected_result=step.expected_result,
@@ -1817,13 +1818,10 @@ def _require_in_progress_step(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Runbook session is no longer in progress.",
         )
-    step_exec = next(
-        (se for se in session.step_executions if se.step_order == step_order),
-        None,
-    )
-    if step_exec is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Step not found.")
-    return step_exec
+    for se in session.step_executions:
+        if isinstance(se, RunbookStepExecution) and se.step_order == step_order:
+            return se
+    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Step not found.")
 
 
 def complete_runbook_step(
