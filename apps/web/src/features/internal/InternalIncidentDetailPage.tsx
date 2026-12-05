@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 
 import { useAuth } from '@/features/auth/AuthContext';
@@ -51,7 +51,7 @@ export function InternalIncidentDetailPage() {
   const [pirRootCause, setPirRootCause] = useState('');
   const [actionTitle, setActionTitle] = useState('');
 
-  const refresh = async (signal?: AbortSignal) => {
+  const refresh = useCallback(async (signal?: AbortSignal) => {
     if (!incidentId) return;
     setLoading(true);
     try {
@@ -75,13 +75,13 @@ export function InternalIncidentDetailPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [incidentId]);
 
   useEffect(() => {
     const controller = new AbortController();
     void refresh(controller.signal);
     return () => controller.abort();
-  }, [incidentId]);
+  }, [refresh]);
 
   if (loading && !incident) {
     return <div className="p-6 text-sm text-slate-500">Loading incident details...</div>;

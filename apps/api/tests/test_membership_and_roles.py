@@ -62,7 +62,7 @@ def test_role_and_permission_catalog_seeded_idempotently(seeded_session: Session
     permissions = catalog.list_permissions()
 
     assert len(roles) == 5
-    assert len(permissions) == 21
+    assert len(permissions) == 30
     assert {r.key for r in roles} == {r.value for r in RoleKey}
 
     # Re-seeding must not create duplicates
@@ -82,6 +82,7 @@ def test_role_and_permission_catalog_seeded_idempotently(seeded_session: Session
         "customer.tickets.create",
         "customer.tickets.read",
         "customer.members.manage",
+        "customer.knowledge.read",
     }
 
     # Custom administrator role-permission links are preserved across re-seed

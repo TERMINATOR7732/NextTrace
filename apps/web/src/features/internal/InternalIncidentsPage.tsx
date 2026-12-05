@@ -1,5 +1,5 @@
 import { AlertTriangle, Plus } from 'lucide-react';
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
 import { useAuth } from '@/features/auth/AuthContext';
@@ -36,7 +36,7 @@ export function InternalIncidentsPage() {
   const [isShared, setIsShared] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
-  const load = async (signal?: AbortSignal) => {
+  const load = useCallback(async (signal?: AbortSignal) => {
     setLoading(true);
     setError(null);
     try {
@@ -55,13 +55,13 @@ export function InternalIncidentsPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [statusFilter, severityFilter]);
 
   useEffect(() => {
     const controller = new AbortController();
     void load(controller.signal);
     return () => controller.abort();
-  }, [statusFilter, severityFilter]);
+  }, [load]);
 
   const handleCreate = async (e: FormEvent) => {
     e.preventDefault();

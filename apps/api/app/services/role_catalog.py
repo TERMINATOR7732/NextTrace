@@ -121,6 +121,46 @@ PERMISSION_CATALOG: tuple[PermissionSpec, ...] = (
         "Manage SLA policies, business calendars, escalation policies, and escalation actions",
     ),
     PermissionSpec(
+        "support.knowledge.read",
+        "support",
+        "Read internal and customer-visible knowledge base articles",
+    ),
+    PermissionSpec(
+        "support.knowledge.manage",
+        "support",
+        "Create, edit, submit, and link knowledge base article drafts",
+    ),
+    PermissionSpec(
+        "support.knowledge.review",
+        "support",
+        "Approve or reject knowledge base article revisions",
+    ),
+    PermissionSpec(
+        "support.knowledge.publish",
+        "support",
+        "Publish, archive, and supersede knowledge base articles",
+    ),
+    PermissionSpec(
+        "support.runbooks.read",
+        "support",
+        "Read internal operational runbooks and execution history",
+    ),
+    PermissionSpec(
+        "support.runbooks.manage",
+        "support",
+        "Create, edit, archive, and link operational runbook drafts",
+    ),
+    PermissionSpec(
+        "support.runbooks.execute",
+        "support",
+        "Start and record controlled runbook execution sessions",
+    ),
+    PermissionSpec(
+        "support.runbooks.review",
+        "support",
+        "Approve, reject, and publish operational runbook revisions",
+    ),
+    PermissionSpec(
         "customer.tickets.create",
         "customer",
         "Create support tickets within own organization",
@@ -134,6 +174,11 @@ PERMISSION_CATALOG: tuple[PermissionSpec, ...] = (
         "customer.members.manage",
         "customer",
         "Invite and manage customer members within own organization",
+    ),
+    PermissionSpec(
+        "customer.knowledge.read",
+        "customer",
+        "Search, read, and submit feedback on published customer-visible articles",
     ),
 )
 
@@ -156,6 +201,14 @@ ROLE_CATALOG: tuple[RoleSpec, ...] = (
             "support.problems.manage",
             "support.postmortems.review",
             "support.postmortems.publish",
+            "support.knowledge.read",
+            "support.knowledge.manage",
+            "support.knowledge.review",
+            "support.knowledge.publish",
+            "support.runbooks.read",
+            "support.runbooks.manage",
+            "support.runbooks.execute",
+            "support.runbooks.review",
         ),
     ),
     RoleSpec(
@@ -179,6 +232,14 @@ ROLE_CATALOG: tuple[RoleSpec, ...] = (
             "support.analytics.read",
             "support.sla.read",
             "support.sla.manage",
+            "support.knowledge.read",
+            "support.knowledge.manage",
+            "support.knowledge.review",
+            "support.knowledge.publish",
+            "support.runbooks.read",
+            "support.runbooks.manage",
+            "support.runbooks.execute",
+            "support.runbooks.review",
         ),
     ),
     RoleSpec(
@@ -197,6 +258,10 @@ ROLE_CATALOG: tuple[RoleSpec, ...] = (
             "support.problems.read",
             "support.problems.manage",
             "support.sla.read",
+            "support.knowledge.read",
+            "support.knowledge.manage",
+            "support.runbooks.read",
+            "support.runbooks.execute",
         ),
     ),
     RoleSpec(
@@ -208,6 +273,7 @@ ROLE_CATALOG: tuple[RoleSpec, ...] = (
             "customer.tickets.create",
             "customer.tickets.read",
             "customer.members.manage",
+            "customer.knowledge.read",
         ),
     ),
     RoleSpec(
@@ -218,6 +284,7 @@ ROLE_CATALOG: tuple[RoleSpec, ...] = (
         permissions=(
             "customer.tickets.create",
             "customer.tickets.read",
+            "customer.knowledge.read",
         ),
     ),
 )

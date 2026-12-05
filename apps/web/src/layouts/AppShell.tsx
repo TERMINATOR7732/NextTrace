@@ -2,6 +2,8 @@ import {
   Activity,
   AlertTriangle,
   Bell,
+  BookOpen,
+  ClipboardList,
   Clock,
   Cpu,
   GitBranch,
@@ -104,6 +106,19 @@ export function AppShell() {
                 >
                   <Bell className="h-4 w-4" />
                   Service Incidents
+                </NavLink>
+                <NavLink
+                  to="/portal/knowledge"
+                  className={({ isActive }) =>
+                    `flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+                      isActive
+                        ? 'bg-slate-900 text-white'
+                        : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
+                    }`
+                  }
+                >
+                  <BookOpen className="h-4 w-4" />
+                  Knowledge Base
                 </NavLink>
               </>
             )}
@@ -222,6 +237,40 @@ export function AppShell() {
                 >
                   <GitBranch className="h-4 w-4" />
                   Problems
+                </NavLink>
+              )}
+
+            {user?.account_type === 'internal' &&
+              (user.permissions ?? []).includes('support.knowledge.read') && (
+                <NavLink
+                  to="/internal/knowledge"
+                  className={({ isActive }) =>
+                    `flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+                      isActive
+                        ? 'bg-slate-900 text-white'
+                        : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
+                    }`
+                  }
+                >
+                  <BookOpen className="h-4 w-4" />
+                  Knowledge Base
+                </NavLink>
+              )}
+
+            {user?.account_type === 'internal' &&
+              (user.permissions ?? []).includes('support.runbooks.read') && (
+                <NavLink
+                  to="/internal/runbooks"
+                  className={({ isActive }) =>
+                    `flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+                      isActive
+                        ? 'bg-slate-900 text-white'
+                        : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
+                    }`
+                  }
+                >
+                  <ClipboardList className="h-4 w-4" />
+                  Runbooks
                 </NavLink>
               )}
 

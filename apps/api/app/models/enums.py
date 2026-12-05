@@ -380,3 +380,84 @@ class CorrectiveActionStatus(StrEnum):
     IN_PROGRESS = "in_progress"
     COMPLETED = "completed"
     CANCELLED = "cancelled"
+
+
+class ArticleType(StrEnum):
+    """Classification of Knowledge Base articles."""
+
+    TROUBLESHOOTING_GUIDE = "troubleshooting_guide"
+    TECHNICAL_REFERENCE = "technical_reference"
+    KNOWN_ERROR = "known_error"
+    FAQ = "faq"
+    CONFIGURATION_GUIDE = "configuration_guide"
+    RESOLUTION_GUIDE = "resolution_guide"
+    INTERNAL_PROCEDURE = "internal_procedure"
+
+
+class KnowledgePublicationStatus(StrEnum):
+    """Versioned publication lifecycle for articles and runbooks."""
+
+    DRAFT = "draft"
+    IN_REVIEW = "in_review"
+    APPROVED = "approved"
+    PUBLISHED = "published"
+    ARCHIVED = "archived"
+    SUPERSEDED = "superseded"
+
+
+class KnowledgeVisibility(StrEnum):
+    """Audience and tenant boundary classification for knowledge articles."""
+
+    INTERNAL_ONLY = "internal_only"
+    CUSTOMER_VISIBLE = "customer_visible"
+    ORGANIZATION_RESTRICTED = "organization_restricted"
+
+
+class KnowledgeEventType(StrEnum):
+    """Append-only audit event types for Knowledge Base articles."""
+
+    CREATED = "created"
+    REVISION_CREATED = "revision_created"
+    UPDATED = "updated"
+    SUBMITTED = "submitted"
+    APPROVED = "approved"
+    REJECTED = "rejected"
+    PUBLISHED = "published"
+    ARCHIVED = "archived"
+    SUPERSEDED = "superseded"
+    LINKED = "linked"
+    UNLINKED = "unlinked"
+    FEEDBACK_RECORDED = "feedback_recorded"
+    OUTDATED_REPORTED = "outdated_reported"
+
+
+class RunbookStepType(StrEnum):
+    """Controlled step types for structured operational runbooks."""
+
+    INSTRUCTION = "instruction"
+    CHECK = "check"
+    DECISION = "decision"
+    VALIDATION = "validation"
+    WARNING = "warning"
+    APPROVAL_REQUIRED = "approval_required"
+    MANUAL_ACTION = "manual_action"
+
+
+class RunbookSessionStatus(StrEnum):
+    """Execution lifecycle statuses for a runbook session."""
+
+    IN_PROGRESS = "in_progress"
+    COMPLETED = "completed"
+    FAILED = "failed"
+    CANCELLED = "cancelled"
+    ABANDONED = "abandoned"
+
+
+class RunbookStepExecutionStatus(StrEnum):
+    """Step-level state within a runbook execution session."""
+
+    PENDING = "pending"
+    COMPLETED = "completed"
+    SKIPPED = "skipped"
+    FAILED = "failed"
+    VALIDATED = "validated"

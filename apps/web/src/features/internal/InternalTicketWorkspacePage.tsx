@@ -12,6 +12,7 @@ import {
 import { Link, useParams } from 'react-router-dom';
 
 import { useAuth } from '@/features/auth/AuthContext';
+import { TicketKnowledgeSection } from '@/features/internal/TicketKnowledgeSection';
 import {
   formatTicketTimestamp,
   TICKET_CATEGORY_LABELS,
@@ -508,6 +509,10 @@ export function InternalTicketWorkspacePage() {
                 canManage={canManage}
                 onEvidenceMutated={() => setReloadNonce((n) => n + 1)}
               />
+            )}
+
+            {(user?.permissions ?? []).includes('support.knowledge.read') && (
+              <TicketKnowledgeSection ticketId={ticket.id} ticketStatus={ticket.status} />
             )}
           </div>
 

@@ -1612,3 +1612,636 @@ export async function linkIncidentToProblem(
     body: JSON.stringify({ incident_id: incidentId }),
   });
 }
+
+// ---------------------------------------------------------------------------
+// M10: Knowledge Base & Runbook Management
+// ---------------------------------------------------------------------------
+
+export type ArticleType =
+  | 'troubleshooting_guide'
+  | 'technical_reference'
+  | 'known_error'
+  | 'faq'
+  | 'configuration_guide'
+  | 'resolution_guide'
+  | 'internal_procedure';
+
+export type KnowledgePublicationStatus =
+  | 'draft'
+  | 'in_review'
+  | 'approved'
+  | 'published'
+  | 'archived'
+  | 'superseded';
+
+export type KnowledgeVisibility =
+  | 'internal_only'
+  | 'customer_visible'
+  | 'organization_restricted';
+
+export type RunbookStepType =
+  | 'instruction'
+  | 'check'
+  | 'decision'
+  | 'validation'
+  | 'warning'
+  | 'approval_required'
+  | 'manual_action';
+
+export type RunbookSessionStatus =
+  | 'in_progress'
+  | 'completed'
+  | 'failed'
+  | 'cancelled'
+  | 'abandoned';
+
+export type RunbookStepExecutionStatus =
+  | 'pending'
+  | 'completed'
+  | 'skipped'
+  | 'failed'
+  | 'validated';
+
+export interface ArticleRevisionRead {
+  id: string;
+  article_id: string;
+  version_number: number;
+  title: string;
+  summary: string;
+  body: string;
+  tags: string[];
+  status: KnowledgePublicationStatus;
+  is_immutable: boolean;
+  author_user_id: string;
+  author_name: string | null;
+  reviewer_user_id: string | null;
+  reviewer_name: string | null;
+  review_notes: string | null;
+  submitted_at: string | null;
+  reviewed_at: string | null;
+  published_at: string | null;
+  source_ticket_id: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ArticleSummaryRead {
+  id: string;
+  reference: string;
+  article_type: ArticleType;
+  category: string;
+  product_service: string | null;
+  visibility: KnowledgeVisibility;
+  organization_id: string | null;
+  is_archived: boolean;
+  superseded_by_article_id: string | null;
+  latest_version_number: number;
+  latest_status: KnowledgePublicationStatus;
+  title: string;
+  summary: string;
+  tags: string[];
+  published_version_number: number | null;
+  last_reviewed_at: string | null;
+  next_review_due_at: string | null;
+  is_review_overdue: boolean;
+  updated_at: string;
+}
+
+export interface ArticleDetailRead extends ArticleSummaryRead {
+  current_published_revision_id: string | null;
+  revisions: ArticleRevisionRead[];
+  events: {
+    id: string;
+    article_id: string;
+    revision_id: string | null;
+    actor_user_id: string | null;
+    actor_name: string | null;
+    event_type: string;
+    summary: string;
+    created_at: string;
+  }[];
+  links: {
+    id: string;
+    article_id: string;
+    target_type: string;
+    target_id: string;
+    organization_id: string | null;
+    relationship_kind: string;
+    created_at: string;
+  }[];
+  feedback_summary: {
+    helpful_count: number;
+    not_helpful_count: number;
+    outdated_report_count: number;
+    incorrect_report_count: number;
+  };
+}
+
+export interface CustomerArticleSummaryRead {
+  id: string;
+  reference: string;
+  article_type: string;
+  category: string;
+  product_service: string | null;
+  version_number: number;
+  revision_id: string;
+  title: string;
+  summary: string;
+  tags: string[];
+  published_at: string | null;
+}
+
+export interface CustomerArticleDetailRead extends CustomerArticleSummaryRead {
+  body: string;
+  helpful_count: number;
+  not_helpful_count: number;
+}
+
+export interface RunbookStepRead {
+  id: string;
+  step_order: number;
+  step_type: RunbookStepType;
+  title: string;
+  instructions: string;
+  expected_result: string | null;
+  validation_instructions: string | null;
+  is_mandatory: boolean;
+  diagnostic_capability_id: string | null;
+}
+
+export interface RunbookRevisionRead {
+  id: string;
+  runbook_id: string;
+  version_number: number;
+  title: string;
+  description: string;
+  preconditions: string | null;
+  safety_warnings: string | null;
+  failure_rollback_guidance: string | null;
+  status: KnowledgePublicationStatus;
+  is_immutable: boolean;
+  author_user_id: string;
+  author_name: string | null;
+  reviewer_user_id: string | null;
+  reviewer_name: string | null;
+  review_notes: string | null;
+  submitted_at: string | null;
+  reviewed_at: string | null;
+  published_at: string | null;
+  steps: RunbookStepRead[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface RunbookSummaryRead {
+  id: string;
+  reference: string;
+  category: string;
+  product_service: string | null;
+  severity_applicability: string;
+  required_permission: string | null;
+  organization_id: string | null;
+  is_archived: boolean;
+  latest_version_number: number;
+  latest_status: KnowledgePublicationStatus;
+  title: string;
+  description: string;
+  published_version_number: number | null;
+  step_count: number;
+  updated_at: string;
+}
+
+export interface RunbookDetailRead extends RunbookSummaryRead {
+  current_published_revision_id: string | null;
+  revisions: RunbookRevisionRead[];
+}
+
+export interface RunbookStepExecutionRead {
+  id: string;
+  runbook_step_id: string;
+  step_order: number;
+  step_type: string;
+  title: string;
+  instructions: string;
+  expected_result: string | null;
+  validation_instructions: string | null;
+  is_mandatory: boolean;
+  diagnostic_capability_id: string | null;
+  status: RunbookStepExecutionStatus;
+  notes: string | null;
+  skip_reason: string | null;
+  failure_reason: string | null;
+  user_confirmed_at: string | null;
+  validation_result: string | null;
+  validation_source: 'none' | 'user_confirmed' | 'system_verified';
+  validated_at: string | null;
+}
+
+export interface RunbookSessionRead {
+  id: string;
+  runbook_id: string;
+  runbook_reference: string;
+  runbook_title: string;
+  runbook_revision_id: string;
+  runbook_version_number: number;
+  ticket_id: string | null;
+  incident_id: string | null;
+  organization_id: string | null;
+  executed_by_user_id: string;
+  executor_name: string | null;
+  status: RunbookSessionStatus;
+  current_step_order: number;
+  outcome_summary: string | null;
+  cancellation_reason: string | null;
+  started_at: string;
+  completed_at: string | null;
+  steps: RunbookStepExecutionRead[];
+}
+
+export interface KnowledgeSuggestionItemRead {
+  resource_type: 'article' | 'runbook';
+  id: string;
+  reference: string;
+  title: string;
+  summary: string;
+  category: string;
+  product_service: string | null;
+  match_reasons: string[];
+  is_recommendation_only: boolean;
+}
+
+export interface TicketKnowledgeSuggestionsRead {
+  ticket_id: string;
+  suggested_articles: KnowledgeSuggestionItemRead[];
+  suggested_runbooks: KnowledgeSuggestionItemRead[];
+  linked_articles: ArticleSummaryRead[];
+  linked_runbooks: RunbookSummaryRead[];
+  execution_sessions: RunbookSessionRead[];
+}
+
+export function listInternalArticles(
+  params?: { q?: string; status?: string; visibility?: string },
+  signal?: AbortSignal,
+): Promise<ArticleSummaryRead[]> {
+  const qs = new URLSearchParams();
+  if (params?.q) qs.set('q', params.q);
+  if (params?.status) qs.set('status', params.status);
+  if (params?.visibility) qs.set('visibility', params.visibility);
+  const query = qs.toString();
+  return requestJson<ArticleSummaryRead[]>(
+    `/internal/knowledge/articles${query ? `?${query}` : ''}`,
+    { method: 'GET', signal: signal ?? null },
+  );
+}
+
+export async function createInternalArticle(payload: {
+  title: string;
+  summary: string;
+  body: string;
+  article_type: ArticleType;
+  category: string;
+  product_service?: string;
+  tags?: string[];
+  visibility: KnowledgeVisibility;
+  organization_id?: string;
+}): Promise<ArticleDetailRead> {
+  const csrf = await fetchCsrfToken();
+  return requestJson<ArticleDetailRead>('/internal/knowledge/articles', {
+    method: 'POST',
+    headers: { [csrf.header_name]: csrf.csrf_token },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function getInternalArticleDetail(
+  articleId: string,
+  signal?: AbortSignal,
+): Promise<ArticleDetailRead> {
+  return requestJson<ArticleDetailRead>(`/internal/knowledge/articles/${articleId}`, {
+    method: 'GET',
+    signal: signal ?? null,
+  });
+}
+
+export async function updateInternalArticleDraft(
+  articleId: string,
+  payload: { title?: string; summary?: string; body?: string; tags?: string[] },
+): Promise<ArticleDetailRead> {
+  const csrf = await fetchCsrfToken();
+  return requestJson<ArticleDetailRead>(`/internal/knowledge/articles/${articleId}`, {
+    method: 'PATCH',
+    headers: { [csrf.header_name]: csrf.csrf_token },
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function submitInternalArticle(articleId: string): Promise<ArticleDetailRead> {
+  const csrf = await fetchCsrfToken();
+  return requestJson<ArticleDetailRead>(`/internal/knowledge/articles/${articleId}/submit`, {
+    method: 'POST',
+    headers: { [csrf.header_name]: csrf.csrf_token },
+  });
+}
+
+export async function reviewInternalArticle(
+  articleId: string,
+  payload: { decision: 'approved' | 'rejected'; review_notes?: string },
+): Promise<ArticleDetailRead> {
+  const csrf = await fetchCsrfToken();
+  return requestJson<ArticleDetailRead>(`/internal/knowledge/articles/${articleId}/review`, {
+    method: 'POST',
+    headers: { [csrf.header_name]: csrf.csrf_token },
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function publishInternalArticle(
+  articleId: string,
+  payload: { confirm_customer_visible: boolean },
+): Promise<ArticleDetailRead> {
+  const csrf = await fetchCsrfToken();
+  return requestJson<ArticleDetailRead>(`/internal/knowledge/articles/${articleId}/publish`, {
+    method: 'POST',
+    headers: { [csrf.header_name]: csrf.csrf_token },
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function archiveInternalArticle(articleId: string): Promise<ArticleDetailRead> {
+  const csrf = await fetchCsrfToken();
+  return requestJson<ArticleDetailRead>(`/internal/knowledge/articles/${articleId}/archive`, {
+    method: 'POST',
+    headers: { [csrf.header_name]: csrf.csrf_token },
+  });
+}
+
+export async function linkArticleToResource(
+  articleId: string,
+  payload: { target_type: 'article' | 'ticket' | 'incident' | 'problem'; target_id: string },
+): Promise<ArticleDetailRead> {
+  const csrf = await fetchCsrfToken();
+  return requestJson<ArticleDetailRead>(`/internal/knowledge/articles/${articleId}/links`, {
+    method: 'POST',
+    headers: { [csrf.header_name]: csrf.csrf_token },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function getTicketKnowledgeSuggestions(
+  ticketId: string,
+  signal?: AbortSignal,
+): Promise<TicketKnowledgeSuggestionsRead> {
+  return requestJson<TicketKnowledgeSuggestionsRead>(`/internal/tickets/${ticketId}/knowledge`, {
+    method: 'GET',
+    signal: signal ?? null,
+  });
+}
+
+export async function createArticleDraftFromTicket(
+  ticketId: string,
+  payload: {
+    title: string;
+    summary: string;
+    resolution_summary: string;
+    visibility: KnowledgeVisibility;
+    evidence_ids?: string[];
+  },
+): Promise<ArticleDetailRead> {
+  const csrf = await fetchCsrfToken();
+  return requestJson<ArticleDetailRead>(
+    `/internal/tickets/${ticketId}/knowledge/draft-article`,
+    {
+      method: 'POST',
+      headers: { [csrf.header_name]: csrf.csrf_token },
+      body: JSON.stringify(payload),
+    },
+  );
+}
+
+export function listInternalRunbooks(
+  params?: { q?: string },
+  signal?: AbortSignal,
+): Promise<RunbookSummaryRead[]> {
+  const qs = new URLSearchParams();
+  if (params?.q) qs.set('q', params.q);
+  const query = qs.toString();
+  return requestJson<RunbookSummaryRead[]>(`/internal/runbooks${query ? `?${query}` : ''}`, {
+    method: 'GET',
+    signal: signal ?? null,
+  });
+}
+
+export async function createInternalRunbook(payload: {
+  title: string;
+  description: string;
+  category: string;
+  product_service?: string;
+  preconditions?: string;
+  safety_warnings?: string;
+  failure_rollback_guidance?: string;
+  steps: {
+    step_order: number;
+    step_type: RunbookStepType;
+    title: string;
+    instructions: string;
+    expected_result?: string;
+    validation_instructions?: string;
+    is_mandatory: boolean;
+  }[];
+}): Promise<RunbookDetailRead> {
+  const csrf = await fetchCsrfToken();
+  return requestJson<RunbookDetailRead>('/internal/runbooks', {
+    method: 'POST',
+    headers: { [csrf.header_name]: csrf.csrf_token },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function getInternalRunbookDetail(
+  runbookId: string,
+  signal?: AbortSignal,
+): Promise<RunbookDetailRead> {
+  return requestJson<RunbookDetailRead>(`/internal/runbooks/${runbookId}`, {
+    method: 'GET',
+    signal: signal ?? null,
+  });
+}
+
+export async function submitInternalRunbook(runbookId: string): Promise<RunbookDetailRead> {
+  const csrf = await fetchCsrfToken();
+  return requestJson<RunbookDetailRead>(`/internal/runbooks/${runbookId}/submit`, {
+    method: 'POST',
+    headers: { [csrf.header_name]: csrf.csrf_token },
+  });
+}
+
+export async function reviewInternalRunbook(
+  runbookId: string,
+  payload: { decision: 'approved' | 'rejected'; review_notes?: string },
+): Promise<RunbookDetailRead> {
+  const csrf = await fetchCsrfToken();
+  return requestJson<RunbookDetailRead>(`/internal/runbooks/${runbookId}/review`, {
+    method: 'POST',
+    headers: { [csrf.header_name]: csrf.csrf_token },
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function publishInternalRunbook(runbookId: string): Promise<RunbookDetailRead> {
+  const csrf = await fetchCsrfToken();
+  return requestJson<RunbookDetailRead>(`/internal/runbooks/${runbookId}/publish`, {
+    method: 'POST',
+    headers: { [csrf.header_name]: csrf.csrf_token },
+  });
+}
+
+export async function startRunbookSession(
+  runbookId: string,
+  payload: { ticket_id?: string; incident_id?: string },
+): Promise<RunbookSessionRead> {
+  const csrf = await fetchCsrfToken();
+  return requestJson<RunbookSessionRead>(`/internal/runbooks/${runbookId}/sessions`, {
+    method: 'POST',
+    headers: { [csrf.header_name]: csrf.csrf_token },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function getRunbookSession(
+  sessionId: string,
+  signal?: AbortSignal,
+): Promise<RunbookSessionRead> {
+  return requestJson<RunbookSessionRead>(`/internal/runbook-sessions/${sessionId}`, {
+    method: 'GET',
+    signal: signal ?? null,
+  });
+}
+
+export async function completeRunbookStep(
+  sessionId: string,
+  stepOrder: number,
+  notes?: string,
+): Promise<RunbookSessionRead> {
+  const csrf = await fetchCsrfToken();
+  return requestJson<RunbookSessionRead>(
+    `/internal/runbook-sessions/${sessionId}/steps/${stepOrder}/complete`,
+    {
+      method: 'POST',
+      headers: { [csrf.header_name]: csrf.csrf_token },
+      body: JSON.stringify({ ...(notes ? { notes } : {}) }),
+    },
+  );
+}
+
+export async function validateRunbookStep(
+  sessionId: string,
+  stepOrder: number,
+  payload: { validation_result: string; validation_source?: 'user_confirmed' | 'system_verified' },
+): Promise<RunbookSessionRead> {
+  const csrf = await fetchCsrfToken();
+  return requestJson<RunbookSessionRead>(
+    `/internal/runbook-sessions/${sessionId}/steps/${stepOrder}/validate`,
+    {
+      method: 'POST',
+      headers: { [csrf.header_name]: csrf.csrf_token },
+      body: JSON.stringify(payload),
+    },
+  );
+}
+
+export async function skipRunbookStep(
+  sessionId: string,
+  stepOrder: number,
+  reason: string,
+): Promise<RunbookSessionRead> {
+  const csrf = await fetchCsrfToken();
+  return requestJson<RunbookSessionRead>(
+    `/internal/runbook-sessions/${sessionId}/steps/${stepOrder}/skip`,
+    {
+      method: 'POST',
+      headers: { [csrf.header_name]: csrf.csrf_token },
+      body: JSON.stringify({ reason }),
+    },
+  );
+}
+
+export async function failRunbookStep(
+  sessionId: string,
+  stepOrder: number,
+  failureReason: string,
+): Promise<RunbookSessionRead> {
+  const csrf = await fetchCsrfToken();
+  return requestJson<RunbookSessionRead>(
+    `/internal/runbook-sessions/${sessionId}/steps/${stepOrder}/fail`,
+    {
+      method: 'POST',
+      headers: { [csrf.header_name]: csrf.csrf_token },
+      body: JSON.stringify({ failure_reason: failureReason }),
+    },
+  );
+}
+
+export async function completeRunbookSession(
+  sessionId: string,
+  outcomeSummary: string,
+): Promise<RunbookSessionRead> {
+  const csrf = await fetchCsrfToken();
+  return requestJson<RunbookSessionRead>(`/internal/runbook-sessions/${sessionId}/complete`, {
+    method: 'POST',
+    headers: { [csrf.header_name]: csrf.csrf_token },
+    body: JSON.stringify({ outcome_summary: outcomeSummary }),
+  });
+}
+
+export async function cancelRunbookSession(
+  sessionId: string,
+  reason: string,
+): Promise<RunbookSessionRead> {
+  const csrf = await fetchCsrfToken();
+  return requestJson<RunbookSessionRead>(`/internal/runbook-sessions/${sessionId}/cancel`, {
+    method: 'POST',
+    headers: { [csrf.header_name]: csrf.csrf_token },
+    body: JSON.stringify({ reason }),
+  });
+}
+
+export function listCustomerArticles(
+  organizationId: string,
+  params?: { q?: string },
+  signal?: AbortSignal,
+): Promise<CustomerArticleSummaryRead[]> {
+  const qs = new URLSearchParams();
+  if (params?.q) qs.set('q', params.q);
+  const query = qs.toString();
+  return requestJson<CustomerArticleSummaryRead[]>(
+    `/organizations/${organizationId}/knowledge/articles${query ? `?${query}` : ''}`,
+    { method: 'GET', signal: signal ?? null },
+  );
+}
+
+export function getCustomerArticleDetail(
+  organizationId: string,
+  articleId: string,
+  signal?: AbortSignal,
+): Promise<CustomerArticleDetailRead> {
+  return requestJson<CustomerArticleDetailRead>(
+    `/organizations/${organizationId}/knowledge/articles/${articleId}`,
+    { method: 'GET', signal: signal ?? null },
+  );
+}
+
+export async function submitCustomerArticleFeedback(
+  organizationId: string,
+  articleId: string,
+  payload: { is_helpful: boolean; reason?: string; is_outdated_report?: boolean },
+): Promise<{ helpful_count: number; not_helpful_count: number }> {
+  const csrf = await fetchCsrfToken();
+  return requestJson<{ helpful_count: number; not_helpful_count: number }>(
+    `/organizations/${organizationId}/knowledge/articles/${articleId}/feedback`,
+    {
+      method: 'POST',
+      headers: { [csrf.header_name]: csrf.csrf_token },
+      body: JSON.stringify(payload),
+    },
+  );
+}
