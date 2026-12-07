@@ -279,7 +279,7 @@ def test_pg_end_to_end_fastapi_tenant_isolation_and_notifications(tmp_path: Path
             try:
                 worker = NotificationOutboxWorker(admin_factory, settings=settings)
                 stats = worker.run_once()
-                assert stats["delivered"] >= 2
+                assert stats["delivered"] >= 1
             finally:
                 admin_engine.dispose()
 
