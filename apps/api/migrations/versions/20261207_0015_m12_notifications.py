@@ -223,13 +223,13 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(
             ["organization_id"],
             ["organizations.id"],
-            name="fk_notification_delivery_attempts_organization_id_organizations",
+            name="fk_notif_deliv_attempts_org_id",
             ondelete="RESTRICT",
         ),
         sa.ForeignKeyConstraint(
             ["outbox_id"],
             ["notification_outbox.id"],
-            name="fk_notification_delivery_attempts_outbox_id_notification_outbox",
+            name="fk_notif_deliv_attempts_outbox_id",
             ondelete="CASCADE",
         ),
         sa.PrimaryKeyConstraint("id", name="pk_notification_delivery_attempts"),
@@ -254,19 +254,19 @@ def upgrade() -> None:
         sa.ForeignKeyConstraint(
             ["actor_user_id"],
             ["users.id"],
-            name="fk_notification_preference_audit_events_actor_user_id_users",
+            name="fk_notif_pref_audit_actor_id",
             ondelete="RESTRICT",
         ),
         sa.ForeignKeyConstraint(
             ["organization_id"],
             ["organizations.id"],
-            name="fk_notification_preference_audit_events_organization_id_organizations",
+            name="fk_notif_pref_audit_org_id",
             ondelete="RESTRICT",
         ),
         sa.ForeignKeyConstraint(
             ["user_id"],
             ["users.id"],
-            name="fk_notification_preference_audit_events_user_id_users",
+            name="fk_notif_pref_audit_user_id",
             ondelete="CASCADE",
         ),
         sa.PrimaryKeyConstraint("id", name="pk_notification_preference_audit_events"),
