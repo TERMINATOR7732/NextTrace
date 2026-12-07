@@ -484,6 +484,7 @@ def test_pg_attachment_storage_commit_compensation_and_delete(tmp_path: Path) ->
                 storage=storage,
             )
             s.commit()
+            set_postgres_tenant_context(s, organization_id=org_id, actor_user_id=cust_id)
             db_att = s.get(FileAttachment, att.id)
             assert db_att is not None
             obj_file = (tmp_path / "attachments" / db_att.object_key).resolve()
@@ -524,6 +525,7 @@ def test_pg_attachment_storage_commit_compensation_and_delete(tmp_path: Path) ->
                 storage=storage,
             )
             s.commit()
+            set_postgres_tenant_context(s, organization_id=org_id, actor_user_id=pse_id)
             row = s.get(FileAttachment, att_id)
             assert row is not None and row.deleted_at is not None
             assert not obj_file.exists()

@@ -109,6 +109,9 @@ def test_pg_migrations_roundtrip_and_catalog_rls_audit() -> None:
     app_url, admin_url = get_postgres_urls()
     cfg = build_alembic_config(admin_url)
 
+    ensure_migrated_head(admin_url)
+    reset_database_data(admin_url)
+
     # Full base -> head -> M11 -> head roundtrip on real PostgreSQL
     command.downgrade(cfg, "base")
     command.upgrade(cfg, "head")

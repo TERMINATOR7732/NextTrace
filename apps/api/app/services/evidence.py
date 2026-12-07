@@ -176,8 +176,7 @@ def create_ticket_evidence(
         summary=f"Evidence added ({payload.category.value}): {safe_title[:120]}",
         new_value=payload.classification.value,
     )
-    session.commit()
-
+    session.flush()
     refreshed = ev_repo.get_by_id_for_ticket(
         tenant_context,
         ticket_id=ticket.id,
@@ -185,7 +184,9 @@ def create_ticket_evidence(
     )
     if refreshed is None:
         raise NotFoundError("Evidence not found.")
-    return _to_evidence_read(refreshed)
+    result = _to_evidence_read(refreshed)
+    session.commit()
+    return result
 
 
 def update_ticket_evidence(
@@ -241,9 +242,8 @@ def update_ticket_evidence(
         previous_value=previous_classification,
         new_value=record.classification,
     )
-    session.commit()
+    session.flush()
     session.expire(record)
-
     refreshed = ev_repo.get_by_id_for_ticket(
         tenant_context,
         ticket_id=ticket.id,
@@ -251,7 +251,9 @@ def update_ticket_evidence(
     )
     if refreshed is None:
         raise NotFoundError("Evidence not found.")
-    return _to_evidence_read(refreshed)
+    result = _to_evidence_read(refreshed)
+    session.commit()
+    return result
 
 
 def get_unified_investigation_timeline(
