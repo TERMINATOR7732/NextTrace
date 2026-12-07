@@ -320,6 +320,7 @@ def test_pg_end_to_end_fastapi_tenant_isolation_and_notifications(tmp_path: Path
 
             # 7. Revoking PSE's support grant immediately removes internal access
             with factory() as db:
+                set_postgres_tenant_context(db, organization_id=org_a_id, actor_user_id=admin_id)
                 revoke_internal_support_access(
                     db, grant_id=grant_id, revoked_by_user_id=admin_id
                 )
