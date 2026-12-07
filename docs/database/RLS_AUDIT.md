@@ -26,9 +26,10 @@ All tenant-owned and user-notification tables have `ENABLE ROW LEVEL SECURITY`, 
 
 `apps/api/app/tenancy/context.py` binds `app.current_organization_id` and `app.current_user_id` using `set_config(..., true)` (transaction-local `is_local=true`), preventing pooled connection context leakage.
 
-## Offline Migration Verification & Live Limitations
+## Offline Migration Verification & CI PostgreSQL Suite
 
 - `alembic history`: clean linear chain `<base> -> 20261207_0015 (head)`.
 - `alembic upgrade head --sql`: exited `0`.
 - `alembic downgrade 20261207_0015:base --sql`: exited `0`.
-- **Limitation**: Live PostgreSQL RLS enforcement tests in `apps/api/tests/test_database.py` (3 tests) were **skipped** because PostgreSQL / `TEST_DATABASE_URL` is not available in this local environment.
+- **PostgreSQL 16 CI Verification (`postgres-integration`)**: Automated catalog (`pg_class`, `pg_policies`, `pg_roles`) and behavioral RLS isolation tests run in GitHub Actions against PostgreSQL 16 using non-superuser `nexttrace_app`. See [RLS_VERIFICATION_RESULTS.md](RLS_VERIFICATION_RESULTS.md) and [POSTGRESQL_INTEGRATION_TESTING.md](POSTGRESQL_INTEGRATION_TESTING.md).
+- **Local Limitation**: When `TEST_DATABASE_URL` is unset on a developer workstation without local PostgreSQL, `@pytest.mark.integration` tests skip cleanly.

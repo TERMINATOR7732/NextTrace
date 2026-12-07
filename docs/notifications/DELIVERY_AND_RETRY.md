@@ -27,6 +27,6 @@ python -m app.workers.notification_worker --once
 python -m app.workers.notification_worker --batch-size 50 --interval-seconds 15 --lease-seconds 60
 ```
 
-- Supports multi-worker concurrency via PostgreSQL `FOR UPDATE SKIP LOCKED` on claim and lease reclamation.
+- Supports multi-worker concurrency via PostgreSQL `FOR UPDATE SKIP LOCKED` on claim and lease reclamation (verified against PostgreSQL 16 in `test_pg_outbox_for_update_skip_locked_and_lease_recovery`; see [CONCURRENCY_VERIFICATION.md](../database/CONCURRENCY_VERIFICATION.md)).
 - Expired leases (`delivery_state = 'processing' AND lease_expires_at <= now`) are reclaimed by `reclaim_expired_leases` as `failed` (`last_error_code = 'worker_lease_expired'`) and retried safely with idempotency keys (`uq_notifications_recipient_channel_idempotency`).
 - Handles `SIGINT` / `SIGTERM` gracefully.

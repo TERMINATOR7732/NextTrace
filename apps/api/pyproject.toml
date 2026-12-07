@@ -39,6 +39,7 @@ python_files = ["test_*.py"]
 addopts = "-ra --strict-markers"
 markers = [
     "integration: tests requiring an external PostgreSQL database",
+    "postgres: live PostgreSQL integration, RLS, and concurrency tests",
 ]
 
 [tool.ruff]

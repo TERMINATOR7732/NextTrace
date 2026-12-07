@@ -8,6 +8,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import Settings, get_settings
+from app.tenancy.context import bind_tenant_context
 
 logger = logging.getLogger(__name__)
 
@@ -80,6 +81,7 @@ def get_db_session() -> Generator[Session, None, None]:
         session.rollback()
         raise
     finally:
+        bind_tenant_context(None)
         session.close()
 
 
