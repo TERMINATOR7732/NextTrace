@@ -327,4 +327,4 @@ def test_pg_end_to_end_fastapi_tenant_isolation_and_notifications(tmp_path: Path
                 db.commit()
 
             _login_and_csrf(client, "e2e.pse@nexttrace.io", "StrongPassword!123")
-            assert client.get(f"/api/v1/internal/tickets/{ticket_id}").status_code == 404
+            assert client.get(f"/api/v1/internal/tickets/{ticket_id}").status_code == 403
