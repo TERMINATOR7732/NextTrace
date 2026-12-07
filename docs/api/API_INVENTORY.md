@@ -1,6 +1,6 @@
 # NextTrace API Inventory
 
-Total registered OpenAPI endpoints: **117**
+Total registered OpenAPI endpoints: **126**
 
 | Method | Route | Domain Tag | Request Schema | Response Codes | Summary |
 | --- | --- | --- | --- | --- | --- |
@@ -24,8 +24,8 @@ Total registered OpenAPI endpoints: **117**
 | `POST` | `/api/v1/internal/diagnostic-jobs/{job_id}/cancel` | Internal Diagnostics | `-` | 200, 422 | Cancel a queued or running diagnostic job |
 | `GET` | `/api/v1/internal/diagnostics/capabilities` | Internal Diagnostics | `-` | 200 | List server-registered M07 diagnostic capabilities |
 | `GET` | `/api/v1/internal/escalations` | Internal SLA & Escalations | `-` | 200, 422 | Get Escalations |
-| `POST` | `/api/v1/internal/escalations/{escalation_id}/acknowledge` | Internal SLA & Escalations | `object` | 200, 422 | Post Acknowledge Escalation |
-| `POST` | `/api/v1/internal/escalations/{escalation_id}/resolve` | Internal SLA & Escalations | `object` | 200, 422 | Post Resolve Escalation |
+| `POST` | `/api/v1/internal/escalations/{escalation_id}/acknowledge` | Internal SLA & Escalations | `-` | 200, 422 | Post Acknowledge Escalation |
+| `POST` | `/api/v1/internal/escalations/{escalation_id}/resolve` | Internal SLA & Escalations | `-` | 200, 422 | Post Resolve Escalation |
 | `GET` | `/api/v1/internal/incidents` | Internal Incidents & Problems | `-` | 200, 422 | Get Internal Incidents |
 | `POST` | `/api/v1/internal/incidents` | Internal Incidents & Problems | `IncidentCreateRequest` | 201, 422 | Post Internal Incident |
 | `GET` | `/api/v1/internal/incidents/{incident_id}` | Internal Incidents & Problems | `-` | 200, 422 | Get Internal Incident Detail |
@@ -97,12 +97,18 @@ Total registered OpenAPI endpoints: **117**
 | `GET` | `/api/v1/internal/tickets/{ticket_id}` | Internal Support Tickets | `-` | 200, 422 | Get internal ticket workspace detail |
 | `GET` | `/api/v1/internal/tickets/{ticket_id}/activity` | Internal Support Tickets | `-` | 200, 422 | Get authorized ticket activity timeline |
 | `PATCH` | `/api/v1/internal/tickets/{ticket_id}/assignment` | Internal Support Tickets | `InternalTicketAssignmentRequest` | 200, 422 | Assign or unassign an active internal support engineer |
+| `GET` | `/api/v1/internal/tickets/{ticket_id}/attachments` | Internal Evidence Attachments | `-` | 200, 422 | List customer-visible attachments on an authorized internal ticket |
+| `DELETE` | `/api/v1/internal/tickets/{ticket_id}/attachments/{attachment_id}` | Internal Evidence Attachments | `-` | 200, 422 | Disable/delete an authorized internal attachment |
+| `GET` | `/api/v1/internal/tickets/{ticket_id}/attachments/{attachment_id}` | Internal Evidence Attachments | `-` | 200, 422 | Retrieve metadata for an authorized internal or ticket attachment |
+| `GET` | `/api/v1/internal/tickets/{ticket_id}/attachments/{attachment_id}/download` | Internal Evidence Attachments | `-` | 200, 422 | Download an authorized internal or ticket attachment |
 | `GET` | `/api/v1/internal/tickets/{ticket_id}/diagnostic-jobs` | Internal Diagnostics | `-` | 200, 422 | List diagnostic jobs for an authorized internal ticket |
 | `POST` | `/api/v1/internal/tickets/{ticket_id}/diagnostic-jobs` | Internal Diagnostics | `DiagnosticJobCreateRequest` | 201, 422 | Queue a sandboxed diagnostic job for a ticket on an enrolled agent |
 | `GET` | `/api/v1/internal/tickets/{ticket_id}/evidence` | Internal Support Tickets | `-` | 200, 422 | List internal investigation evidence for an authorized ticket |
 | `POST` | `/api/v1/internal/tickets/{ticket_id}/evidence` | Internal Support Tickets | `EvidenceCreateRequest` | 201, 422 | Record internal investigation evidence for an authorized ticket |
 | `GET` | `/api/v1/internal/tickets/{ticket_id}/evidence/{evidence_id}` | Internal Support Tickets | `-` | 200, 422 | Get a single internal investigation evidence record |
 | `PATCH` | `/api/v1/internal/tickets/{ticket_id}/evidence/{evidence_id}` | Internal Support Tickets | `EvidenceUpdateRequest` | 200, 422 | Update internal investigation evidence classification or content |
+| `GET` | `/api/v1/internal/tickets/{ticket_id}/evidence/{evidence_id}/attachments` | Internal Evidence Attachments | `-` | 200, 422 | List internal attachments for an authorized investigation evidence record |
+| `POST` | `/api/v1/internal/tickets/{ticket_id}/evidence/{evidence_id}/attachments` | Internal Evidence Attachments | `Body_post_internal_evidence_attachment_api_v1_internal_tickets__ticket_id__evidence__evidence_id__attachments_post` | 201, 422 | Upload an internal-only attachment to an authorized investigation evidence record |
 | `GET` | `/api/v1/internal/tickets/{ticket_id}/knowledge` | Internal Knowledge & Runbooks | `-` | 200, 422 | Get Ticket Knowledge |
 | `POST` | `/api/v1/internal/tickets/{ticket_id}/knowledge/draft-article` | Internal Knowledge & Runbooks | `ArticleDraftFromTicketRequest` | 201, 422 | Post Ticket Draft Article |
 | `POST` | `/api/v1/internal/tickets/{ticket_id}/messages` | Internal Support Tickets | `InternalTicketMessageCreateRequest` | 201, 422 | Add an internal note or customer-visible reply to a ticket |
@@ -120,4 +126,7 @@ Total registered OpenAPI endpoints: **117**
 | `GET` | `/api/v1/organizations/{organization_id}/tickets` | Customer Tickets | `-` | 200, 422 | List customer support tickets within the organization |
 | `POST` | `/api/v1/organizations/{organization_id}/tickets` | Customer Tickets | `TicketCreateRequest` | 201, 422 | Create a new customer support ticket within the organization |
 | `GET` | `/api/v1/organizations/{organization_id}/tickets/{ticket_id}` | Customer Tickets | `-` | 200, 422 | Get customer-safe details for a single support ticket |
+| `GET` | `/api/v1/organizations/{organization_id}/tickets/{ticket_id}/attachments` | Customer Ticket Attachments | `-` | 200, 422 | List customer-visible attachments for an authorized ticket |
+| `POST` | `/api/v1/organizations/{organization_id}/tickets/{ticket_id}/attachments` | Customer Ticket Attachments | `Body_post_customer_ticket_attachment_api_v1_organizations__organization_id__tickets__ticket_id__attachments_post` | 201, 422 | Upload a customer-visible attachment to an authorized ticket |
+| `GET` | `/api/v1/organizations/{organization_id}/tickets/{ticket_id}/attachments/{attachment_id}/download` | Customer Ticket Attachments | `-` | 200, 422 | Download an authorized customer-visible ticket attachment |
 | `GET` | `/api/v1/ready` | System | `-` | 200, 503 | Dependency readiness check |

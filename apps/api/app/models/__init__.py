@@ -6,6 +6,7 @@ from app.models.agent import (
     DiagnosticAgentJob,
     OrganizationDiagnosticTargetPolicy,
 )
+from app.models.attachment import AttachmentAuditEvent, FileAttachment
 from app.models.auth import (
     AuthAuditEvent,
     AuthLoginAttempt,
@@ -18,6 +19,10 @@ from app.models.enums import (
     AgentDeviceStatus,
     AgentJobStatus,
     ArticleType,
+    AttachmentAuditEventType,
+    AttachmentAvailabilityStatus,
+    AttachmentScanStatus,
+    AttachmentVisibility,
     AuthAuditOutcome,
     AuthEventType,
     CorrectiveActionStatus,
@@ -115,6 +120,11 @@ __all__ = [
     "AgentEnrollmentCode",
     "AgentJobStatus",
     "ArticleType",
+    "AttachmentAuditEvent",
+    "AttachmentAuditEventType",
+    "AttachmentAvailabilityStatus",
+    "AttachmentScanStatus",
+    "AttachmentVisibility",
     "AuthAuditEvent",
     "AuthAuditOutcome",
     "AuthEventType",
@@ -132,6 +142,7 @@ __all__ = [
     "EvidenceCategory",
     "EvidenceClassification",
     "EvidenceVisibility",
+    "FileAttachment",
     "Incident",
     "IncidentCustomerUpdate",
     "IncidentEventType",

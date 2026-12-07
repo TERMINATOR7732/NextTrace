@@ -461,3 +461,39 @@ class RunbookStepExecutionStatus(StrEnum):
     SKIPPED = "skipped"
     FAILED = "failed"
     VALIDATED = "validated"
+
+
+class AttachmentVisibility(StrEnum):
+    """Visibility boundary separating customer ticket files from internal evidence files."""
+
+    CUSTOMER_VISIBLE = "customer_visible"
+    INTERNAL_ONLY = "internal_only"
+
+
+class AttachmentScanStatus(StrEnum):
+    """Antivirus/content scan state; never falsely defaults to clean."""
+
+    NOT_SCANNED = "not_scanned"
+    PENDING_SCAN = "pending_scan"
+    CLEAN = "clean"
+    QUARANTINED = "quarantined"
+    REJECTED = "rejected"
+
+
+class AttachmentAvailabilityStatus(StrEnum):
+    """Availability lifecycle for uploaded attachments."""
+
+    AVAILABLE = "available"
+    DELETED = "deleted"
+    QUARANTINED = "quarantined"
+
+
+class AttachmentAuditEventType(StrEnum):
+    """Structured audit events recorded for attachment lifecycle operations."""
+
+    UPLOADED = "uploaded"
+    REJECTED = "rejected"
+    DOWNLOADED = "downloaded"
+    DELETED = "deleted"
+    QUARANTINED = "quarantined"
+    SCAN_UPDATED = "scan_updated"

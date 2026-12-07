@@ -59,6 +59,19 @@ class Settings(BaseSettings):
     login_attempt_retention_seconds: int = Field(default=86400, ge=3600, le=2592000)
     trust_proxy_headers: bool = False
 
+    # Attachment storage and upload security policy
+    attachment_storage_provider: Literal["local", "s3"] = "local"
+    attachment_local_root: str = Field(default="./var/attachments", min_length=1, max_length=256)
+    attachment_s3_bucket: str | None = Field(default=None, max_length=128)
+    attachment_s3_region: str = Field(default="us-east-1", min_length=1, max_length=64)
+    attachment_s3_endpoint_url: str | None = Field(default=None, max_length=256)
+    attachment_s3_access_key_id: str | None = Field(default=None, max_length=128)
+    attachment_s3_secret_access_key: str | None = Field(default=None, max_length=256)
+    attachment_max_size_bytes: int = Field(default=10 * 1024 * 1024, ge=1024, le=104857600)
+    attachment_max_count_per_ticket: int = Field(default=10, ge=1, le=50)
+    attachment_max_count_per_evidence: int = Field(default=10, ge=1, le=50)
+    attachment_require_av_scan: bool = False
+
     @field_validator("api_v1_prefix", "session_cookie_path")
     @classmethod
     def validate_path_prefix(cls, value: str) -> str:
@@ -127,6 +140,12 @@ class Settings(BaseSettings):
             if len(secret) < 32:
                 raise ValueError(
                     "AUTH_CSRF_SECRET must be at least 32 characters in staging/production"
+                )
+        if self.attachment_storage_provider == "s3":
+            bucket = (self.attachment_s3_bucket or "").strip()
+            if self.app_env in {"staging", "production"} and not bucket:
+                raise ValueError(
+                    "ATTACHMENT_S3_BUCKET must be configured when ATTACHMENT_STORAGE_PROVIDER=s3"
                 )
         return self
 

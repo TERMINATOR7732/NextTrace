@@ -3,6 +3,12 @@
 from fastapi import APIRouter
 
 from app.api.v1.endpoints.agent import router as agent_router
+from app.api.v1.endpoints.attachments import (
+    customer_router as customer_attachments_router,
+)
+from app.api.v1.endpoints.attachments import (
+    internal_router as internal_attachments_router,
+)
 from app.api.v1.endpoints.auth import router as auth_router
 from app.api.v1.endpoints.health import router as health_router
 from app.api.v1.endpoints.internal_agents import router as internal_agents_router
@@ -27,9 +33,11 @@ api_v1_router = APIRouter()
 api_v1_router.include_router(health_router)
 api_v1_router.include_router(auth_router)
 api_v1_router.include_router(tickets_router)
+api_v1_router.include_router(customer_attachments_router)
 api_v1_router.include_router(customer_incidents_router)
 api_v1_router.include_router(customer_knowledge_router)
 api_v1_router.include_router(internal_tickets_router)
+api_v1_router.include_router(internal_attachments_router)
 api_v1_router.include_router(internal_agents_router)
 api_v1_router.include_router(internal_diagnostics_router)
 api_v1_router.include_router(internal_sla_router)

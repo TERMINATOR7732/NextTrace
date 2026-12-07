@@ -5,6 +5,7 @@ import { useParams } from 'react-router-dom';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { ErrorAlert, LoadingState } from '@/components/ui/StatePanel';
 import { useAuth } from '@/features/auth/AuthContext';
+import { CustomerAttachmentsPanel } from './CustomerAttachmentsPanel';
 import {
   ApiError,
   getOrganizationTicket,
@@ -192,6 +193,11 @@ export function TicketDetailPage() {
               </p>
             )}
           </section>
+
+          <CustomerAttachmentsPanel
+            organizationId={activeOrganization.id}
+            ticketId={ticket.id}
+          />
         </div>
       )}
     </div>

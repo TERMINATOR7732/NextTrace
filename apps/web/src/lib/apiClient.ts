@@ -2378,3 +2378,236 @@ export async function submitCustomerArticleFeedback(
     },
   );
 }
+
+// ---------------------------------------------------------------------------
+// M11: Secure File Attachments & Investigation Evidence Storage
+// ---------------------------------------------------------------------------
+
+export type AttachmentVisibility = 'customer_visible' | 'internal_only';
+export type AttachmentScanStatus =
+  | 'not_scanned'
+  | 'pending_scan'
+  | 'clean'
+  | 'quarantined'
+  | 'rejected';
+export type AttachmentAvailabilityStatus = 'available' | 'deleted' | 'quarantined';
+
+export interface CustomerAttachmentRead {
+  id: string;
+  ticket_id: string;
+  display_filename: string;
+  content_type: string;
+  size_bytes: number;
+  sha256_checksum: string;
+  scan_status: AttachmentScanStatus;
+  created_at: string;
+}
+
+export interface InternalAttachmentRead {
+  id: string;
+  organization_id: string;
+  ticket_id: string;
+  evidence_id: string | null;
+  visibility: AttachmentVisibility;
+  display_filename: string;
+  content_type: string;
+  size_bytes: number;
+  sha256_checksum: string;
+  uploaded_by_user_id: string;
+  uploaded_by_display_name: string | null;
+  storage_provider: string;
+  scan_status: AttachmentScanStatus;
+  availability_status: AttachmentAvailabilityStatus;
+  deleted_at: string | null;
+  created_at: string;
+}
+
+export interface AttachmentDeleteResponse {
+  id: string;
+  availability_status: AttachmentAvailabilityStatus;
+  deleted_at: string;
+}
+
+export const ALLOWED_ATTACHMENT_EXTENSIONS = [
+  '.txt',
+  '.log',
+  '.csv',
+  '.json',
+  '.png',
+  '.jpg',
+  '.jpeg',
+  '.pdf',
+] as const;
+
+export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
+
+export function validateAttachmentFile(file: File): string | null {
+  if (file.size <= 0) {
+    return `"${file.name}" is empty (0 bytes) and cannot be uploaded.`;
+  }
+  if (file.size > MAX_ATTACHMENT_BYTES) {
+    return `"${file.name}" exceeds the 10 MiB per-file upload limit.`;
+  }
+  const dotIdx = file.name.lastIndexOf('.');
+  const ext = dotIdx >= 0 ? file.name.slice(dotIdx).toLowerCase() : '';
+  if (!ALLOWED_ATTACHMENT_EXTENSIONS.includes(ext as (typeof ALLOWED_ATTACHMENT_EXTENSIONS)[number])) {
+    return `"${file.name}" has an unsupported file type. Allowed: ${ALLOWED_ATTACHMENT_EXTENSIONS.join(', ')}.`;
+  }
+  return null;
+}
+
+export function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+async function uploadMultipartWithProgress<T>(
+  path: string,
+  file: File,
+  onProgress?: (percent: number) => void,
+): Promise<T> {
+  const csrf = await fetchCsrfToken();
+  const formData = new FormData();
+  formData.append('file', file);
+
+  return new Promise<T>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', buildApiUrl(path), true);
+    xhr.withCredentials = true;
+    xhr.setRequestHeader(csrf.header_name, csrf.csrf_token);
+
+    xhr.upload.onprogress = (event) => {
+      if (onProgress && event.lengthComputable && event.total > 0) {
+        onProgress(Math.min(100, Math.round((event.loaded / event.total) * 100)));
+      }
+    };
+
+    xhr.onerror = () => {
+      reject(new ApiError(0, 'Upload failed due to a network error.', undefined, { code: 'NETWORK_ERROR' }));
+    };
+
+    xhr.onabort = () => {
+      reject(new ApiError(0, 'Upload was cancelled.', undefined, { code: 'ABORTED' }));
+    };
+
+    xhr.onload = () => {
+      let parsed: unknown = null;
+      try {
+        parsed = xhr.responseText ? JSON.parse(xhr.responseText) : null;
+      } catch {
+        parsed = null;
+      }
+
+      if (xhr.status >= 200 && xhr.status < 300 && parsed !== null) {
+        resolve(parsed as T);
+        return;
+      }
+
+      const corrId = xhr.getResponseHeader('X-Correlation-ID');
+      const errObj =
+        parsed && typeof parsed === 'object' && 'error' in parsed
+          ? (parsed as { error?: { code?: string; message?: string; correlation_id?: string } }).error
+          : undefined;
+      reject(
+        new ApiError(
+          xhr.status,
+          errObj?.message ?? `Upload failed with status ${xhr.status}`,
+          undefined,
+          {
+            code: errObj?.code ?? `HTTP_${xhr.status}`,
+            correlationId: errObj?.correlation_id ?? corrId,
+          },
+        ),
+      );
+    };
+
+    xhr.send(formData);
+  });
+}
+
+export function listCustomerTicketAttachments(
+  organizationId: string,
+  ticketId: string,
+  signal?: AbortSignal,
+): Promise<CustomerAttachmentRead[]> {
+  return requestJson<CustomerAttachmentRead[]>(
+    `/organizations/${organizationId}/tickets/${ticketId}/attachments`,
+    { method: 'GET', signal: signal ?? null },
+  );
+}
+
+export function uploadCustomerTicketAttachment(
+  organizationId: string,
+  ticketId: string,
+  file: File,
+  onProgress?: (percent: number) => void,
+): Promise<CustomerAttachmentRead> {
+  return uploadMultipartWithProgress<CustomerAttachmentRead>(
+    `/organizations/${organizationId}/tickets/${ticketId}/attachments`,
+    file,
+    onProgress,
+  );
+}
+
+export function getCustomerAttachmentDownloadUrl(
+  organizationId: string,
+  ticketId: string,
+  attachmentId: string,
+): string {
+  return buildApiUrl(
+    `/organizations/${organizationId}/tickets/${ticketId}/attachments/${attachmentId}/download`,
+  );
+}
+
+export function listInternalTicketAttachments(
+  ticketId: string,
+  signal?: AbortSignal,
+): Promise<InternalAttachmentRead[]> {
+  return requestJson<InternalAttachmentRead[]>(`/internal/tickets/${ticketId}/attachments`, {
+    method: 'GET',
+    signal: signal ?? null,
+  });
+}
+
+export function listInternalEvidenceAttachments(
+  ticketId: string,
+  evidenceId: string,
+  signal?: AbortSignal,
+): Promise<InternalAttachmentRead[]> {
+  return requestJson<InternalAttachmentRead[]>(
+    `/internal/tickets/${ticketId}/evidence/${evidenceId}/attachments`,
+    { method: 'GET', signal: signal ?? null },
+  );
+}
+
+export function uploadInternalEvidenceAttachment(
+  ticketId: string,
+  evidenceId: string,
+  file: File,
+  onProgress?: (percent: number) => void,
+): Promise<InternalAttachmentRead> {
+  return uploadMultipartWithProgress<InternalAttachmentRead>(
+    `/internal/tickets/${ticketId}/evidence/${evidenceId}/attachments`,
+    file,
+    onProgress,
+  );
+}
+
+export async function deleteInternalAttachment(
+  ticketId: string,
+  attachmentId: string,
+): Promise<AttachmentDeleteResponse> {
+  const csrf = await fetchCsrfToken();
+  return requestJson<AttachmentDeleteResponse>(
+    `/internal/tickets/${ticketId}/attachments/${attachmentId}`,
+    {
+      method: 'DELETE',
+      headers: { [csrf.header_name]: csrf.csrf_token },
+    },
+  );
+}
+
+export function getInternalAttachmentDownloadUrl(ticketId: string, attachmentId: string): string {
+  return buildApiUrl(`/internal/tickets/${ticketId}/attachments/${attachmentId}/download`);
+}

@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from 'react';
-import { Building2, Send } from 'lucide-react';
+import { useState, type ChangeEvent, type FormEvent } from 'react';
+import { Building2, Paperclip, Send, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 import { Button, ButtonLink } from '@/components/ui/Button';
@@ -13,10 +13,14 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { ErrorAlert } from '@/components/ui/StatePanel';
 import { useAuth } from '@/features/auth/AuthContext';
 import {
+  ALLOWED_ATTACHMENT_EXTENSIONS,
   ApiError,
   createOrganizationTicket,
+  formatFileSize,
   type TicketCategory,
   type TicketImpact,
+  uploadCustomerTicketAttachment,
+  validateAttachmentFile,
 } from '@/lib/apiClient';
 import { TICKET_CATEGORY_LABELS, TICKET_IMPACT_LABELS } from './ticketDisplay';
 
@@ -40,12 +44,34 @@ export function CreateTicketPage() {
   const [category, setCategory] = useState<TicketCategory>('bug');
   const [impact, setImpact] = useState<TicketImpact>('medium');
   const [description, setDescription] = useState('');
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const [uploadStatus, setUploadStatus] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   if (!activeOrganization) {
     return null;
   }
+
+  const handleFilesSelected = (event: ChangeEvent<HTMLInputElement>) => {
+    const incoming = Array.from(event.target.files ?? []);
+    event.target.value = '';
+    if (incoming.length === 0) return;
+
+    for (const file of incoming) {
+      const err = validateAttachmentFile(file);
+      if (err) {
+        setErrorMessage(err);
+        return;
+      }
+    }
+    setErrorMessage(null);
+    setSelectedFiles((prev) => [...prev, ...incoming].slice(0, 10));
+  };
+
+  const removeFile = (index: number) => {
+    setSelectedFiles((prev) => prev.filter((_, idx) => idx !== index));
+  };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -72,6 +98,7 @@ export function CreateTicketPage() {
     }
 
     setIsSubmitting(true);
+    setUploadStatus(null);
     try {
       const created = await createOrganizationTicket(activeOrganization.id, {
         title: cleanedTitle,
@@ -80,6 +107,19 @@ export function CreateTicketPage() {
         impact,
         description: cleanedDescription,
       });
+
+      for (let i = 0; i < selectedFiles.length; i++) {
+        const file = selectedFiles[i];
+        if (!file) continue;
+        setUploadStatus(`Uploading ${file.name} (${i + 1}/${selectedFiles.length})...`);
+        await uploadCustomerTicketAttachment(
+          activeOrganization.id,
+          created.id,
+          file,
+          (pct) => setUploadStatus(`Uploading ${file.name} (${pct}%)...`),
+        );
+      }
+
       navigate(`/portal/tickets/${created.id}`, { replace: true });
     } catch (err) {
       if (err instanceof ApiError) {
@@ -88,6 +128,7 @@ export function CreateTicketPage() {
         setErrorMessage('Unable to submit ticket. Please try again.');
       }
       setIsSubmitting(false);
+      setUploadStatus(null);
     }
   };
 
@@ -190,6 +231,61 @@ export function CreateTicketPage() {
             className={textareaClassName}
           />
         </FormField>
+
+        <div className="space-y-2 rounded-md border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-800/40">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <label
+                htmlFor="ticket-attachments"
+                className="flex items-center gap-1.5 text-xs font-medium text-slate-700 dark:text-slate-300"
+              >
+                <Paperclip className="h-3.5 w-3.5" aria-hidden="true" />
+                Supporting Attachments (Optional)
+              </label>
+              <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                Allowed: {ALLOWED_ATTACHMENT_EXTENSIONS.join(', ')} · Max 10 MiB per file.
+              </p>
+            </div>
+            <input
+              id="ticket-attachments"
+              type="file"
+              multiple
+              accept={ALLOWED_ATTACHMENT_EXTENSIONS.join(',')}
+              onChange={handleFilesSelected}
+              className="text-xs text-slate-600 file:mr-3 file:rounded-md file:border file:border-slate-300 file:bg-white file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-slate-700 hover:file:bg-slate-50 dark:text-slate-400 dark:file:border-slate-700 dark:file:bg-slate-900 dark:file:text-slate-200"
+            />
+          </div>
+
+          {selectedFiles.length > 0 && (
+            <ul className="divide-y divide-slate-200 rounded border border-slate-200 bg-white text-xs dark:divide-slate-800 dark:border-slate-700 dark:bg-slate-900">
+              {selectedFiles.map((file, idx) => (
+                <li
+                  key={`${file.name}-${idx}`}
+                  className="flex items-center justify-between gap-2 px-3 py-2"
+                >
+                  <span className="truncate font-medium text-slate-800 dark:text-slate-200">
+                    {file.name}{' '}
+                    <span className="font-normal tabular-nums text-slate-500 dark:text-slate-400">
+                      ({formatFileSize(file.size)})
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => removeFile(idx)}
+                    aria-label={`Remove ${file.name}`}
+                    className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                  >
+                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {uploadStatus && (
+            <p className="text-xs font-medium text-slate-700 dark:text-slate-300">{uploadStatus}</p>
+          )}
+        </div>
 
         <div className="flex items-center justify-end gap-3 border-t border-slate-200 pt-4 dark:border-slate-800">
           <ButtonLink to="/portal" variant="secondary" size="md">

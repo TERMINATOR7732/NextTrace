@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 
 import { formatTicketTimestamp } from '@/features/portal/ticketDisplay';
+import { EvidenceAttachmentsPanel } from './EvidenceAttachmentsPanel';
 import {
   ApiError,
   createTicketEvidence,
@@ -462,6 +463,11 @@ export function InvestigationEvidenceSection({
                         )}
                       </div>
                     )}
+                    <EvidenceAttachmentsPanel
+                      ticketId={ticketId}
+                      evidenceId={item.id}
+                      canManage={canManage}
+                    />
                   </div>
                 )}
               </div>
