@@ -293,11 +293,15 @@ def upgrade() -> None:
                 AND (
                     organization_id IS NULL
                     OR NULLIF(current_setting('app.current_organization_id', true), '') IS NULL
-                    OR organization_id = NULLIF(current_setting('app.current_organization_id', true), '')::uuid
+                    OR organization_id = NULLIF(
+                        current_setting('app.current_organization_id', true), ''
+                    )::uuid
                 )
                 AND (
                     NULLIF(current_setting('app.current_user_id', true), '') IS NULL
-                    OR recipient_user_id = NULLIF(current_setting('app.current_user_id', true), '')::uuid
+                    OR recipient_user_id = NULLIF(
+                        current_setting('app.current_user_id', true), ''
+                    )::uuid
                 )
             )
             WITH CHECK (
@@ -308,11 +312,15 @@ def upgrade() -> None:
                 AND (
                     organization_id IS NULL
                     OR NULLIF(current_setting('app.current_organization_id', true), '') IS NULL
-                    OR organization_id = NULLIF(current_setting('app.current_organization_id', true), '')::uuid
+                    OR organization_id = NULLIF(
+                        current_setting('app.current_organization_id', true), ''
+                    )::uuid
                 )
                 AND (
                     NULLIF(current_setting('app.current_user_id', true), '') IS NULL
-                    OR recipient_user_id = NULLIF(current_setting('app.current_user_id', true), '')::uuid
+                    OR recipient_user_id = NULLIF(
+                        current_setting('app.current_user_id', true), ''
+                    )::uuid
                 )
             )
             """
@@ -326,11 +334,15 @@ def upgrade() -> None:
             CREATE POLICY tenant_isolation_{table} ON {table}
             USING (
                 organization_id IS NULL
-                OR organization_id = NULLIF(current_setting('app.current_organization_id', true), '')::uuid
+                OR organization_id = NULLIF(
+                    current_setting('app.current_organization_id', true), ''
+                )::uuid
             )
             WITH CHECK (
                 organization_id IS NULL
-                OR organization_id = NULLIF(current_setting('app.current_organization_id', true), '')::uuid
+                OR organization_id = NULLIF(
+                    current_setting('app.current_organization_id', true), ''
+                )::uuid
             )
             """
         )
