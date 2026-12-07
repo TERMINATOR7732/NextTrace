@@ -11,12 +11,14 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
+from app.core.config import get_settings
 from app.core.logging import get_correlation_id
 from app.models.enums import (
     AccountStatus,
     AccountType,
     EscalationStatus,
     EscalationTargetType,
+    NotificationEventType,
     RoleKey,
     SlaClockStatus,
     SlaEventType,
@@ -36,6 +38,7 @@ from app.models.sla import (
 )
 from app.models.ticket import Ticket, TicketMessage
 from app.models.user import User
+from app.services.notification import emit_escalation_notification, emit_sla_event_notification
 from app.services.sla_calculator import (
     advance_business_seconds,
     business_seconds_between,
@@ -555,13 +558,30 @@ def evaluate_sla_and_escalations_batch(
     instances = list(session.scalars(stmt).all())
     breaches_recorded = 0
     escalations_triggered = 0
+    settings = get_settings()
+    warning_delta = timedelta(minutes=settings.notification_sla_warning_minutes)
 
     for instance in instances:
-        # 1. Breach checks
+        # 1. Approaching breach & breach checks
+        fr_deadline = ensure_utc(instance.first_response_deadline_at)
         if (
             instance.first_response_met_at is None
             and instance.first_response_status == SlaClockStatus.ACTIVE.value
-            and now >= ensure_utc(instance.first_response_deadline_at)
+            and fr_deadline - warning_delta <= now < fr_deadline
+            and instance.ticket is not None
+        ):
+            emit_sla_event_notification(
+                session,
+                ticket=instance.ticket,
+                event_type=NotificationEventType.INTERNAL_SLA_APPROACHING_BREACH,
+                dedup_key=f"sla:{instance.id}:first_response_warning",
+                settings=settings,
+            )
+
+        if (
+            instance.first_response_met_at is None
+            and instance.first_response_status == SlaClockStatus.ACTIVE.value
+            and now >= fr_deadline
         ):
             instance.first_response_status = SlaClockStatus.BREACHED.value
             instance.first_response_breached_at = now
@@ -572,15 +592,38 @@ def evaluate_sla_and_escalations_batch(
                 event_type=SlaEventType.RESPONSE_BREACHED,
                 summary="First-response SLA deadline breached.",
                 metadata={
-                    "deadline_at": ensure_utc(instance.first_response_deadline_at).isoformat()
+                    "deadline_at": fr_deadline.isoformat()
                 },
                 now=now,
+            )
+            if instance.ticket is not None:
+                emit_sla_event_notification(
+                    session,
+                    ticket=instance.ticket,
+                    event_type=NotificationEventType.INTERNAL_SLA_BREACHED,
+                    dedup_key=f"sla:{instance.id}:first_response_breached",
+                    settings=settings,
+                )
+
+        res_deadline = ensure_utc(instance.resolution_deadline_at)
+        if (
+            instance.resolution_met_at is None
+            and instance.resolution_status == SlaClockStatus.ACTIVE.value
+            and res_deadline - warning_delta <= now < res_deadline
+            and instance.ticket is not None
+        ):
+            emit_sla_event_notification(
+                session,
+                ticket=instance.ticket,
+                event_type=NotificationEventType.INTERNAL_SLA_APPROACHING_BREACH,
+                dedup_key=f"sla:{instance.id}:resolution_warning",
+                settings=settings,
             )
 
         if (
             instance.resolution_met_at is None
             and instance.resolution_status == SlaClockStatus.ACTIVE.value
-            and now >= ensure_utc(instance.resolution_deadline_at)
+            and now >= res_deadline
         ):
             instance.resolution_status = SlaClockStatus.BREACHED.value
             instance.resolution_breached_at = now
@@ -591,10 +634,18 @@ def evaluate_sla_and_escalations_batch(
                 event_type=SlaEventType.RESOLUTION_BREACHED,
                 summary="Resolution SLA deadline breached.",
                 metadata={
-                    "deadline_at": ensure_utc(instance.resolution_deadline_at).isoformat()
+                    "deadline_at": res_deadline.isoformat()
                 },
                 now=now,
             )
+            if instance.ticket is not None:
+                emit_sla_event_notification(
+                    session,
+                    ticket=instance.ticket,
+                    event_type=NotificationEventType.INTERNAL_SLA_BREACHED,
+                    dedup_key=f"sla:{instance.id}:resolution_breached",
+                    settings=settings,
+                )
 
         instance.last_calculated_at = now
 
@@ -675,6 +726,15 @@ def evaluate_sla_and_escalations_batch(
                 },
                 now=now,
             )
+            if instance.ticket is not None:
+                emit_escalation_notification(
+                    session,
+                    escalation=escalation,
+                    ticket=instance.ticket,
+                    event_type=NotificationEventType.INTERNAL_ESCALATION_CREATED,
+                    status_label="created",
+                    settings=settings,
+                )
 
     session.commit()
     return {

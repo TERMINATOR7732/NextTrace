@@ -2611,3 +2611,158 @@ export async function deleteInternalAttachment(
 export function getInternalAttachmentDownloadUrl(ticketId: string, attachmentId: string): string {
   return buildApiUrl(`/internal/tickets/${ticketId}/attachments/${attachmentId}/download`);
 }
+
+// ---------------------------------------------------------------------------
+// M12 Notification & Communication Engine
+// ---------------------------------------------------------------------------
+
+export type NotificationAudience = 'customer' | 'internal';
+
+export type NotificationCategory =
+  | 'ticket_updates'
+  | 'incident_updates'
+  | 'sla_escalations'
+  | 'knowledge_reviews'
+  | 'security_alerts';
+
+export type NotificationChannel = 'in_app' | 'email';
+
+export interface NotificationRead {
+  id: string;
+  organization_id: string | null;
+  audience: NotificationAudience;
+  event_type: string;
+  category: NotificationCategory;
+  channel: NotificationChannel;
+  title: string;
+  safe_summary: string;
+  resource_type: string;
+  resource_id: string | null;
+  resource_path: string | null;
+  is_mandatory: boolean;
+  read_at: string | null;
+  created_at: string;
+}
+
+export interface NotificationListResponse {
+  items: NotificationRead[];
+  total: number;
+  unread_count: number;
+  limit: number;
+  offset: number;
+}
+
+export interface NotificationUnreadCountResponse {
+  unread_count: number;
+}
+
+export interface NotificationMarkAllReadResponse {
+  updated_count: number;
+}
+
+export interface NotificationPreferenceItem {
+  category: NotificationCategory;
+  label: string;
+  description: string;
+  in_app_enabled: boolean;
+  email_enabled: boolean;
+  non_essential_enabled: boolean;
+  is_mandatory: boolean;
+  email_provider_configured: boolean;
+}
+
+export interface NotificationPreferenceListResponse {
+  items: NotificationPreferenceItem[];
+}
+
+export interface NotificationPreferenceUpdateItem {
+  category: NotificationCategory;
+  in_app_enabled: boolean;
+  email_enabled: boolean;
+  non_essential_enabled: boolean;
+}
+
+export interface NotificationDeliveryHealthResponse {
+  pending_count: number;
+  processing_count: number;
+  delivered_count: number;
+  failed_count: number;
+  cancelled_count: number;
+  permanently_failed_count: number;
+  expired_lease_count: number;
+  email_enabled: boolean;
+  email_provider: string;
+  recent_error_codes: string[];
+}
+
+export function listNotifications(
+  params?: { unreadOnly?: boolean; limit?: number; offset?: number },
+  signal?: AbortSignal,
+): Promise<NotificationListResponse> {
+  const qs = new URLSearchParams();
+  if (params?.unreadOnly) qs.set('unread_only', 'true');
+  if (params?.limit !== undefined) qs.set('limit', String(params.limit));
+  if (params?.offset !== undefined) qs.set('offset', String(params.offset));
+  const query = qs.toString();
+  return requestJson<NotificationListResponse>(
+    query ? `/notifications?${query}` : '/notifications',
+    { method: 'GET', signal: signal ?? null },
+  );
+}
+
+export function getUnreadNotificationCount(
+  signal?: AbortSignal,
+): Promise<NotificationUnreadCountResponse> {
+  return requestJson<NotificationUnreadCountResponse>('/notifications/unread-count', {
+    method: 'GET',
+    signal: signal ?? null,
+  });
+}
+
+export async function markNotificationRead(notificationId: string): Promise<NotificationRead> {
+  const csrf = await fetchCsrfToken();
+  return requestJson<NotificationRead>(`/notifications/${notificationId}/read`, {
+    method: 'POST',
+    headers: { [csrf.header_name]: csrf.csrf_token },
+  });
+}
+
+export async function markAllNotificationsRead(): Promise<NotificationMarkAllReadResponse> {
+  const csrf = await fetchCsrfToken();
+  return requestJson<NotificationMarkAllReadResponse>('/notifications/read-all', {
+    method: 'POST',
+    headers: { [csrf.header_name]: csrf.csrf_token },
+  });
+}
+
+export function getNotificationPreferences(
+  signal?: AbortSignal,
+): Promise<NotificationPreferenceListResponse> {
+  return requestJson<NotificationPreferenceListResponse>('/notifications/preferences', {
+    method: 'GET',
+    signal: signal ?? null,
+  });
+}
+
+export async function updateNotificationPreferences(
+  preferences: NotificationPreferenceUpdateItem[],
+): Promise<NotificationPreferenceListResponse> {
+  const csrf = await fetchCsrfToken();
+  return requestJson<NotificationPreferenceListResponse>('/notifications/preferences', {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      [csrf.header_name]: csrf.csrf_token,
+    },
+    body: JSON.stringify({ preferences }),
+  });
+}
+
+export function getInternalNotificationHealth(
+  signal?: AbortSignal,
+): Promise<NotificationDeliveryHealthResponse> {
+  return requestJson<NotificationDeliveryHealthResponse>('/internal/notifications/health', {
+    method: 'GET',
+    signal: signal ?? null,
+  });
+}

@@ -27,11 +27,16 @@ from app.api.v1.endpoints.internal_knowledge import (
 )
 from app.api.v1.endpoints.internal_sla import router as internal_sla_router
 from app.api.v1.endpoints.internal_tickets import router as internal_tickets_router
+from app.api.v1.endpoints.notifications import (
+    internal_notifications_router,
+    notifications_router,
+)
 from app.api.v1.endpoints.tickets import router as tickets_router
 
 api_v1_router = APIRouter()
 api_v1_router.include_router(health_router)
 api_v1_router.include_router(auth_router)
+api_v1_router.include_router(notifications_router)
 api_v1_router.include_router(tickets_router)
 api_v1_router.include_router(customer_attachments_router)
 api_v1_router.include_router(customer_incidents_router)
@@ -43,4 +48,5 @@ api_v1_router.include_router(internal_diagnostics_router)
 api_v1_router.include_router(internal_sla_router)
 api_v1_router.include_router(internal_incidents_router)
 api_v1_router.include_router(internal_knowledge_router)
+api_v1_router.include_router(internal_notifications_router)
 api_v1_router.include_router(agent_router)

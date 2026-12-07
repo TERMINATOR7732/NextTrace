@@ -16,6 +16,7 @@ from app.models.enums import (
     AccountType,
     EscalationStatus,
     EscalationTargetType,
+    NotificationEventType,
     SlaClockStatus,
     SlaEventType,
     SlaMetric,
@@ -47,6 +48,7 @@ from app.schemas.sla import (
     TicketSlaRead,
 )
 from app.services.internal_ticket import list_authorized_support_organization_ids
+from app.services.notification import emit_escalation_notification
 from app.services.sla_calculator import (
     CalendarValidationError,
     ensure_utc,
@@ -702,6 +704,14 @@ def acknowledge_escalation(
                 created_at=now,
             )
         )
+        if inst.ticket is not None:
+            emit_escalation_notification(
+                session,
+                escalation=esc,
+                ticket=inst.ticket,
+                event_type=NotificationEventType.INTERNAL_ESCALATION_UPDATED,
+                status_label="resolved",
+            )
         session.commit()
         session.refresh(esc)
     return _to_escalation_read(esc)
@@ -736,6 +746,14 @@ def resolve_escalation(
                 created_at=now,
             )
         )
+        if inst.ticket is not None:
+            emit_escalation_notification(
+                session,
+                escalation=esc,
+                ticket=inst.ticket,
+                event_type=NotificationEventType.INTERNAL_ESCALATION_UPDATED,
+                status_label="resolved",
+            )
         session.commit()
         session.refresh(esc)
     return _to_escalation_read(esc)

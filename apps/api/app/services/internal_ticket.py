@@ -43,6 +43,11 @@ from app.schemas.internal_ticket import (
     InternalTicketSummary,
     InternalWorkbenchSummaryResponse,
 )
+from app.services.notification import (
+    emit_ticket_assigned,
+    emit_ticket_message_added,
+    emit_ticket_status_changed,
+)
 from app.services.sla_engine import (
     handle_internal_public_reply,
     handle_ticket_priority_change,
@@ -373,6 +378,7 @@ def assign_internal_ticket(
 ) -> InternalTicketDetail:
     """Assign or unassign an eligible active internal engineer on the ticket."""
     previous_assignee_id = ticket.assigned_engineer_user_id
+    assignee: User | None = None
     if assigned_engineer_user_id is not None:
         assignee = UserRepository(session).get_by_id(assigned_engineer_user_id)
         if (
@@ -402,7 +408,7 @@ def assign_internal_ticket(
 
     ticket.updated_at = utc_now()
     repo = TicketRepository(session)
-    repo.add_activity(
+    activity = repo.add_activity(
         tenant_context,
         ticket_id=ticket.id,
         actor_user_id=tenant_context.actor_user_id,
@@ -411,6 +417,12 @@ def assign_internal_ticket(
         summary=summary,
         previous_value=str(previous_assignee_id) if previous_assignee_id else None,
         new_value=str(assigned_engineer_user_id) if assigned_engineer_user_id else None,
+    )
+    emit_ticket_assigned(
+        session,
+        ticket=ticket,
+        assignee=assignee,
+        assignment_seq=str(activity.id),
     )
     session.commit()
     session.expire(ticket)
@@ -521,6 +533,12 @@ def transition_internal_ticket_status(
         new_status=new_status.value,
         actor_user_id=tenant_context.actor_user_id,
     )
+    emit_ticket_status_changed(
+        session,
+        ticket=ticket,
+        new_status=new_status,
+        transition_seq=now.isoformat(),
+    )
     session.commit()
     session.expire(ticket)
     refreshed = repo.get_by_id_for_tenant(tenant_context, ticket.id)
@@ -612,6 +630,12 @@ def add_internal_ticket_message(
             handle_internal_public_reply(
                 session, ticket=ticket, message=message, actor=actor_user
             )
+    emit_ticket_message_added(
+        session,
+        ticket=ticket,
+        message=message,
+        visibility=payload.visibility,
+    )
     session.commit()
 
     messages = repo.list_messages_for_tenant(tenant_context, ticket.id, include_internal=True)

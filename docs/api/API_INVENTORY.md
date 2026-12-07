@@ -1,6 +1,6 @@
 # NextTrace API Inventory
 
-Total registered OpenAPI endpoints: **126**
+Total registered OpenAPI endpoints: **133**
 
 | Method | Route | Domain Tag | Request Schema | Response Codes | Summary |
 | --- | --- | --- | --- | --- | --- |
@@ -57,6 +57,7 @@ Total registered OpenAPI endpoints: **126**
 | `POST` | `/api/v1/internal/knowledge/articles/{article_id}/review` | Internal Knowledge & Runbooks | `ArticleReviewDecisionRequest` | 200, 422 | Post Internal Article Review |
 | `POST` | `/api/v1/internal/knowledge/articles/{article_id}/submit` | Internal Knowledge & Runbooks | `-` | 200, 422 | Post Internal Article Submit |
 | `POST` | `/api/v1/internal/knowledge/articles/{article_id}/supersede` | Internal Knowledge & Runbooks | `ArticleSupersedeRequest` | 200, 422 | Post Internal Article Supersede |
+| `GET` | `/api/v1/internal/notifications/health` | Internal Notifications | `-` | 200 | Inspect notification outbox delivery health (internal admin/manager) |
 | `GET` | `/api/v1/internal/organizations/{organization_id}/sla/calendars` | Internal SLA & Escalations | `-` | 200 | Get Org Calendars |
 | `POST` | `/api/v1/internal/organizations/{organization_id}/sla/calendars` | Internal SLA & Escalations | `BusinessCalendarCreateRequest` | 201, 422 | Post Org Calendar |
 | `PATCH` | `/api/v1/internal/organizations/{organization_id}/sla/calendars/{calendar_id}` | Internal SLA & Escalations | `BusinessCalendarUpdateRequest` | 200, 422 | Patch Org Calendar |
@@ -119,6 +120,12 @@ Total registered OpenAPI endpoints: **126**
 | `PATCH` | `/api/v1/internal/tickets/{ticket_id}/status` | Internal Support Tickets | `InternalTicketStatusRequest` | 200, 422 | Transition ticket workflow status |
 | `GET` | `/api/v1/internal/tickets/{ticket_id}/timeline` | Internal Support Tickets | `-` | 200, 422 | Get paginated chronological investigation and audit timeline |
 | `GET` | `/api/v1/internal/workbench/summary` | Internal Support Tickets | `-` | 200 | Get server-computed PSE workbench queue counts |
+| `GET` | `/api/v1/notifications` | Notifications | `-` | 200, 422 | List authenticated user notifications |
+| `GET` | `/api/v1/notifications/preferences` | Notifications | `-` | 200 | Get notification preferences for the current user |
+| `PUT` | `/api/v1/notifications/preferences` | Notifications | `NotificationPreferenceUpdateRequest` | 200, 422 | Update notification preferences for the current user |
+| `POST` | `/api/v1/notifications/read-all` | Notifications | `-` | 200 | Mark all unread notifications as read |
+| `GET` | `/api/v1/notifications/unread-count` | Notifications | `-` | 200 | Get unread notification count |
+| `POST` | `/api/v1/notifications/{notification_id}/read` | Notifications | `-` | 200, 422 | Mark a notification as read |
 | `GET` | `/api/v1/organizations/{organization_id}/incidents` | Customer Incidents | `-` | 200 | Get Customer Incident Updates |
 | `GET` | `/api/v1/organizations/{organization_id}/knowledge/articles` | Customer Knowledge Base | `-` | 200, 422 | Get Customer Articles |
 | `GET` | `/api/v1/organizations/{organization_id}/knowledge/articles/{article_id}` | Customer Knowledge Base | `-` | 200, 422 | Get Customer Article |

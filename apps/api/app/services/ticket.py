@@ -22,6 +22,7 @@ from app.schemas.ticket import (
     CustomerTicketSummary,
     TicketCreateRequest,
 )
+from app.services.notification import emit_ticket_created
 from app.services.sla_engine import apply_sla_to_ticket
 from app.tenancy.models import TenantContext
 
@@ -119,6 +120,7 @@ def create_customer_ticket(
         created_by_user_id=tenant_context.actor_user_id,
     )
     apply_sla_to_ticket(session, ticket=ticket, actor_user_id=tenant_context.actor_user_id)
+    emit_ticket_created(session, ticket=ticket)
     session.commit()
     session.refresh(ticket)
     return to_customer_ticket_detail(ticket)

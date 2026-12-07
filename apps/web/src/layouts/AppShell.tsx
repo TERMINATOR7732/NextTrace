@@ -27,6 +27,7 @@ import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 
 import { useAuth } from '@/features/auth/AuthContext';
+import { NotificationBell } from '@/features/notifications/NotificationBell';
 import { useTheme } from '@/features/theme/useTheme';
 
 const navLinkBase =
@@ -346,6 +347,7 @@ export function AppShell() {
 
               {user ? (
                 <>
+                  <NotificationBell />
                   <div className="hidden text-right text-xs sm:block">
                     <div className="font-medium text-slate-900 dark:text-slate-100">
                       {user.display_name}

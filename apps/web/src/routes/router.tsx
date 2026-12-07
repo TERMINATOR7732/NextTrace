@@ -6,6 +6,8 @@ import { LoginPage } from '@/features/auth/LoginPage';
 import { ProtectedRoute } from '@/features/auth/ProtectedRoute';
 import { ThemeProvider } from '@/features/theme/ThemeContext';
 import { FoundationOverviewPage } from '@/features/foundation/FoundationOverviewPage';
+import { NotificationPreferencesPage } from '@/features/notifications/NotificationPreferencesPage';
+import { NotificationsInboxPage } from '@/features/notifications/NotificationsInboxPage';
 import { InternalAgentsPage } from '@/features/internal/InternalAgentsPage';
 import { InternalArticleDetailPage } from '@/features/internal/InternalArticleDetailPage';
 import { InternalIncidentDetailPage } from '@/features/internal/InternalIncidentDetailPage';
@@ -74,6 +76,14 @@ export const appRoutes = [
           {
             path: 'portal/knowledge',
             element: <CustomerKnowledgePage />,
+          },
+          {
+            path: 'notifications',
+            element: <NotificationsInboxPage />,
+          },
+          {
+            path: 'notifications/preferences',
+            element: <NotificationPreferencesPage />,
           },
         ],
       },

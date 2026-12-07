@@ -497,3 +497,79 @@ class AttachmentAuditEventType(StrEnum):
     DELETED = "deleted"
     QUARANTINED = "quarantined"
     SCAN_UPDATED = "scan_updated"
+
+
+class NotificationChannel(StrEnum):
+    """Supported notification delivery channels."""
+
+    IN_APP = "in_app"
+    EMAIL = "email"
+
+
+class NotificationAudience(StrEnum):
+    """Strict separation between customer-facing and internal notifications."""
+
+    CUSTOMER = "customer"
+    INTERNAL = "internal"
+
+
+class NotificationCategory(StrEnum):
+    """Configurable notification preference categories."""
+
+    TICKET_UPDATES = "ticket_updates"
+    INCIDENT_UPDATES = "incident_updates"
+    SLA_ESCALATIONS = "sla_escalations"
+    KNOWLEDGE_REVIEWS = "knowledge_reviews"
+    SECURITY_ALERTS = "security_alerts"
+
+
+class NotificationEventType(StrEnum):
+    """Controlled domain event types supported by the notification engine."""
+
+    # Customer-facing events
+    TICKET_CREATED = "ticket.created"
+    TICKET_REPLY_RECEIVED = "ticket.reply_received"
+    TICKET_STATUS_CHANGED = "ticket.status_changed"
+    TICKET_ENGINEER_ASSIGNED = "ticket.engineer_assigned"
+    TICKET_RESOLVED = "ticket.resolved"
+    TICKET_CLOSED = "ticket.closed"
+    TICKET_CUSTOMER_ACTION_REQUESTED = "ticket.customer_action_requested"
+    INCIDENT_CUSTOMER_ANNOUNCEMENT = "incident.customer_announcement"
+    INCIDENT_CUSTOMER_UPDATE = "incident.customer_update"
+
+    # Internal support events
+    INTERNAL_TICKET_ASSIGNED = "internal.ticket_assigned"
+    INTERNAL_TICKET_UNASSIGNED_CREATED = "internal.ticket_unassigned_created"
+    INTERNAL_TICKET_CUSTOMER_REPLY = "internal.ticket_customer_reply"
+    INTERNAL_SLA_APPROACHING_BREACH = "internal.sla_approaching_breach"
+    INTERNAL_SLA_BREACHED = "internal.sla_breached"
+    INTERNAL_ESCALATION_CREATED = "internal.escalation_created"
+    INTERNAL_ESCALATION_UPDATED = "internal.escalation_updated"
+    INTERNAL_INCIDENT_CREATED = "internal.incident_created"
+    INTERNAL_INCIDENT_SEVERITY_CHANGED = "internal.incident_severity_changed"
+    INTERNAL_INCIDENT_ACTION_REQUIRED = "internal.incident_action_required"
+    INTERNAL_KNOWLEDGE_REVIEW_ASSIGNED = "internal.knowledge_review_assigned"
+    INTERNAL_RUNBOOK_REVIEW_ASSIGNED = "internal.runbook_review_assigned"
+
+    # Mandatory security-critical notifications
+    SECURITY_ALERT = "security.alert"
+
+
+class OutboxDeliveryState(StrEnum):
+    """Transactional outbox processing states."""
+
+    PENDING = "pending"
+    PROCESSING = "processing"
+    DELIVERED = "delivered"
+    FAILED = "failed"
+    CANCELLED = "cancelled"
+    PERMANENTLY_FAILED = "permanently_failed"
+
+
+class DeliveryAttemptOutcome(StrEnum):
+    """Outcome recorded for each individual delivery attempt."""
+
+    DELIVERED = "delivered"
+    ACCEPTED = "accepted"
+    FAILED = "failed"
+    CANCELLED = "cancelled"

@@ -2,13 +2,13 @@
 
 ## Scope
 
-- **ORM Tables Inspected**: 55 tables in `Base.metadata` across `apps/api/app/models/`.
-- **Organization-Owned Tables**: 30 tables with an `organization_id` column (24 non-nullable `organization_id`, 6 nullable `organization_id` for global-or-org Knowledge/Runbook entities).
-- **Alembic Migrations**: 14 revisions (`20261203_0001` through `20261207_0014`), single linear head (`20261207_0014`).
+- **ORM Tables Inspected**: 60 tables in `Base.metadata` across `apps/api/app/models/`.
+- **Organization-Owned / RLS-Protected Tables**: 35 tables with `ENABLE ROW LEVEL SECURITY` and `FORCE ROW LEVEL SECURITY` across migrations (30 `organization_id`-scoped tables from M01-M11 plus 5 M12 notification tables scoped by `organization_id`/`recipient_user_id` or `user_id`).
+- **Alembic Migrations**: 15 revisions (`20261203_0001` through `20261207_0015`), single linear head (`20261207_0015`).
 
 ## RLS Coverage Verification
 
-All 30 `organization_id`-scoped tables have `ENABLE ROW LEVEL SECURITY`, `FORCE ROW LEVEL SECURITY`, and tenant isolation policies (`app.current_organization_id`) defined in the Alembic migrations:
+All tenant-owned and user-notification tables have `ENABLE ROW LEVEL SECURITY`, `FORCE ROW LEVEL SECURITY`, and isolation policies (`app.current_organization_id` / `app.current_user_id`) defined in the Alembic migrations:
 
 - `20261203_0004`: `organization_memberships`, `organization_support_grants`
 - `20261203_0005`: `tickets`, `customer_ticket_events`
@@ -20,6 +20,7 @@ All 30 `organization_id`-scoped tables have `ENABLE ROW LEVEL SECURITY`, `FORCE 
 - `20261204_0012`: `incident_organizations`, `incident_ticket_links`, `incident_evidence_links`, `incident_customer_updates`, `problem_ticket_links`, `problem_evidence_links`
 - `20261205_0013`: `knowledge_articles`, `knowledge_article_links`, `knowledge_article_feedback`, `runbooks`, `runbook_links`, `runbook_execution_sessions` (nullable `organization_id IS NULL OR organization_id = current_setting('app.current_organization_id', true)::uuid`)
 - `20261207_0014`: `file_attachments`, `attachment_audit_events`
+- `20261207_0015`: `notifications`, `notification_outbox` (`app.current_organization_id` / `app.current_user_id`), `notification_delivery_attempts` (`app.current_organization_id`), `notification_preferences`, `notification_preference_audit_events` (`app.current_user_id`)
 
 ## Transaction-Local Context
 
@@ -27,7 +28,7 @@ All 30 `organization_id`-scoped tables have `ENABLE ROW LEVEL SECURITY`, `FORCE 
 
 ## Offline Migration Verification & Live Limitations
 
-- `alembic history`: clean linear chain `<base> -> 20261207_0014 (head)`.
+- `alembic history`: clean linear chain `<base> -> 20261207_0015 (head)`.
 - `alembic upgrade head --sql`: exited `0`.
-- `alembic downgrade 20261207_0014:base --sql`: exited `0`.
+- `alembic downgrade 20261207_0015:base --sql`: exited `0`.
 - **Limitation**: Live PostgreSQL RLS enforcement tests in `apps/api/tests/test_database.py` (3 tests) were **skipped** because PostgreSQL / `TEST_DATABASE_URL` is not available in this local environment.

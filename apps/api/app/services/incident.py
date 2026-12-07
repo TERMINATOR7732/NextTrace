@@ -14,6 +14,7 @@ from app.models.enums import (
     IncidentEventType,
     IncidentSeverity,
     IncidentStatus,
+    NotificationEventType,
     PostIncidentReviewStatus,
     ProblemEventType,
     ProblemStatus,
@@ -71,6 +72,10 @@ from app.schemas.incident import (
 from app.services.internal_ticket import (
     list_authorized_support_organization_ids,
     resolve_ticket_in_authorized_scope,
+)
+from app.services.notification import (
+    emit_incident_customer_update,
+    emit_incident_internal_event,
 )
 from app.tenancy.models import TenantContext
 
@@ -584,6 +589,12 @@ def create_incident(
             "organization_ids": [str(org_id) for org_id in unique_org_ids],
         },
     )
+    emit_incident_internal_event(
+        db,
+        incident=incident,
+        event_type=NotificationEventType.INTERNAL_INCIDENT_CREATED,
+        dedup_key=f"incident:{incident.id}:created",
+    )
     db.commit()
     incident, authorized_orgs = _get_authorized_incident(db, user=user, incident_id=incident.id)
     return build_incident_detail(db, incident=incident, authorized_orgs=authorized_orgs)
@@ -806,6 +817,12 @@ def change_incident_severity(
         summary=f"Severity changed from {previous} to {payload.severity.value}",
         body=payload.reason,
         metadata={"from_severity": previous, "to_severity": payload.severity.value},
+    )
+    emit_incident_internal_event(
+        db,
+        incident=incident,
+        event_type=NotificationEventType.INTERNAL_INCIDENT_SEVERITY_CHANGED,
+        dedup_key=f"incident:{incident.id}:severity:{payload.severity.value}:{_utc_now().isoformat()}",
     )
     db.commit()
     incident, authorized_orgs = _get_authorized_incident(db, user=user, incident_id=incident.id)
@@ -1102,6 +1119,13 @@ def publish_incident_customer_update(
         summary=f"Published customer update: {payload.title.strip()}",
         body=payload.body.strip(),
         metadata={"organization_ids": [str(org_id) for org_id in target_orgs]},
+    )
+    emit_incident_customer_update(
+        db,
+        incident=incident,
+        organization_ids=target_orgs,
+        update_seq=now.isoformat(),
+        is_announcement=(incident.status in {"declared", "investigating"}),
     )
     db.commit()
     incident, authorized_orgs = _get_authorized_incident(db, user=user, incident_id=incident.id)

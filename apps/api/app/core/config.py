@@ -72,6 +72,22 @@ class Settings(BaseSettings):
     attachment_max_count_per_evidence: int = Field(default=10, ge=1, le=50)
     attachment_require_av_scan: bool = False
 
+    # M12 Notification & Communication Engine
+    notification_email_enabled: bool = False
+    notification_email_provider: Literal["disabled", "local_dev", "smtp"] = "disabled"
+    notification_smtp_host: str | None = None
+    notification_smtp_port: int = Field(default=587, ge=1, le=65535)
+    notification_smtp_username: str | None = None
+    notification_smtp_password: str | None = None
+    notification_smtp_use_tls: bool = True
+    notification_smtp_from_address: str = "noreply@nexttrace.local"
+    notification_smtp_timeout_seconds: float = Field(default=10.0, ge=1.0, le=60.0)
+    notification_worker_batch_size: int = Field(default=50, ge=1, le=500)
+    notification_worker_poll_interval_seconds: int = Field(default=15, ge=1, le=300)
+    notification_worker_lease_seconds: int = Field(default=60, ge=10, le=600)
+    notification_worker_max_attempts: int = Field(default=5, ge=1, le=20)
+    notification_sla_warning_minutes: int = Field(default=30, ge=1, le=1440)
+
     @field_validator("api_v1_prefix", "session_cookie_path")
     @classmethod
     def validate_path_prefix(cls, value: str) -> str:

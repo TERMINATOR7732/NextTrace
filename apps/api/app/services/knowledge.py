@@ -79,6 +79,7 @@ from app.services.internal_ticket import (
     list_authorized_support_organization_ids,
     resolve_ticket_in_authorized_scope,
 )
+from app.services.notification import emit_knowledge_review_requested
 from app.tenancy.models import TenantContext
 
 
@@ -552,6 +553,15 @@ def submit_article_for_review(
         actor_user_id=user.id,
         event_type=KnowledgeEventType.SUBMITTED,
         summary=f"Submitted v{latest.version_number} for review",
+    )
+    emit_knowledge_review_requested(
+        db,
+        resource_type="knowledge_article",
+        resource_id=article.id,
+        reference=article.reference,
+        organization_id=article.organization_id,
+        submitter_id=user.id,
+        revision_number=latest.version_number,
     )
     db.commit()
     db.expire_all()
@@ -1461,6 +1471,15 @@ def submit_runbook_for_review(
         actor_user_id=user.id,
         event_type=KnowledgeEventType.SUBMITTED,
         summary=f"Submitted v{latest.version_number} for review",
+    )
+    emit_knowledge_review_requested(
+        db,
+        resource_type="runbook",
+        resource_id=rb.id,
+        reference=rb.reference,
+        organization_id=rb.organization_id,
+        submitter_id=user.id,
+        revision_number=latest.version_number,
     )
     db.commit()
     db.expire_all()
