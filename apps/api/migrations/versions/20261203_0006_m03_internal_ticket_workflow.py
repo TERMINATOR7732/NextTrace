@@ -187,5 +187,5 @@ def downgrade() -> None:
     op.drop_table("ticket_messages")
 
     op.drop_index("ix_tickets_org_priority_created_at", table_name="tickets")
-    op.drop_constraint("ck_tickets_priority_valid", "tickets", type_="check")
+    op.drop_constraint(op.f("ck_tickets_priority_valid"), "tickets", type_="check")
     op.drop_column("tickets", "priority")

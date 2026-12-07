@@ -85,7 +85,7 @@ def upgrade() -> None:
     )
 
     op.drop_constraint(
-        "ck_diagnostic_agent_jobs_status_valid",
+        op.f("ck_diagnostic_agent_jobs_status_valid"),
         "diagnostic_agent_jobs",
         type_="check",
     )
@@ -100,7 +100,7 @@ def upgrade() -> None:
     )
 
     op.drop_constraint(
-        "ck_ticket_activity_events_event_type_valid",
+        op.f("ck_ticket_activity_events_event_type_valid"),
         "ticket_activity_events",
         type_="check",
     )
@@ -192,7 +192,7 @@ def downgrade() -> None:
     op.drop_table("organization_diagnostic_target_policies")
 
     op.drop_constraint(
-        "ck_ticket_activity_events_event_type_valid",
+        op.f("ck_ticket_activity_events_event_type_valid"),
         "ticket_activity_events",
         type_="check",
     )
@@ -208,7 +208,7 @@ def downgrade() -> None:
     )
 
     op.drop_constraint(
-        "ck_diagnostic_agent_jobs_status_valid",
+        op.f("ck_diagnostic_agent_jobs_status_valid"),
         "diagnostic_agent_jobs",
         type_="check",
     )

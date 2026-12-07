@@ -19,7 +19,7 @@ depends_on: str | Sequence[str] | None = None
 def upgrade() -> None:
     """Create investigation_evidence with FORCE RLS and extend activity event types."""
     op.drop_constraint(
-        "ck_ticket_activity_events_event_type_valid",
+        op.f("ck_ticket_activity_events_event_type_valid"),
         "ticket_activity_events",
         type_="check",
     )
@@ -134,7 +134,7 @@ def downgrade() -> None:
     op.drop_table("investigation_evidence")
 
     op.drop_constraint(
-        "ck_ticket_activity_events_event_type_valid",
+        op.f("ck_ticket_activity_events_event_type_valid"),
         "ticket_activity_events",
         type_="check",
     )
