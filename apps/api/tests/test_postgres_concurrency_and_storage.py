@@ -277,6 +277,7 @@ def test_pg_outbox_for_update_skip_locked_and_lease_recovery() -> None:
             outbox.lease_expires_at = utc_now() - timedelta(minutes=2)
             s.commit()
 
+            set_postgres_tenant_context(s, organization_id=org_id, actor_user_id=user_id)
             rec = process_outbox_batch(s, settings=settings, worker_id="pg-recovery")
             assert rec["claimed"] == 1
             assert rec["delivered"] == 1
@@ -483,7 +484,9 @@ def test_pg_attachment_storage_commit_compensation_and_delete(tmp_path: Path) ->
                 storage=storage,
             )
             s.commit()
-            obj_file = (tmp_path / "attachments" / att.object_key).resolve()
+            db_att = s.get(FileAttachment, att.id)
+            assert db_att is not None
+            obj_file = (tmp_path / "attachments" / db_att.object_key).resolve()
             assert obj_file.exists()
             att_id = att.id
 

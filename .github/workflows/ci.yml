@@ -156,7 +156,7 @@ jobs:
           PGPASSWORD: postgres_ci_password
         run: |
           psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 <<'SQL'
-          CREATE ROLE nexttrace_owner LOGIN PASSWORD 'owner_ci_pass' NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
+          CREATE ROLE nexttrace_owner LOGIN PASSWORD 'owner_ci_pass' NOSUPERUSER NOCREATEDB NOCREATEROLE BYPASSRLS;
           CREATE ROLE nexttrace_app LOGIN PASSWORD 'app_ci_pass' NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
           CREATE DATABASE nexttrace_test OWNER nexttrace_owner;
           SQL

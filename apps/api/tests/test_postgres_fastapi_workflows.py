@@ -15,7 +15,6 @@ from app.models.enums import (
     AccountType,
     EvidenceCategory,
     EvidenceClassification,
-    EvidenceVisibility,
     MembershipStatus,
     OrganizationStatus,
     RoleKey,
@@ -257,8 +256,8 @@ def test_pg_end_to_end_fastapi_tenant_isolation_and_notifications(tmp_path: Path
                     "title": "PG Heap Dump Summary",
                     "category": EvidenceCategory.LOG_EXCERPT.value,
                     "classification": EvidenceClassification.RELEVANT.value,
-                    "visibility": EvidenceVisibility.INTERNAL_ONLY.value,
-                    "summary": "Internal heap pressure notes",
+                    "description": "Internal heap pressure notes",
+                    "content": "Heap usage 94% on worker-2",
                 },
             )
             assert ev_res.status_code == 201
