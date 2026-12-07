@@ -256,7 +256,7 @@ def test_pg_end_to_end_fastapi_tenant_isolation_and_notifications(tmp_path: Path
                 json={
                     "title": "PG Heap Dump Summary",
                     "category": EvidenceCategory.LOG_EXCERPT.value,
-                    "classification": EvidenceClassification.CONFIDENTIAL.value,
+                    "classification": EvidenceClassification.RELEVANT.value,
                     "visibility": EvidenceVisibility.INTERNAL_ONLY.value,
                     "summary": "Internal heap pressure notes",
                 },

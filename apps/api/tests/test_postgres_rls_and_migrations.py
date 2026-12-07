@@ -134,11 +134,7 @@ def test_pg_migrations_roundtrip_and_catalog_rls_audit() -> None:
                 for name, table in Base.metadata.tables.items()
                 if "organization_id" in table.c
             }
-            expected_org_rls = set(ALL_RLS_TABLES) - {
-                "notification_preferences",
-                "notification_preference_audit_events",
-            }
-            assert org_owned_orm == expected_org_rls
+            assert org_owned_orm == set(ALL_RLS_TABLES)
 
             rls_rows = conn.execute(
                 text(
@@ -423,7 +419,7 @@ def test_pg_grant_revocation_expiration_and_no_self_grant() -> None:
         )
         db.commit()
 
-        set_postgres_actor_context(db, actor_user_id=pse.id)
+        set_postgres_tenant_context(db, organization_id=org.id, actor_user_id=admin.id)
         revoked = revoke_internal_support_access(
             db, grant_id=grant.id, revoked_by_user_id=admin.id
         )

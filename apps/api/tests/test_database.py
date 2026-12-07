@@ -122,9 +122,10 @@ def test_alembic_upgrade_downgrade_roundtrip_when_test_database_url_is_provided(
     from sqlalchemy import create_engine, inspect, text
 
     api_root = Path(__file__).resolve().parents[1]
+    admin_url = os.getenv("TEST_ADMIN_DATABASE_URL") or test_db_url
     alembic_cfg = Config(str(api_root / "alembic.ini"))
     alembic_cfg.set_main_option("script_location", str(api_root / "migrations"))
-    alembic_cfg.set_main_option("sqlalchemy.url", test_db_url)
+    alembic_cfg.set_main_option("sqlalchemy.url", admin_url)
 
     command.upgrade(alembic_cfg, "head")
     engine = create_engine(test_db_url)

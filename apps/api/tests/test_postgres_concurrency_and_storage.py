@@ -182,7 +182,8 @@ def test_pg_outbox_for_update_skip_locked_and_lease_recovery() -> None:
                     status=MembershipStatus.ACTIVE,
                 ),
             )
-            enqueue_notifications(
+            set_postgres_tenant_context(s, organization_id=org.id, actor_user_id=user.id)
+            c1 = enqueue_notifications(
                 s,
                 event_type=NotificationEventType.TICKET_CREATED,
                 recipients=[user],
@@ -193,7 +194,7 @@ def test_pg_outbox_for_update_skip_locked_and_lease_recovery() -> None:
                 template_vars={"reference": "NT-SKIP1"},
                 settings=settings,
             )
-            enqueue_notifications(
+            c2 = enqueue_notifications(
                 s,
                 event_type=NotificationEventType.TICKET_CREATED,
                 recipients=[user],
@@ -204,6 +205,7 @@ def test_pg_outbox_for_update_skip_locked_and_lease_recovery() -> None:
                 template_vars={"reference": "NT-SKIP2"},
                 settings=settings,
             )
+            assert c1 == 1 and c2 == 1
             s.commit()
             org_id, user_id = org.id, user.id
 
@@ -448,19 +450,37 @@ def test_pg_attachment_storage_commit_compensation_and_delete(tmp_path: Path) ->
             s.commit()
             org_id, cust_id, pse_id, ticket_id = org.id, cust.id, pse.id, tkt.id
 
+        cust_ctx = TenantContext(
+            organization_id=org_id,
+            actor_user_id=cust_id,
+            actor_account_type=AccountType.CUSTOMER,
+            access_kind=TenantAccessKind.CUSTOMER_MEMBERSHIP,
+            effective_role_key=RoleKey.CUSTOMER_USER,
+            permissions=frozenset({"customer.tickets.create", "customer.tickets.read"}),
+            membership_id=uuid.uuid4(),
+        )
+        pse_ctx = TenantContext(
+            organization_id=org_id,
+            actor_user_id=pse_id,
+            actor_account_type=AccountType.INTERNAL,
+            access_kind=TenantAccessKind.INTERNAL_SUPPORT_GRANT,
+            effective_role_key=RoleKey.PRODUCT_SUPPORT_ENGINEER,
+            permissions=frozenset({"support.tickets.manage", "support.internal_notes.read"}),
+            support_grant_id=uuid.uuid4(),
+        )
+
         # 1. Valid upload commits DB row and persists file on disk
         with factory() as s:
             set_postgres_tenant_context(s, organization_id=org_id, actor_user_id=cust_id)
             att = upload_customer_ticket_attachment(
                 s,
-                storage=storage,
-                settings=settings,
-                organization_id=org_id,
+                tenant_context=cust_ctx,
                 ticket_id=ticket_id,
-                actor_user_id=cust_id,
                 raw_filename="pg-trace.log",
                 declared_content_type="text/plain",
                 file_obj=io.BytesIO(b"2026-12-07T12:00:00Z OK\n"),
+                settings=settings,
+                storage=storage,
             )
             s.commit()
             obj_file = (tmp_path / "attachments" / att.object_key).resolve()
@@ -476,14 +496,13 @@ def test_pg_attachment_storage_commit_compensation_and_delete(tmp_path: Path) ->
             ):
                 upload_customer_ticket_attachment(
                     s,
-                    storage=storage,
-                    settings=settings,
-                    organization_id=org_id,
+                    tenant_context=cust_ctx,
                     ticket_id=ticket_id,
-                    actor_user_id=cust_id,
                     raw_filename="orphan-check.log",
                     declared_content_type="text/plain",
                     file_obj=io.BytesIO(b"should be cleaned up\n"),
+                    settings=settings,
+                    storage=storage,
                 )
             # Only the first attachment's file remains on disk (zero orphans)
             all_files = [p for p in (tmp_path / "attachments").rglob("*") if p.is_file()]
@@ -496,10 +515,10 @@ def test_pg_attachment_storage_commit_compensation_and_delete(tmp_path: Path) ->
             assert tkt_ref is not None
             delete_internal_attachment(
                 s,
-                storage=storage,
+                tenant_context=pse_ctx,
                 ticket=tkt_ref,
                 attachment_id=att_id,
-                actor_user_id=pse_id,
+                storage=storage,
             )
             s.commit()
             row = s.get(FileAttachment, att_id)
