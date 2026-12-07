@@ -121,9 +121,11 @@ def create_customer_ticket(
     )
     apply_sla_to_ticket(session, ticket=ticket, actor_user_id=tenant_context.actor_user_id)
     emit_ticket_created(session, ticket=ticket)
-    session.commit()
+    session.flush()
     session.refresh(ticket)
-    return to_customer_ticket_detail(ticket)
+    detail = to_customer_ticket_detail(ticket)
+    session.commit()
+    return detail
 
 
 def list_customer_tickets(

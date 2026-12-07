@@ -90,7 +90,7 @@ def upgrade() -> None:
         type_="check",
     )
     op.create_check_constraint(
-        "ck_diagnostic_agent_jobs_status_valid",
+        op.f("ck_diagnostic_agent_jobs_status_valid"),
         "diagnostic_agent_jobs",
         "status IN ("
         "'pending', 'queued', 'claimed', 'validating', 'running', 'delivered', "
@@ -105,7 +105,7 @@ def upgrade() -> None:
         type_="check",
     )
     op.create_check_constraint(
-        "ck_ticket_activity_events_event_type_valid",
+        op.f("ck_ticket_activity_events_event_type_valid"),
         "ticket_activity_events",
         "event_type IN ("
         "'ticket_created', 'ticket_assigned', 'ticket_reassigned', "
@@ -197,7 +197,7 @@ def downgrade() -> None:
         type_="check",
     )
     op.create_check_constraint(
-        "ck_ticket_activity_events_event_type_valid",
+        op.f("ck_ticket_activity_events_event_type_valid"),
         "ticket_activity_events",
         "event_type IN ("
         "'ticket_created', 'ticket_assigned', 'ticket_reassigned', "
@@ -213,7 +213,7 @@ def downgrade() -> None:
         type_="check",
     )
     op.create_check_constraint(
-        "ck_diagnostic_agent_jobs_status_valid",
+        op.f("ck_diagnostic_agent_jobs_status_valid"),
         "diagnostic_agent_jobs",
         "status IN ('pending', 'delivered', 'expired', 'rejected')",
     )

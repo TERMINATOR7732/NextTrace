@@ -149,7 +149,7 @@ def test_alembic_upgrade_downgrade_roundtrip_when_test_database_url_is_provided(
             role_count = conn.execute(text("SELECT COUNT(*) FROM roles")).scalar_one()
             perm_count = conn.execute(text("SELECT COUNT(*) FROM permissions")).scalar_one()
             assert role_count == 5
-            assert perm_count == 21
+            assert perm_count == 30
     finally:
         engine.dispose()
 

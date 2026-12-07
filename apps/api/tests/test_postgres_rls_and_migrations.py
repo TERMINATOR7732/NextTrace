@@ -425,7 +425,7 @@ def test_pg_grant_revocation_expiration_and_no_self_grant() -> None:
 
         set_postgres_actor_context(db, actor_user_id=pse.id)
         revoked = revoke_internal_support_access(
-            db, grant_id=grant.id, revoked_by_user_id=admin.id, reason="Done"
+            db, grant_id=grant.id, revoked_by_user_id=admin.id
         )
         assert revoked.revoked_at is not None
         db.commit()

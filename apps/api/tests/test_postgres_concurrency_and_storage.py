@@ -53,7 +53,7 @@ from app.tenancy.context import (
     get_current_tenant_context,
     set_postgres_tenant_context,
 )
-from app.tenancy.models import TenantContext
+from app.tenancy.models import TenantAccessKind, TenantContext
 from sqlalchemy import create_engine, select, text
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -128,6 +128,7 @@ def test_pg_connection_pool_isolation_and_context_cleanup() -> None:
                         actor_user_id=user_a_id,
                         actor_account_type=AccountType.CUSTOMER,
                         organization_id=org_a_id,
+                        access_kind=TenantAccessKind.CUSTOMER_MEMBERSHIP,
                         membership_id=uuid.uuid4(),
                         effective_role_key=RoleKey.CUSTOMER_USER,
                         permissions=frozenset(),
@@ -221,6 +222,7 @@ def test_pg_outbox_for_update_skip_locked_and_lease_recovery() -> None:
     def worker1() -> None:
         try:
             with admin_factory() as s1:
+                set_postgres_tenant_context(s1, organization_id=org_id, actor_user_id=user_id)
                 items = claim_outbox_batch(s1, worker_id="pg-w1", batch_size=1)
                 claimed_by_w1.extend(i.id for i in items)
                 w1_claimed_event.set()
@@ -236,6 +238,7 @@ def test_pg_outbox_for_update_skip_locked_and_lease_recovery() -> None:
         try:
             assert w1_claimed_event.wait(timeout=10)
             with admin_factory() as s2:
+                set_postgres_tenant_context(s2, organization_id=org_id, actor_user_id=user_id)
                 items = claim_outbox_batch(s2, worker_id="pg-w2", batch_size=2)
                 claimed_by_w2.extend(i.id for i in items)
                 for item in items:
@@ -400,9 +403,7 @@ def test_pg_attachment_storage_commit_compensation_and_delete(tmp_path: Path) ->
     ensure_migrated_head(admin_url)
     reset_database_data(admin_url)
     settings = make_pg_settings(app_url, local_attachment_root=str(tmp_path / "attachments"))
-    storage = LocalFilesystemStorageProvider(
-        root_dir=tmp_path / "attachments", allow_relative=False
-    )
+    storage = LocalFilesystemStorageProvider(root_dir=tmp_path / "attachments")
 
     with pg_engine_and_factory(app_url) as (_, factory):
         with factory() as s:

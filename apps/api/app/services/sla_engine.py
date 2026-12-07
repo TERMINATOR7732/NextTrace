@@ -553,7 +553,7 @@ def evaluate_sla_and_escalations_batch(
 
     # PostgreSQL concurrent safety: skip rows locked by another worker
     if session.bind is not None and session.bind.dialect.name == "postgresql":
-        stmt = stmt.with_for_update(skip_locked=True)
+        stmt = stmt.with_for_update(skip_locked=True, of=TicketSlaInstance)
 
     instances = list(session.scalars(stmt).all())
     breaches_recorded = 0
