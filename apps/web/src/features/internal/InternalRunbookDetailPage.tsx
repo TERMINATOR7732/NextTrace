@@ -1,7 +1,10 @@
 import { Play, ShieldAlert } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 
+import { Button, ButtonLink } from '@/components/ui/Button';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { ErrorAlert, LoadingState } from '@/components/ui/StatePanel';
 import { useAuth } from '@/features/auth/AuthContext';
 import {
   getInternalRunbookDetail,
@@ -44,15 +47,11 @@ export function InternalRunbookDetailPage() {
   }, [runbookId]);
 
   if (loading && !runbook) {
-    return <div className="p-6 text-sm text-slate-500">Loading runbook...</div>;
+    return <LoadingState label="Loading runbook..." />;
   }
 
   if (!runbook) {
-    return (
-      <div className="rounded-md border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
-        {error ?? 'Runbook not found.'}
-      </div>
-    );
+    return <ErrorAlert title="Runbook not found" message={error ?? 'Runbook not found.'} />;
   }
 
   const latest = runbook.revisions[0];
@@ -69,43 +68,43 @@ export function InternalRunbookDetailPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+      <PageHeader
+        title={runbook.title}
+        description={runbook.description}
+        breadcrumbs={[
+          { label: 'PSE Workbench', to: '/internal' },
+          { label: 'Runbooks', to: '/internal/runbooks' },
+          { label: runbook.reference },
+        ]}
+        meta={
+          <p className="font-mono text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
             {runbook.reference} · v{runbook.latest_version_number} ({runbook.latest_status})
           </p>
-          <h1 className="mt-1 text-2xl font-semibold text-slate-900">{runbook.title}</h1>
-          <p className="mt-1 text-sm text-slate-600">{runbook.description}</p>
-        </div>
-        <div className="flex gap-2">
-          {canExecute && runbook.current_published_revision_id && (
-            <button
-              type="button"
-              onClick={() => void handleStartSession()}
-              className="inline-flex items-center gap-2 rounded-md bg-emerald-700 px-3.5 py-2 text-sm font-medium text-white hover:bg-emerald-800"
-            >
-              <Play className="h-4 w-4" />
-              Start Execution Session
-            </button>
-          )}
-          <Link
-            to="/internal/runbooks"
-            className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700"
-          >
-            Back
-          </Link>
-        </div>
-      </div>
+        }
+        actions={
+          <>
+            {canExecute && runbook.current_published_revision_id && (
+              <button
+                type="button"
+                onClick={() => void handleStartSession()}
+                className="inline-flex items-center gap-2 rounded-md bg-emerald-700 px-3.5 py-2 text-sm font-medium text-white transition-colors hover:bg-emerald-800"
+              >
+                <Play className="h-4 w-4" aria-hidden="true" />
+                Start Execution Session
+              </button>
+            )}
+            <ButtonLink to="/internal/runbooks" variant="secondary" size="md">
+              Back
+            </ButtonLink>
+          </>
+        }
+      />
 
-      {error && (
-        <div className="rounded-md border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
-          {error}
-        </div>
-      )}
+      {error && <ErrorAlert title="Runbook error" message={error} />}
 
       {latest?.safety_warnings && (
-        <div className="flex items-start gap-2.5 rounded-md border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-          <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
+        <div className="flex items-start gap-2.5 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
+          <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <div>
             <p className="font-semibold">Safety Warnings</p>
             <p className="mt-1">{latest.safety_warnings}</p>
@@ -114,28 +113,35 @@ export function InternalRunbookDetailPage() {
       )}
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <section className="space-y-3 rounded-lg border border-slate-200 bg-white p-5 shadow-sm lg:col-span-2">
-          <h2 className="text-base font-semibold text-slate-900">
+        <section className="space-y-3 rounded-lg border border-slate-200 bg-white p-5 lg:col-span-2 dark:border-slate-800 dark:bg-slate-900">
+          <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
             Ordered Procedure Steps ({latest?.steps.length ?? 0})
           </h2>
           <ol className="space-y-3">
             {latest?.steps.map((step) => (
-              <li key={step.id} className="rounded border border-slate-200 bg-slate-50 p-4">
+              <li
+                key={step.id}
+                className="rounded-md border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-800/50"
+              >
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold uppercase text-slate-600">
-                    Step {step.step_order} · {step.step_type.replace(/_/g, ' ')}
+                  <span className="font-semibold uppercase text-slate-600 dark:text-slate-400">
+                    Step <span className="font-mono">{step.step_order}</span> ·{' '}
+                    {step.step_type.replace(/_/g, ' ')}
                   </span>
-                  <span className="text-slate-500">
+                  <span className="text-slate-500 dark:text-slate-400">
                     {step.is_mandatory ? 'Mandatory' : 'Optional'}
                   </span>
                 </div>
-                <p className="mt-1 font-medium text-slate-900">{step.title}</p>
-                <p className="mt-1 whitespace-pre-wrap text-sm text-slate-700">
+                <p className="mt-1 font-medium text-slate-900 dark:text-slate-100">{step.title}</p>
+                <p className="mt-1 whitespace-pre-wrap text-sm text-slate-700 dark:text-slate-300">
                   {step.instructions}
                 </p>
                 {step.expected_result && (
-                  <p className="mt-2 text-xs text-slate-600">
-                    <span className="font-medium">Expected result:</span> {step.expected_result}
+                  <p className="mt-2 text-xs text-slate-600 dark:text-slate-400">
+                    <span className="font-medium text-slate-800 dark:text-slate-200">
+                      Expected result:
+                    </span>{' '}
+                    {step.expected_result}
                   </p>
                 )}
               </li>
@@ -144,20 +150,23 @@ export function InternalRunbookDetailPage() {
         </section>
 
         <aside className="space-y-4">
-          <section className="space-y-3 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-            <h2 className="text-sm font-semibold text-slate-900">Review & Publication</h2>
+          <section className="space-y-3 rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Review &amp; Publication
+            </h2>
             {canManage && latest?.status === 'draft' && (
-              <button
-                type="button"
+              <Button
+                variant="primary"
+                size="md"
+                className="w-full"
                 onClick={() =>
                   void submitInternalRunbook(runbook.id)
                     .then(setRunbook)
                     .catch((e) => setError((e as Error).message))
                 }
-                className="w-full rounded-md bg-slate-900 px-3 py-2 text-sm font-medium text-white"
               >
                 Submit for Review
-              </button>
+              </Button>
             )}
             {canReview && latest?.status === 'in_review' && (
               <div className="flex gap-2">
@@ -168,21 +177,22 @@ export function InternalRunbookDetailPage() {
                       .then(setRunbook)
                       .catch((e) => setError((e as Error).message))
                   }
-                  className="flex-1 rounded-md bg-emerald-700 px-3 py-1.5 text-sm font-medium text-white"
+                  className="flex-1 rounded-md bg-emerald-700 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-emerald-800"
                 >
                   Approve
                 </button>
-                <button
-                  type="button"
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  className="flex-1"
                   onClick={() =>
                     void reviewInternalRunbook(runbook.id, { decision: 'rejected' })
                       .then(setRunbook)
                       .catch((e) => setError((e as Error).message))
                   }
-                  className="flex-1 rounded-md bg-rose-700 px-3 py-1.5 text-sm font-medium text-white"
                 >
                   Reject
-                </button>
+                </Button>
               </div>
             )}
             {canReview && latest?.status === 'approved' && (
@@ -193,24 +203,27 @@ export function InternalRunbookDetailPage() {
                     .then(setRunbook)
                     .catch((e) => setError((e as Error).message))
                 }
-                className="w-full rounded-md bg-indigo-700 px-3 py-2 text-sm font-medium text-white"
+                className="w-full rounded-md bg-indigo-700 px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-indigo-800"
               >
                 Publish Runbook
               </button>
             )}
           </section>
 
-          <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-            <h2 className="text-sm font-semibold text-slate-900">
+          <section className="rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Version History ({runbook.revisions.length})
             </h2>
-            <ul className="mt-2 space-y-2 text-xs text-slate-600">
+            <ul className="mt-2 space-y-2 text-xs text-slate-600 dark:text-slate-400">
               {runbook.revisions.map((rev) => (
                 <li key={rev.id} className="flex items-center justify-between">
                   <span>
-                    v{rev.version_number} ({rev.author_name ?? 'author'})
+                    <span className="font-mono">v{rev.version_number}</span> (
+                    {rev.author_name ?? 'author'})
                   </span>
-                  <span className="uppercase font-semibold">{rev.status}</span>
+                  <span className="font-semibold uppercase text-slate-800 dark:text-slate-200">
+                    {rev.status}
+                  </span>
                 </li>
               ))}
             </ul>

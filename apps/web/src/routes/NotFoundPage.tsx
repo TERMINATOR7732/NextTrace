@@ -1,19 +1,20 @@
-import { Link } from 'react-router-dom';
+import { ButtonLink } from '@/components/ui/Button';
 
 export function NotFoundPage() {
   return (
-    <div className="rounded-md border border-zinc-200 bg-white p-6">
-      <p className="font-mono text-xs text-zinc-500">404</p>
-      <h1 className="mt-1 text-base font-semibold text-zinc-950">Route not found</h1>
-      <p className="mt-1 text-sm text-zinc-600">
-        The requested route does not exist in the M00 foundation shell.
+    <div className="rounded-lg border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+      <p className="font-mono text-xs text-slate-500 dark:text-slate-400">404</p>
+      <h1 className="mt-1 text-base font-semibold text-slate-950 dark:text-slate-50">
+        Route not found
+      </h1>
+      <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+        The requested route does not exist in this workspace.
       </p>
-      <Link
-        to="/"
-        className="mt-4 inline-flex items-center rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-xs font-medium text-zinc-900 hover:bg-zinc-50"
-      >
-        Return to Foundation Overview
-      </Link>
+      <div className="mt-4">
+        <ButtonLink to="/" variant="secondary" size="sm">
+          Return to Home
+        </ButtonLink>
+      </div>
     </div>
   );
 }

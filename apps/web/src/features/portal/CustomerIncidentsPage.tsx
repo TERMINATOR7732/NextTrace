@@ -1,6 +1,8 @@
 import { Bell } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
+import { PageHeader } from '@/components/ui/PageHeader';
+import { EmptyState, ErrorAlert, LoadingState } from '@/components/ui/StatePanel';
 import { useAuth } from '@/features/auth/AuthContext';
 import { IncidentCustomerUpdateRead, listCustomerIncidentUpdates } from '@/lib/apiClient';
 
@@ -33,59 +35,54 @@ export function CustomerIncidentsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-slate-900">Service Incident Updates</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Published operational announcements affecting{' '}
-          <span className="font-medium text-slate-900">
-            {activeOrganization?.name ?? 'your organization'}
-          </span>
-          .
-        </p>
-      </div>
+      <PageHeader
+        title="Service Incident Updates"
+        description={`Published operational announcements affecting ${activeOrganization?.name ?? 'your organization'}.`}
+        breadcrumbs={[
+          { label: 'Customer Portal', to: '/portal' },
+          { label: 'Service Incidents' },
+        ]}
+      />
 
-      {error && (
-        <div className="rounded-md border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
-          {error}
-        </div>
-      )}
+      {error && <ErrorAlert title="Unable to load incident updates" message={error} />}
 
       {loading ? (
-        <div className="rounded-lg border border-slate-200 bg-white p-6 text-sm text-slate-500">
-          Loading service announcements...
-        </div>
+        <LoadingState label="Loading service announcements..." />
       ) : updates.length === 0 ? (
-        <div className="rounded-lg border border-slate-200 bg-white p-8 text-center">
-          <Bell className="mx-auto h-8 w-8 text-slate-400" />
-          <p className="mt-2 text-sm font-medium text-slate-900">
-            No active or recent incident announcements for your organization.
-          </p>
-        </div>
+        <EmptyState
+          icon={Bell}
+          title="No active or recent incident announcements"
+          description="There are currently no published operational incident updates for your organization."
+        />
       ) : (
         <div className="space-y-4">
           {updates.map((upd) => (
             <article
               key={upd.id}
-              className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm"
+              className="rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-semibold uppercase text-slate-800">
+                  <span className="rounded border border-slate-200 bg-slate-100 px-2 py-0.5 font-mono text-xs font-semibold uppercase text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
                     {upd.incident_reference}
                   </span>
-                  <span className="rounded bg-amber-100 px-2 py-0.5 text-xs font-semibold uppercase text-amber-800">
+                  <span className="rounded border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs font-semibold uppercase text-amber-800 dark:border-amber-800/70 dark:bg-amber-950/60 dark:text-amber-300">
                     {upd.incident_severity}
                   </span>
-                  <span className="rounded bg-sky-100 px-2 py-0.5 text-xs font-medium capitalize text-sky-800">
+                  <span className="rounded border border-sky-200 bg-sky-50 px-2 py-0.5 text-xs font-medium capitalize text-sky-800 dark:border-sky-800/70 dark:bg-sky-950/60 dark:text-sky-300">
                     {upd.status_snapshot}
                   </span>
                 </div>
-                <time className="text-xs text-slate-500">
+                <time className="text-xs tabular-nums text-slate-500 dark:text-slate-400">
                   {new Date(upd.published_at).toLocaleString()}
                 </time>
               </div>
-              <h2 className="mt-3 text-base font-semibold text-slate-900">{upd.title}</h2>
-              <p className="mt-2 whitespace-pre-wrap text-sm text-slate-700">{upd.body}</p>
+              <h2 className="mt-3 text-base font-semibold text-slate-900 dark:text-slate-100">
+                {upd.title}
+              </h2>
+              <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-slate-700 dark:text-slate-300">
+                {upd.body}
+              </p>
             </article>
           ))}
         </div>

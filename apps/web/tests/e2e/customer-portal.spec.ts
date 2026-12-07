@@ -172,7 +172,10 @@ test('customer can sign in, create a ticket, view detail, filter list, and sign 
   await expect(page.getByText('Telemetry ingestion lag on EU cluster')).toBeVisible();
   await expect(page.getByText('Unassigned')).toBeVisible();
 
-  await page.getByRole('link', { name: 'Back to Support Tickets' }).click();
+  await page
+    .getByRole('navigation', { name: 'Breadcrumb' })
+    .getByRole('link', { name: 'Support Tickets' })
+    .click();
   await expect(page.getByText('NT-E2E0000001')).toBeVisible();
 
   await page.getByLabel('Filter by status').selectOption('resolved');

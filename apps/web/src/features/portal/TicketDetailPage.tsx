@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
-import { AlertCircle, ArrowLeft, Building2, UserCheck } from 'lucide-react';
-import { Link, useParams } from 'react-router-dom';
+import { Building2, UserCheck } from 'lucide-react';
+import { useParams } from 'react-router-dom';
 
+import { PageHeader } from '@/components/ui/PageHeader';
+import { ErrorAlert, LoadingState } from '@/components/ui/StatePanel';
 import { useAuth } from '@/features/auth/AuthContext';
 import {
   ApiError,
@@ -64,124 +66,105 @@ export function TicketDetailPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <Link
-          to="/portal"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-slate-900"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Back to Support Tickets
-        </Link>
-      </div>
+      <PageHeader
+        title={ticket ? ticket.title : 'Ticket Details'}
+        breadcrumbs={[
+          { label: 'Support Tickets', to: '/portal' },
+          { label: 'Ticket Details' },
+        ]}
+        meta={
+          ticket ? (
+            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+              <Building2 className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{activeOrganization.name}</span>
+              <span className="text-slate-300 dark:text-slate-700">·</span>
+              <span className="font-mono font-medium text-slate-700 dark:text-slate-300">
+                {ticket.reference}
+              </span>
+            </div>
+          ) : undefined
+        }
+        actions={
+          ticket ? (
+            <div className="flex items-center gap-2">
+              <span
+                className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-medium ${TICKET_IMPACT_STYLES[ticket.impact]}`}
+              >
+                Impact: {TICKET_IMPACT_LABELS[ticket.impact]}
+              </span>
+              <span
+                className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-medium ${TICKET_STATUS_STYLES[ticket.status]}`}
+              >
+                {TICKET_STATUS_LABELS[ticket.status]}
+              </span>
+            </div>
+          ) : undefined
+        }
+      />
 
       {isLoading ? (
-        <div className="rounded-lg border border-slate-200 bg-white p-10 text-center">
-          <p className="text-sm text-slate-600">Loading ticket details...</p>
-        </div>
+        <LoadingState label="Loading ticket details..." />
       ) : errorMessage || !ticket ? (
-        <div
-          role="alert"
-          className="rounded-lg border border-rose-200 bg-rose-50 p-6 text-rose-900"
-        >
-          <div className="flex items-start gap-3">
-            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-rose-600" />
-            <div>
-              <h2 className="text-sm font-semibold">Unable to display ticket</h2>
-              <p className="mt-1 text-sm text-rose-800">
-                {errorMessage ?? 'Ticket could not be loaded.'}
-              </p>
-              <button
-                type="button"
-                onClick={() => setReloadNonce((n) => n + 1)}
-                className="mt-3 rounded-md border border-rose-300 bg-white px-3 py-1.5 text-xs font-medium text-rose-800 hover:bg-rose-100"
-              >
-                Retry
-              </button>
-            </div>
-          </div>
-        </div>
+        <ErrorAlert
+          title="Unable to display ticket"
+          message={errorMessage ?? 'Ticket could not be loaded.'}
+          onRetry={() => setReloadNonce((n) => n + 1)}
+        />
       ) : (
         <div className="space-y-6">
-          <div className="rounded-lg border border-slate-200 bg-white p-6">
-            <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4">
+          <div className="rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+            <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <div>
-                <div className="flex items-center gap-2 text-xs text-slate-500">
-                  <Building2 className="h-3.5 w-3.5" />
-                  <span>{activeOrganization.name}</span>
-                  <span className="text-slate-300">·</span>
-                  <span className="font-mono font-medium text-slate-700">{ticket.reference}</span>
-                </div>
-                <h1 className="mt-1.5 text-2xl font-semibold tracking-tight text-slate-900">
-                  {ticket.title}
-                </h1>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <span
-                  className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-medium ${TICKET_IMPACT_STYLES[ticket.impact]}`}
-                >
-                  Impact: {TICKET_IMPACT_LABELS[ticket.impact]}
-                </span>
-                <span
-                  className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-medium ${TICKET_STATUS_STYLES[ticket.status]}`}
-                >
-                  {TICKET_STATUS_LABELS[ticket.status]}
-                </span>
-              </div>
-            </div>
-
-            <dl className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <div>
-                <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                <dt className="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
                   Product / Service
                 </dt>
-                <dd className="mt-1 text-sm font-medium text-slate-900">
+                <dd className="mt-1 text-sm font-medium text-slate-900 dark:text-slate-100">
                   {ticket.product_service}
                 </dd>
               </div>
               <div>
-                <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                <dt className="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
                   Category
                 </dt>
-                <dd className="mt-1 text-sm font-medium text-slate-900">
+                <dd className="mt-1 text-sm font-medium text-slate-900 dark:text-slate-100">
                   {TICKET_CATEGORY_LABELS[ticket.category]}
                 </dd>
               </div>
               <div>
-                <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                <dt className="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
                   Assigned Engineer
                 </dt>
-                <dd className="mt-1 flex items-center gap-1.5 text-sm font-medium text-slate-900">
-                  <UserCheck className="h-4 w-4 text-slate-400" />
+                <dd className="mt-1 flex items-center gap-1.5 text-sm font-medium text-slate-900 dark:text-slate-100">
+                  <UserCheck className="h-4 w-4 text-slate-400 dark:text-slate-500" />
                   <span>{ticket.assigned_engineer_display_name ?? 'Unassigned'}</span>
                 </dd>
               </div>
               <div>
-                <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                <dt className="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
                   Created
                 </dt>
-                <dd className="mt-1 text-sm text-slate-700">
+                <dd className="mt-1 text-sm tabular-nums text-slate-700 dark:text-slate-300">
                   {formatTicketTimestamp(ticket.created_at)}
                 </dd>
               </div>
             </dl>
           </div>
 
-          <div className="rounded-lg border border-slate-200 bg-white p-6">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+          <section className="rounded-lg border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Problem Description
             </h2>
-            <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-slate-800">
+            <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-slate-800 dark:text-slate-200">
               {ticket.description}
             </p>
-            <div className="mt-5 border-t border-slate-100 pt-3 text-xs text-slate-500">
+            <div className="mt-5 border-t border-slate-200 pt-3 text-xs tabular-nums text-slate-500 dark:border-slate-800 dark:text-slate-400">
               Last updated: {formatTicketTimestamp(ticket.updated_at)}
               {ticket.resolved_at && ` · Resolved: ${formatTicketTimestamp(ticket.resolved_at)}`}
             </div>
-          </div>
+          </section>
 
-          <div className="rounded-lg border border-slate-200 bg-white p-6">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+          <section className="rounded-lg border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Support Updates &amp; Replies
             </h2>
             {ticket.customer_replies && ticket.customer_replies.length > 0 ? (
@@ -189,26 +172,26 @@ export function TicketDetailPage() {
                 {ticket.customer_replies.map((reply) => (
                   <div
                     key={reply.id}
-                    className="rounded-md border border-slate-200 bg-slate-50 p-4"
+                    className="rounded-md border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-800/50"
                   >
-                    <div className="flex items-center justify-between text-xs text-slate-500">
-                      <span className="font-medium text-slate-900">
+                    <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+                      <span className="font-medium text-slate-900 dark:text-slate-100">
                         {reply.author_display_name}
                       </span>
-                      <span>{formatTicketTimestamp(reply.created_at)}</span>
+                      <span className="tabular-nums">{formatTicketTimestamp(reply.created_at)}</span>
                     </div>
-                    <p className="mt-2 whitespace-pre-wrap text-sm text-slate-800">
+                    <p className="mt-2 whitespace-pre-wrap text-sm text-slate-800 dark:text-slate-200">
                       {reply.body}
                     </p>
                   </div>
                 ))}
               </div>
             ) : (
-              <p className="mt-3 text-sm text-slate-500">
+              <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">
                 No support replies posted yet.
               </p>
             )}
-          </div>
+          </section>
         </div>
       )}
     </div>

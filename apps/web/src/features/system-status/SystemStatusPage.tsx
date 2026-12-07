@@ -3,6 +3,8 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { Badge } from '@/components/Badge';
 import { Panel } from '@/components/Panel';
+import { Button } from '@/components/ui/Button';
+import { PageHeader } from '@/components/ui/PageHeader';
 import {
   type ApiProbeResult,
   type HealthPayload,
@@ -44,35 +46,28 @@ export function SystemStatusPage() {
     return () => controller.abort();
   }, [runChecks]);
 
-  const dbStatus = state.readiness?.data?.dependencies.database.status ?? null;
+  const dbStatus = state.readiness?.data?.dependencies?.database?.status ?? null;
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-lg font-semibold tracking-tight text-zinc-950">System Status</h1>
-          <p className="mt-1 text-sm text-zinc-600">
-            Live probe of FastAPI foundation endpoints at{' '}
-            <code className="rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-xs text-zinc-800">
-              {appEnv.apiBaseUrl}
-            </code>
-            .
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => void runChecks()}
-          disabled={state.loading}
-          className="inline-flex items-center gap-2 rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-xs font-medium text-zinc-900 hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          <RefreshCw
-            className={`h-3.5 w-3.5 text-zinc-600 ${state.loading ? 'animate-spin' : ''}`}
-            aria-hidden="true"
-          />
-          {state.loading ? 'Checking...' : 'Refresh Checks'}
-        </button>
-      </div>
+      <PageHeader
+        title="System Status"
+        description={`Live probe of FastAPI foundation endpoints at ${appEnv.apiBaseUrl}.`}
+        actions={
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => void runChecks()}
+            disabled={state.loading}
+          >
+            <RefreshCw
+              className={`h-3.5 w-3.5 ${state.loading ? 'animate-spin' : ''}`}
+              aria-hidden="true"
+            />
+            {state.loading ? 'Checking...' : 'Refresh Checks'}
+          </Button>
+        }
+      />
 
       <Panel
         title="Backend Probe Results"
@@ -81,17 +76,19 @@ export function SystemStatusPage() {
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-zinc-200 text-zinc-500">
+              <tr className="border-b border-slate-200 text-slate-500 dark:border-slate-800 dark:text-slate-400">
                 <th className="py-2 pr-4 font-medium">Endpoint</th>
                 <th className="py-2 pr-4 font-medium">HTTP Status</th>
                 <th className="py-2 pr-4 font-medium">Reported State</th>
                 <th className="py-2 font-medium">Correlation ID</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-100">
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               <tr>
-                <td className="py-3 pr-4 font-mono text-zinc-900">GET /api/v1/health</td>
-                <td className="py-3 pr-4 font-mono tabular-nums text-zinc-700">
+                <td className="py-3 pr-4 font-mono text-slate-900 dark:text-slate-100">
+                  GET /api/v1/health
+                </td>
+                <td className="py-3 pr-4 font-mono tabular-nums text-slate-700 dark:text-slate-300">
                   {state.health?.httpStatus ?? '—'}
                 </td>
                 <td className="py-3 pr-4">
@@ -105,14 +102,16 @@ export function SystemStatusPage() {
                     </Badge>
                   )}
                 </td>
-                <td className="py-3 font-mono text-zinc-600">
+                <td className="py-3 font-mono text-slate-600 dark:text-slate-400">
                   {state.health?.correlationId ?? '—'}
                 </td>
               </tr>
 
               <tr>
-                <td className="py-3 pr-4 font-mono text-zinc-900">GET /api/v1/ready</td>
-                <td className="py-3 pr-4 font-mono tabular-nums text-zinc-700">
+                <td className="py-3 pr-4 font-mono text-slate-900 dark:text-slate-100">
+                  GET /api/v1/ready
+                </td>
+                <td className="py-3 pr-4 font-mono tabular-nums text-slate-700 dark:text-slate-300">
                   {state.readiness?.httpStatus ?? '—'}
                 </td>
                 <td className="py-3 pr-4">
@@ -128,7 +127,7 @@ export function SystemStatusPage() {
                     </Badge>
                   )}
                 </td>
-                <td className="py-3 font-mono text-zinc-600">
+                <td className="py-3 font-mono text-slate-600 dark:text-slate-400">
                   {state.readiness?.correlationId ?? '—'}
                 </td>
               </tr>

@@ -95,4 +95,60 @@ describe('API Client Hardening & Theme System', () => {
     });
     expect(localStorage.getItem('nt-theme')).toBe('light');
   });
+
+  it('respects OS prefers-color-scheme dark on initial mount without writing localStorage', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(JSON.stringify({ detail: 'Unauthorized' }), { status: 401 })),
+    );
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn().mockImplementation((query: string) => ({
+        matches: query === '(prefers-color-scheme: dark)',
+        media: query,
+        onchange: null,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      })),
+    );
+
+    const router = createMemoryRouter(appRoutes, { initialEntries: ['/login'] });
+    render(<RouterProvider router={router} />);
+
+    await waitFor(() => {
+      expect(document.documentElement.classList.contains('dark')).toBe(true);
+    });
+    expect(localStorage.getItem('nt-theme')).toBeNull();
+  });
+
+  it('preserves theme across route navigation and toggles sidebar/drawer controls', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(JSON.stringify({ detail: 'Unauthorized' }), { status: 401 })),
+    );
+
+    const router = createMemoryRouter(appRoutes, { initialEntries: ['/login'] });
+    render(<RouterProvider router={router} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Switch to dark mode' }));
+    await waitFor(() => {
+      expect(document.documentElement.classList.contains('dark')).toBe(true);
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse sidebar' }));
+    expect(screen.getByRole('button', { name: 'Expand sidebar' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Expand sidebar' }));
+    expect(screen.getByRole('button', { name: 'Collapse sidebar' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('link', { name: 'System Status' }));
+    expect(await screen.findByRole('heading', { name: 'System Status' })).toBeInTheDocument();
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open navigation menu' }));
+    expect(screen.getByRole('button', { name: 'Close navigation menu' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Close navigation menu' }));
+  });
 });

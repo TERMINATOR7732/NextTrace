@@ -1,6 +1,10 @@
 import { BookOpen, Search, ThumbsDown, ThumbsUp } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
+import { Button } from '@/components/ui/Button';
+import { inputClassName } from '@/components/ui/FormControls';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { EmptyState, ErrorAlert, LoadingState } from '@/components/ui/StatePanel';
 import { useAuth } from '@/features/auth/AuthContext';
 import {
   CustomerArticleDetailRead,
@@ -67,94 +71,107 @@ export function CustomerKnowledgePage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-slate-900">Help & Knowledge Base</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Published troubleshooting guides and technical documentation.
-        </p>
-      </div>
+      <PageHeader
+        title="Help & Knowledge Base"
+        description="Published troubleshooting guides and technical documentation."
+        breadcrumbs={[
+          { label: 'Customer Portal', to: '/portal' },
+          { label: 'Knowledge Base' },
+        ]}
+      />
 
-      {error && (
-        <div className="rounded-md border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
-          {error}
-        </div>
-      )}
+      {error && <ErrorAlert title="Knowledge Base error" message={error} />}
 
       <div className="relative max-w-md">
-        <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+        <Search
+          className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400 dark:text-slate-500"
+          aria-hidden="true"
+        />
         <input
           aria-label="Search customer knowledge base"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search published help articles..."
-          className="w-full rounded-md border border-slate-300 bg-white py-1.5 pl-9 pr-3 text-sm"
+          className={`${inputClassName} pl-9`}
         />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-3">
+        <div className="space-y-2.5">
           {loading ? (
-            <div className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-500">
-              Searching...
-            </div>
+            <LoadingState label="Searching articles..." />
           ) : articles.length === 0 ? (
-            <div className="rounded-lg border border-slate-200 bg-white p-6 text-center">
-              <BookOpen className="mx-auto h-7 w-7 text-slate-400" />
-              <p className="mt-2 text-sm text-slate-600">No published articles found.</p>
-            </div>
+            <EmptyState
+              icon={BookOpen}
+              title="No published articles found"
+              description={
+                query.trim()
+                  ? 'Try broadening your search keywords.'
+                  : 'No published help articles are available yet.'
+              }
+            />
           ) : (
-            articles.map((art) => (
-              <button
-                key={art.id}
-                type="button"
-                onClick={() => void openArticle(art.id)}
-                className="w-full rounded-lg border border-slate-200 bg-white p-4 text-left shadow-sm hover:border-slate-400"
-              >
-                <p className="text-xs font-semibold uppercase text-slate-500">
-                  {art.reference} · {art.category}
-                </p>
-                <h2 className="mt-1 text-sm font-semibold text-slate-900">{art.title}</h2>
-                <p className="mt-1 text-xs text-slate-600">{art.summary}</p>
-              </button>
-            ))
+            articles.map((art) => {
+              const isSelected = selected?.id === art.id;
+              return (
+                <button
+                  key={art.id}
+                  type="button"
+                  onClick={() => void openArticle(art.id)}
+                  className={`w-full rounded-lg border p-4 text-left transition-colors ${
+                    isSelected
+                      ? 'border-slate-900 bg-slate-50 dark:border-slate-400 dark:bg-slate-800/70'
+                      : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/70 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-700 dark:hover:bg-slate-800/40'
+                  }`}
+                >
+                  <p className="font-mono text-[11px] font-semibold uppercase text-slate-500 dark:text-slate-400">
+                    {art.reference} · {art.category}
+                  </p>
+                  <h2 className="mt-1 text-sm font-semibold text-slate-900 dark:text-slate-100">
+                    {art.title}
+                  </h2>
+                  <p className="mt-1 line-clamp-2 text-xs text-slate-600 dark:text-slate-400">
+                    {art.summary}
+                  </p>
+                </button>
+              );
+            })
           )}
         </div>
 
         <div className="lg:col-span-2">
           {selected ? (
-            <article className="space-y-4 rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
-              <p className="text-xs font-semibold uppercase text-slate-500">
+            <article className="space-y-4 rounded-lg border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+              <p className="font-mono text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">
                 {selected.reference} · v{selected.version_number}
               </p>
-              <h2 className="text-xl font-semibold text-slate-900">{selected.title}</h2>
-              <p className="text-sm text-slate-600">{selected.summary}</p>
-              <div className="whitespace-pre-wrap border-t border-slate-200 pt-4 text-sm text-slate-800">
+              <h2 className="text-xl font-semibold text-slate-950 dark:text-slate-50">
+                {selected.title}
+              </h2>
+              <p className="text-sm text-slate-600 dark:text-slate-400">{selected.summary}</p>
+              <div className="whitespace-pre-wrap border-t border-slate-200 pt-4 text-sm leading-relaxed text-slate-800 dark:border-slate-800 dark:text-slate-200">
                 {selected.body}
               </div>
-              <div className="flex items-center gap-3 border-t border-slate-200 pt-4 text-sm">
-                <span className="text-slate-600">Was this helpful?</span>
-                <button
-                  type="button"
-                  onClick={() => void handleFeedback(true)}
-                  className="inline-flex items-center gap-1.5 rounded border border-slate-300 px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
-                >
-                  <ThumbsUp className="h-3.5 w-3.5" />
+              <div className="flex flex-wrap items-center gap-3 border-t border-slate-200 pt-4 text-sm dark:border-slate-800">
+                <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
+                  Was this helpful?
+                </span>
+                <Button variant="secondary" size="xs" onClick={() => void handleFeedback(true)}>
+                  <ThumbsUp className="h-3.5 w-3.5" aria-hidden="true" />
                   Yes ({selected.helpful_count})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void handleFeedback(false)}
-                  className="inline-flex items-center gap-1.5 rounded border border-slate-300 px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
-                >
-                  <ThumbsDown className="h-3.5 w-3.5" />
+                </Button>
+                <Button variant="secondary" size="xs" onClick={() => void handleFeedback(false)}>
+                  <ThumbsDown className="h-3.5 w-3.5" aria-hidden="true" />
                   No ({selected.not_helpful_count})
-                </button>
+                </Button>
               </div>
             </article>
           ) : (
-            <div className="rounded-lg border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
-              Select an article to read its full troubleshooting guide.
-            </div>
+            <EmptyState
+              icon={BookOpen}
+              title="Select an article"
+              description="Choose an article from the list to read its full troubleshooting guide."
+            />
           )}
         </div>
       </div>

@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  AlertCircle,
   ArrowRight,
   Clock,
   Inbox,
@@ -11,6 +10,9 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
+import { Button } from '@/components/ui/Button';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { EmptyState, ErrorAlert, LoadingState } from '@/components/ui/StatePanel';
 import { useAuth } from '@/features/auth/AuthContext';
 import {
   formatTicketTimestamp,
@@ -113,57 +115,33 @@ export function InternalWorkbenchPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
-            <ShieldCheck className="h-3.5 w-3.5" />
+      <PageHeader
+        title={`Welcome, ${user.display_name}`}
+        description="Prioritize assigned investigations, triage unassigned requests, and review recent updates across authorized customer organizations."
+        meta={
+          <div className="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
+            <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Product Support Engineer Workbench</span>
-            <span className="text-slate-300">·</span>
-            <span>{supportOrgs.length} active organization grant(s)</span>
+            <span className="text-slate-300 dark:text-slate-700">·</span>
+            <span className="tabular-nums">{supportOrgs.length} active organization grant(s)</span>
           </div>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900">
-            Welcome, {user.display_name}
-          </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Prioritize assigned investigations, triage unassigned requests, and review recent
-            updates across authorized customer organizations.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setReloadNonce((n) => n + 1)}
-          className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-        >
-          <RefreshCw className="h-3.5 w-3.5" />
-          Refresh
-        </button>
-      </div>
+        }
+        actions={
+          <Button variant="secondary" size="sm" onClick={() => setReloadNonce((n) => n + 1)}>
+            <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+            Refresh
+          </Button>
+        }
+      />
 
       {isLoading ? (
-        <div className="rounded-lg border border-slate-200 bg-white p-10 text-center">
-          <p className="text-sm text-slate-600">Loading workbench queues...</p>
-        </div>
+        <LoadingState label="Loading workbench queues..." />
       ) : errorMessage ? (
-        <div
-          role="alert"
-          className="rounded-lg border border-rose-200 bg-rose-50 p-6 text-rose-900"
-        >
-          <div className="flex items-start gap-3">
-            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-rose-600" />
-            <div>
-              <h2 className="text-sm font-semibold">Failed to load workbench</h2>
-              <p className="mt-1 text-sm text-rose-800">{errorMessage}</p>
-              <button
-                type="button"
-                onClick={() => setReloadNonce((n) => n + 1)}
-                className="mt-3 rounded-md border border-rose-300 bg-white px-3 py-1.5 text-xs font-medium text-rose-800 hover:bg-rose-100"
-              >
-                Retry
-              </button>
-            </div>
-          </div>
-        </div>
+        <ErrorAlert
+          title="Failed to load workbench"
+          message={errorMessage}
+          onRetry={() => setReloadNonce((n) => n + 1)}
+        />
       ) : (
         <>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
@@ -173,60 +151,67 @@ export function InternalWorkbenchPage() {
                 <Link
                   key={card.label}
                   to={card.to}
-                  className="group rounded-lg border border-slate-200 bg-white p-4 transition-colors hover:border-slate-400"
+                  className="group rounded-lg border border-slate-200 bg-white p-4 transition-colors hover:border-slate-400 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-600"
                 >
-                  <div className="flex items-center justify-between text-slate-500">
+                  <div className="flex items-center justify-between text-slate-500 dark:text-slate-400">
                     <span className="text-xs font-medium">{card.label}</span>
-                    <Icon className="h-4 w-4 text-slate-400 group-hover:text-slate-700" />
+                    <Icon
+                      className="h-4 w-4 text-slate-400 transition-colors group-hover:text-slate-700 dark:text-slate-500 dark:group-hover:text-slate-200"
+                      aria-hidden="true"
+                    />
                   </div>
-                  <div className="mt-2 text-2xl font-semibold text-slate-900">{card.count}</div>
-                  <p className="mt-1 text-xs text-slate-500">{card.description}</p>
+                  <div className="mt-2 text-2xl font-semibold tabular-nums text-slate-950 dark:text-slate-50">
+                    {card.count}
+                  </div>
+                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                    {card.description}
+                  </p>
                 </Link>
               );
             })}
           </div>
 
           {supportOrgs.length === 0 ? (
-            <div className="rounded-lg border border-slate-200 bg-white p-8 text-center">
-              <Inbox className="mx-auto h-8 w-8 text-slate-400" />
-              <h2 className="mt-3 text-base font-semibold text-slate-900">
-                No active organization support grants
-              </h2>
-              <p className="mt-1 text-sm text-slate-600">
-                Customer tickets appear only after an administrator or support manager grants
-                time-bounded access to an organization.
-              </p>
-            </div>
+            <EmptyState
+              icon={Inbox}
+              title="No active organization support grants"
+              description="Customer tickets appear only after an administrator or support manager grants time-bounded access to an organization."
+            />
           ) : (
             <div className="grid gap-6 lg:grid-cols-2">
-              <section className="rounded-lg border border-slate-200 bg-white">
-                <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5">
-                  <h2 className="text-sm font-semibold text-slate-900">My Assigned Queue</h2>
+              <section className="overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+                <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5 dark:border-slate-800">
+                  <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                    My Assigned Queue
+                  </h2>
                   <Link
                     to="/internal/tickets?view=my_queue"
-                    className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-slate-900"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 transition-colors hover:text-slate-950 dark:text-slate-400 dark:hover:text-slate-100"
                   >
                     View all
-                    <ArrowRight className="h-3.5 w-3.5" />
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                   </Link>
                 </div>
                 {myTickets.length === 0 ? (
-                  <p className="p-5 text-sm text-slate-500">
+                  <p className="p-5 text-sm text-slate-500 dark:text-slate-400">
                     No tickets are currently assigned to you.
                   </p>
                 ) : (
-                  <ul className="divide-y divide-slate-100">
+                  <ul className="divide-y divide-slate-100 dark:divide-slate-800">
                     {myTickets.map((ticket) => (
-                      <li key={ticket.id} className="px-5 py-3 hover:bg-slate-50/70">
+                      <li
+                        key={ticket.id}
+                        className="px-5 py-3.5 transition-colors hover:bg-slate-50/70 dark:hover:bg-slate-800/40"
+                      >
                         <div className="flex items-start justify-between gap-3">
-                          <div>
+                          <div className="min-w-0">
                             <Link
                               to={`/internal/tickets/${ticket.id}`}
-                              className="text-sm font-medium text-slate-900 hover:underline"
+                              className="text-sm font-medium text-slate-900 hover:underline dark:text-slate-100"
                             >
                               {ticket.title}
                             </Link>
-                            <div className="mt-0.5 text-xs text-slate-500">
+                            <div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                               <span className="font-mono">{ticket.reference}</span> ·{' '}
                               {ticket.organization_name} · {ticket.product_service}
                             </div>
@@ -250,37 +235,44 @@ export function InternalWorkbenchPage() {
                 )}
               </section>
 
-              <section className="rounded-lg border border-slate-200 bg-white">
-                <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5">
-                  <h2 className="text-sm font-semibold text-slate-900">Unassigned Triage</h2>
+              <section className="overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+                <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5 dark:border-slate-800">
+                  <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                    Unassigned Triage
+                  </h2>
                   <Link
                     to="/internal/tickets?view=unassigned"
-                    className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-slate-900"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 transition-colors hover:text-slate-950 dark:text-slate-400 dark:hover:text-slate-100"
                   >
                     View all
-                    <ArrowRight className="h-3.5 w-3.5" />
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                   </Link>
                 </div>
                 {unassignedTickets.length === 0 ? (
-                  <p className="p-5 text-sm text-slate-500">
+                  <p className="p-5 text-sm text-slate-500 dark:text-slate-400">
                     No unassigned tickets across your authorized organizations.
                   </p>
                 ) : (
-                  <ul className="divide-y divide-slate-100">
+                  <ul className="divide-y divide-slate-100 dark:divide-slate-800">
                     {unassignedTickets.map((ticket) => (
-                      <li key={ticket.id} className="px-5 py-3 hover:bg-slate-50/70">
+                      <li
+                        key={ticket.id}
+                        className="px-5 py-3.5 transition-colors hover:bg-slate-50/70 dark:hover:bg-slate-800/40"
+                      >
                         <div className="flex items-start justify-between gap-3">
-                          <div>
+                          <div className="min-w-0">
                             <Link
                               to={`/internal/tickets/${ticket.id}`}
-                              className="text-sm font-medium text-slate-900 hover:underline"
+                              className="text-sm font-medium text-slate-900 hover:underline dark:text-slate-100"
                             >
                               {ticket.title}
                             </Link>
-                            <div className="mt-0.5 text-xs text-slate-500">
+                            <div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                               <span className="font-mono">{ticket.reference}</span> ·{' '}
                               {ticket.organization_name} · Updated{' '}
-                              {formatTicketTimestamp(ticket.updated_at)}
+                              <span className="tabular-nums">
+                                {formatTicketTimestamp(ticket.updated_at)}
+                              </span>
                             </div>
                           </div>
                           <span

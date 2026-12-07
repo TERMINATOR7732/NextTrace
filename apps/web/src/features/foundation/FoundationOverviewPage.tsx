@@ -1,9 +1,10 @@
 import { Activity, ShieldCheck } from 'lucide-react';
-import { Link } from 'react-router-dom';
 
 import { Badge } from '@/components/Badge';
 import { EmptyState } from '@/components/EmptyState';
 import { Panel } from '@/components/Panel';
+import { ButtonLink } from '@/components/ui/Button';
+import { PageHeader } from '@/components/ui/PageHeader';
 
 interface MilestoneRow {
   id: string;
@@ -42,25 +43,16 @@ const MILESTONE_BOUNDARIES: MilestoneRow[] = [
 export function FoundationOverviewPage() {
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-lg font-semibold tracking-tight text-zinc-950">
-            NextTrace Platform Foundation
-          </h1>
-          <p className="mt-1 max-w-2xl text-sm text-zinc-600">
-            Enterprise Product Support Engineering Operations Platform. Milestone M00 establishes
-            repository boundaries, security conventions, database migration infrastructure, and the
-            verified application shell.
-          </p>
-        </div>
-        <Link
-          to="/system-status"
-          className="inline-flex items-center gap-2 rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-xs font-medium text-zinc-900 hover:bg-zinc-50"
-        >
-          <Activity className="h-3.5 w-3.5 text-zinc-600" aria-hidden="true" />
-          Inspect System Status
-        </Link>
-      </div>
+      <PageHeader
+        title="NextTrace Platform Foundation"
+        description="Enterprise Product Support Engineering Operations Platform. Milestone M00 establishes repository boundaries, security conventions, database migration infrastructure, and the verified application shell."
+        actions={
+          <ButtonLink to="/system-status" variant="secondary" size="sm">
+            <Activity className="h-3.5 w-3.5" aria-hidden="true" />
+            Inspect System Status
+          </ButtonLink>
+        }
+      />
 
       <Panel
         title="Architectural Scope Boundaries"
@@ -69,21 +61,25 @@ export function FoundationOverviewPage() {
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-zinc-200 text-zinc-500">
+              <tr className="border-b border-slate-200 text-slate-500 dark:border-slate-800 dark:text-slate-400">
                 <th className="py-2 pr-4 font-medium">Phase</th>
                 <th className="py-2 pr-4 font-medium">Domain Scope</th>
                 <th className="py-2 pr-4 font-medium">Architectural Boundary</th>
                 <th className="py-2 font-medium">State</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-100">
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {MILESTONE_BOUNDARIES.map((row) => (
                 <tr key={row.id} className="align-top">
-                  <td className="py-2.5 pr-4 font-mono font-medium tabular-nums text-zinc-900">
+                  <td className="py-2.5 pr-4 font-mono font-medium tabular-nums text-slate-900 dark:text-slate-100">
                     {row.id}
                   </td>
-                  <td className="py-2.5 pr-4 font-medium text-zinc-900">{row.domain}</td>
-                  <td className="py-2.5 pr-4 text-zinc-600">{row.boundary}</td>
+                  <td className="py-2.5 pr-4 font-medium text-slate-900 dark:text-slate-100">
+                    {row.domain}
+                  </td>
+                  <td className="py-2.5 pr-4 text-slate-600 dark:text-slate-400">
+                    {row.boundary}
+                  </td>
                   <td className="py-2.5">
                     <Badge tone={row.status === 'Active' ? 'success' : 'neutral'}>
                       {row.status}

@@ -2,6 +2,21 @@ import { ClipboardList, Plus, Search } from 'lucide-react';
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
+import { Button } from '@/components/ui/Button';
+import {
+  inputClassName,
+  selectClassName,
+  textareaClassName,
+} from '@/components/ui/FormControls';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { EmptyState, ErrorAlert, LoadingState } from '@/components/ui/StatePanel';
+import {
+  TableContainer,
+  tableBodyClassName,
+  tableHeadClassName,
+  tableHeaderCellClassName,
+  tableRowClassName,
+} from '@/components/ui/Table';
 import { useAuth } from '@/features/auth/AuthContext';
 import {
   createInternalRunbook,
@@ -99,37 +114,37 @@ export function InternalRunbooksPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold text-slate-900">Operational Runbooks</h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Controlled, step-by-step operational procedures for authorized engineers.
-          </p>
-        </div>
-        {canManage && (
-          <button
-            type="button"
-            onClick={() => setShowCreate((prev) => !prev)}
-            className="inline-flex items-center gap-2 rounded-md bg-slate-900 px-3.5 py-2 text-sm font-medium text-white hover:bg-slate-800"
-          >
-            <Plus className="h-4 w-4" />
-            New Runbook
-          </button>
-        )}
-      </div>
+      <PageHeader
+        title="Operational Runbooks"
+        description="Controlled, step-by-step operational procedures for authorized engineers."
+        breadcrumbs={[
+          { label: 'PSE Workbench', to: '/internal' },
+          { label: 'Runbooks' },
+        ]}
+        actions={
+          canManage ? (
+            <Button
+              variant="primary"
+              size="md"
+              onClick={() => setShowCreate((prev) => !prev)}
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              New Runbook
+            </Button>
+          ) : undefined
+        }
+      />
 
-      {error && (
-        <div className="rounded-md border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
-          {error}
-        </div>
-      )}
+      {error && <ErrorAlert title="Runbooks error" message={error} />}
 
       {showCreate && canManage && (
         <form
           onSubmit={handleCreate}
-          className="space-y-4 rounded-lg border border-slate-200 bg-white p-5 shadow-sm"
+          className="space-y-4 rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"
         >
-          <h2 className="text-base font-semibold text-slate-900">Create Structured Runbook</h2>
+          <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+            Create Structured Runbook
+          </h2>
           <div className="grid gap-4 md:grid-cols-2">
             <input
               required
@@ -137,14 +152,14 @@ export function InternalRunbooksPage() {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Runbook title"
-              className="rounded-md border border-slate-300 px-3 py-2 text-sm"
+              className={inputClassName}
             />
             <input
               required
               value={category}
               onChange={(e) => setCategory(e.target.value)}
               placeholder="Category"
-              className="rounded-md border border-slate-300 px-3 py-2 text-sm"
+              className={inputClassName}
             />
           </div>
           <textarea
@@ -154,27 +169,30 @@ export function InternalRunbooksPage() {
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Operational scope and purpose..."
-            className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+            className={textareaClassName}
           />
           <div className="grid gap-4 md:grid-cols-2">
             <input
               value={preconditions}
               onChange={(e) => setPreconditions(e.target.value)}
               placeholder="Preconditions (optional)"
-              className="rounded-md border border-slate-300 px-3 py-2 text-sm"
+              className={inputClassName}
             />
             <input
               value={safetyWarnings}
               onChange={(e) => setSafetyWarnings(e.target.value)}
               placeholder="Safety warnings (optional)"
-              className="rounded-md border border-slate-300 px-3 py-2 text-sm"
+              className={inputClassName}
             />
           </div>
-          <div className="space-y-2">
+          <div className="space-y-2.5">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-slate-900">Ordered Steps</h3>
-              <button
-                type="button"
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                Ordered Steps
+              </h3>
+              <Button
+                variant="secondary"
+                size="xs"
                 onClick={() =>
                   setSteps((prev) => [
                     ...prev,
@@ -187,15 +205,19 @@ export function InternalRunbooksPage() {
                     },
                   ])
                 }
-                className="rounded border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-700"
               >
                 Add Step
-              </button>
+              </Button>
             </div>
             {steps.map((step, idx) => (
-              <div key={idx} className="space-y-2 rounded border border-slate-200 bg-slate-50 p-3">
-                <div className="flex flex-wrap gap-2">
-                  <span className="py-1.5 text-xs font-semibold text-slate-600">#{idx + 1}</span>
+              <div
+                key={idx}
+                className="space-y-2 rounded-md border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-800/50"
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono text-xs font-semibold text-slate-600 dark:text-slate-400">
+                    #{idx + 1}
+                  </span>
                   <select
                     value={step.step_type}
                     onChange={(e) =>
@@ -205,7 +227,7 @@ export function InternalRunbooksPage() {
                         ),
                       )
                     }
-                    className="rounded border border-slate-300 bg-white px-2 py-1 text-xs"
+                    className={`${selectClassName} text-xs`}
                   >
                     <option value="instruction">Instruction</option>
                     <option value="check">Check</option>
@@ -224,9 +246,9 @@ export function InternalRunbooksPage() {
                       )
                     }
                     placeholder="Step title"
-                    className="flex-1 rounded border border-slate-300 bg-white px-2.5 py-1 text-sm"
+                    className={`${inputClassName} flex-1 py-1`}
                   />
-                  <label className="flex items-center gap-1 text-xs text-slate-700">
+                  <label className="flex items-center gap-1.5 text-xs text-slate-700 dark:text-slate-300">
                     <input
                       type="checkbox"
                       checked={step.is_mandatory}
@@ -253,84 +275,90 @@ export function InternalRunbooksPage() {
                     )
                   }
                   placeholder="Step instructions..."
-                  className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 text-sm"
+                  className={textareaClassName}
                 />
               </div>
             ))}
           </div>
-          <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setShowCreate(false)}
-              className="rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700"
-            >
+          <div className="flex justify-end gap-2 border-t border-slate-200 pt-4 dark:border-slate-800">
+            <Button variant="secondary" size="sm" onClick={() => setShowCreate(false)}>
               Cancel
-            </button>
-            <button
-              type="submit"
-              className="rounded-md bg-slate-900 px-4 py-1.5 text-sm font-medium text-white"
-            >
+            </Button>
+            <Button type="submit" variant="primary" size="sm">
               Create Runbook Draft
-            </button>
+            </Button>
           </div>
         </form>
       )}
 
       <div className="relative max-w-md">
-        <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+        <Search
+          className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400 dark:text-slate-500"
+          aria-hidden="true"
+        />
         <input
           aria-label="Search runbooks"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search runbooks..."
-          className="w-full rounded-md border border-slate-300 bg-white py-1.5 pl-9 pr-3 text-sm"
+          className={`${inputClassName} py-1.5 pl-9`}
         />
       </div>
 
       {loading ? (
-        <div className="rounded-lg border border-slate-200 bg-white p-6 text-sm text-slate-500">
-          Loading runbooks...
-        </div>
+        <LoadingState label="Loading runbooks..." />
       ) : runbooks.length === 0 ? (
-        <div className="rounded-lg border border-slate-200 bg-white p-8 text-center">
-          <ClipboardList className="mx-auto h-8 w-8 text-slate-400" />
-          <p className="mt-2 text-sm font-medium text-slate-900">No runbooks found</p>
-        </div>
+        <EmptyState
+          icon={ClipboardList}
+          title="No runbooks found"
+          description="Try clearing your search filter or create a new structured runbook."
+        />
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm">
-          <table className="min-w-full divide-y divide-slate-200 text-sm">
-            <thead className="bg-slate-50 text-left text-xs font-semibold uppercase text-slate-500">
+        <TableContainer>
+          <table className="min-w-full text-left text-sm">
+            <thead className={tableHeadClassName}>
               <tr>
-                <th className="px-4 py-3">Runbook</th>
-                <th className="px-4 py-3">Version</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">Steps</th>
-                <th className="px-4 py-3">Category</th>
+                <th className={tableHeaderCellClassName}>Runbook</th>
+                <th className={tableHeaderCellClassName}>Version</th>
+                <th className={tableHeaderCellClassName}>Status</th>
+                <th className={tableHeaderCellClassName}>Steps</th>
+                <th className={tableHeaderCellClassName}>Category</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200">
+            <tbody className={tableBodyClassName}>
               {runbooks.map((rb) => (
-                <tr key={rb.id} className="hover:bg-slate-50">
+                <tr key={rb.id} className={tableRowClassName}>
                   <td className="px-4 py-3">
                     <Link
                       to={`/internal/runbooks/${rb.id}`}
-                      className="font-medium text-slate-900 hover:underline"
+                      className="font-medium text-slate-900 hover:underline dark:text-slate-100"
                     >
-                      {rb.reference} — {rb.title}
+                      <span className="font-mono text-xs text-slate-500 dark:text-slate-400">
+                        {rb.reference}
+                      </span>{' '}
+                      — {rb.title}
                     </Link>
-                    <p className="mt-0.5 text-xs text-slate-500">{rb.description}</p>
+                    <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                      {rb.description}
+                    </p>
                   </td>
-                  <td className="px-4 py-3 text-slate-700">v{rb.latest_version_number}</td>
-                  <td className="px-4 py-3 uppercase text-xs font-semibold text-slate-700">
+                  <td className="whitespace-nowrap px-4 py-3 tabular-nums text-slate-700 dark:text-slate-300">
+                    v{rb.latest_version_number}
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-3 text-xs font-semibold uppercase text-slate-700 dark:text-slate-300">
                     {rb.latest_status.replace(/_/g, ' ')}
                   </td>
-                  <td className="px-4 py-3 text-slate-700">{rb.step_count}</td>
-                  <td className="px-4 py-3 text-slate-600">{rb.category}</td>
+                  <td className="whitespace-nowrap px-4 py-3 tabular-nums text-slate-700 dark:text-slate-300">
+                    {rb.step_count}
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-3 text-slate-600 dark:text-slate-400">
+                    {rb.category}
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </div>
+        </TableContainer>
       )}
     </div>
   );

@@ -2,6 +2,22 @@ import { BookOpen, Plus, Search } from 'lucide-react';
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
+import { Button } from '@/components/ui/Button';
+import {
+  FormField,
+  inputClassName,
+  selectClassName,
+  textareaClassName,
+} from '@/components/ui/FormControls';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { EmptyState, ErrorAlert, LoadingState } from '@/components/ui/StatePanel';
+import {
+  TableContainer,
+  tableBodyClassName,
+  tableHeadClassName,
+  tableHeaderCellClassName,
+  tableRowClassName,
+} from '@/components/ui/Table';
 import { useAuth } from '@/features/auth/AuthContext';
 import {
   ArticleSummaryRead,
@@ -12,12 +28,18 @@ import {
 } from '@/lib/apiClient';
 
 const STATUS_BADGE: Record<string, string> = {
-  draft: 'bg-slate-100 text-slate-700',
-  in_review: 'bg-amber-100 text-amber-800',
-  approved: 'bg-sky-100 text-sky-800',
-  published: 'bg-emerald-100 text-emerald-800',
-  archived: 'bg-zinc-200 text-zinc-700',
-  superseded: 'bg-purple-100 text-purple-800',
+  draft:
+    'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
+  in_review:
+    'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800/70',
+  approved:
+    'bg-sky-50 text-sky-800 border-sky-200 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-800/70',
+  published:
+    'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/70',
+  archived:
+    'bg-zinc-100 text-zinc-700 border-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:border-zinc-700',
+  superseded:
+    'bg-purple-50 text-purple-800 border-purple-200 dark:bg-purple-950/60 dark:text-purple-300 dark:border-purple-800/70',
 };
 
 export function InternalKnowledgePage() {
@@ -103,76 +125,67 @@ export function InternalKnowledgePage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold text-slate-900">Knowledge Base</h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Version-controlled troubleshooting guides, known errors, and customer documentation.
-          </p>
-        </div>
-        {canManage && (
-          <button
-            type="button"
-            onClick={() => setShowCreate((prev) => !prev)}
-            className="inline-flex items-center gap-2 rounded-md bg-slate-900 px-3.5 py-2 text-sm font-medium text-white hover:bg-slate-800"
-          >
-            <Plus className="h-4 w-4" />
-            New Article Draft
-          </button>
-        )}
-      </div>
+      <PageHeader
+        title="Knowledge Base"
+        description="Version-controlled troubleshooting guides, known errors, and customer documentation."
+        breadcrumbs={[
+          { label: 'PSE Workbench', to: '/internal' },
+          { label: 'Knowledge Base' },
+        ]}
+        actions={
+          canManage ? (
+            <Button
+              variant="primary"
+              size="md"
+              onClick={() => setShowCreate((prev) => !prev)}
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              New Article Draft
+            </Button>
+          ) : undefined
+        }
+      />
 
-      {error && (
-        <div className="rounded-md border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
-          {error}
-        </div>
-      )}
+      {error && <ErrorAlert title="Knowledge Base error" message={error} />}
 
       {showCreate && canManage && (
         <form
           onSubmit={handleCreate}
-          className="space-y-4 rounded-lg border border-slate-200 bg-white p-5 shadow-sm"
+          className="space-y-4 rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"
         >
-          <h2 className="text-base font-semibold text-slate-900">Create Knowledge Article Draft</h2>
+          <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+            Create Knowledge Article Draft
+          </h2>
           <div className="grid gap-4 md:grid-cols-2">
-            <div>
-              <label className="block text-xs font-medium text-slate-700" htmlFor="kb-title">
-                Title
-              </label>
+            <FormField label="Title" htmlFor="kb-title" required>
               <input
                 id="kb-title"
                 required
                 minLength={3}
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                className={inputClassName}
               />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-slate-700" htmlFor="kb-vis">
-                Visibility
-              </label>
+            </FormField>
+            <FormField label="Visibility" htmlFor="kb-vis">
               <select
                 id="kb-vis"
                 value={visibility}
                 onChange={(e) => setVisibility(e.target.value as KnowledgeVisibility)}
-                className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                className={`${selectClassName} w-full py-2`}
               >
                 <option value="internal_only">Internal Only</option>
                 <option value="customer_visible">Customer Visible (Requires Approval)</option>
               </select>
-            </div>
+            </FormField>
           </div>
           <div className="grid gap-4 md:grid-cols-3">
-            <div>
-              <label className="block text-xs font-medium text-slate-700" htmlFor="kb-type">
-                Article Type
-              </label>
+            <FormField label="Article Type" htmlFor="kb-type">
               <select
                 id="kb-type"
                 value={articleType}
                 onChange={(e) => setArticleType(e.target.value as ArticleType)}
-                className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                className={`${selectClassName} w-full py-2`}
               >
                 <option value="troubleshooting_guide">Troubleshooting Guide</option>
                 <option value="technical_reference">Technical Reference</option>
@@ -182,48 +195,36 @@ export function InternalKnowledgePage() {
                 <option value="resolution_guide">Resolution Guide</option>
                 <option value="internal_procedure">Internal Procedure</option>
               </select>
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-slate-700" htmlFor="kb-cat">
-                Category
-              </label>
+            </FormField>
+            <FormField label="Category" htmlFor="kb-cat" required>
               <input
                 id="kb-cat"
                 required
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                className={inputClassName}
               />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-slate-700" htmlFor="kb-prod">
-                Product / Service
-              </label>
+            </FormField>
+            <FormField label="Product / Service" htmlFor="kb-prod">
               <input
                 id="kb-prod"
                 value={productService}
                 onChange={(e) => setProductService(e.target.value)}
-                className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                className={inputClassName}
               />
-            </div>
+            </FormField>
           </div>
-          <div>
-            <label className="block text-xs font-medium text-slate-700" htmlFor="kb-summary">
-              Summary
-            </label>
+          <FormField label="Summary" htmlFor="kb-summary" required>
             <input
               id="kb-summary"
               required
               minLength={5}
               value={summary}
               onChange={(e) => setSummary(e.target.value)}
-              className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+              className={inputClassName}
             />
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-slate-700" htmlFor="kb-body">
-              Article Body
-            </label>
+          </FormField>
+          <FormField label="Article Body" htmlFor="kb-body" required>
             <textarea
               id="kb-body"
               required
@@ -231,56 +232,48 @@ export function InternalKnowledgePage() {
               rows={4}
               value={body}
               onChange={(e) => setBody(e.target.value)}
-              className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+              className={textareaClassName}
             />
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-slate-700" htmlFor="kb-tags">
-              Tags (comma-separated)
-            </label>
+          </FormField>
+          <FormField label="Tags (comma-separated)" htmlFor="kb-tags">
             <input
               id="kb-tags"
               value={tagsText}
               onChange={(e) => setTagsText(e.target.value)}
-              className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+              className={inputClassName}
               placeholder="tls, gateway, 502"
             />
-          </div>
-          <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setShowCreate(false)}
-              className="rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700"
-            >
+          </FormField>
+          <div className="flex justify-end gap-2 border-t border-slate-200 pt-4 dark:border-slate-800">
+            <Button variant="secondary" size="sm" onClick={() => setShowCreate(false)}>
               Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={submitting}
-              className="rounded-md bg-slate-900 px-4 py-1.5 text-sm font-medium text-white disabled:opacity-50"
-            >
+            </Button>
+            <Button type="submit" variant="primary" size="sm" disabled={submitting}>
               {submitting ? 'Creating...' : 'Save Draft'}
-            </button>
+            </Button>
           </div>
         </form>
       )}
 
-      <div className="flex flex-wrap gap-3">
-        <div className="relative flex-1 min-w-[220px]">
-          <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+      <div className="flex flex-wrap gap-3 rounded-lg border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900">
+        <div className="relative min-w-[220px] flex-1">
+          <Search
+            className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400 dark:text-slate-500"
+            aria-hidden="true"
+          />
           <input
             aria-label="Search knowledge articles"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search by reference, title, tag, or symptom..."
-            className="w-full rounded-md border border-slate-300 bg-white py-1.5 pl-9 pr-3 text-sm"
+            className={`${inputClassName} py-1.5 pl-9`}
           />
         </div>
         <select
           aria-label="Filter by status"
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm"
+          className={selectClassName}
         >
           <option value="">All Statuses</option>
           <option value="draft">Draft</option>
@@ -293,7 +286,7 @@ export function InternalKnowledgePage() {
           aria-label="Filter by visibility"
           value={visibilityFilter}
           onChange={(e) => setVisibilityFilter(e.target.value)}
-          className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm"
+          className={selectClassName}
         >
           <option value="">All Visibilities</option>
           <option value="internal_only">Internal Only</option>
@@ -303,64 +296,70 @@ export function InternalKnowledgePage() {
       </div>
 
       {loading ? (
-        <div className="rounded-lg border border-slate-200 bg-white p-6 text-sm text-slate-500">
-          Loading knowledge articles...
-        </div>
+        <LoadingState label="Loading knowledge articles..." />
       ) : articles.length === 0 ? (
-        <div className="rounded-lg border border-slate-200 bg-white p-8 text-center">
-          <BookOpen className="mx-auto h-8 w-8 text-slate-400" />
-          <p className="mt-2 text-sm font-medium text-slate-900">No matching articles found</p>
-        </div>
+        <EmptyState
+          icon={BookOpen}
+          title="No matching articles found"
+          description="Try adjusting your search query or status/visibility filters."
+        />
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm">
-          <table className="min-w-full divide-y divide-slate-200 text-sm">
-            <thead className="bg-slate-50 text-left text-xs font-semibold uppercase text-slate-500">
+        <TableContainer>
+          <table className="min-w-full text-left text-sm">
+            <thead className={tableHeadClassName}>
               <tr>
-                <th className="px-4 py-3">Article</th>
-                <th className="px-4 py-3">Visibility</th>
-                <th className="px-4 py-3">Latest Version</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">Category</th>
+                <th className={tableHeaderCellClassName}>Article</th>
+                <th className={tableHeaderCellClassName}>Visibility</th>
+                <th className={tableHeaderCellClassName}>Latest Version</th>
+                <th className={tableHeaderCellClassName}>Status</th>
+                <th className={tableHeaderCellClassName}>Category</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200">
+            <tbody className={tableBodyClassName}>
               {articles.map((art) => (
-                <tr key={art.id} className="hover:bg-slate-50">
+                <tr key={art.id} className={tableRowClassName}>
                   <td className="px-4 py-3">
                     <Link
                       to={`/internal/knowledge/${art.id}`}
-                      className="font-medium text-slate-900 hover:underline"
+                      className="font-medium text-slate-900 hover:underline dark:text-slate-100"
                     >
-                      {art.reference} — {art.title}
+                      <span className="font-mono text-xs text-slate-500 dark:text-slate-400">
+                        {art.reference}
+                      </span>{' '}
+                      — {art.title}
                     </Link>
-                    <p className="mt-0.5 text-xs text-slate-500">{art.summary}</p>
+                    <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                      {art.summary}
+                    </p>
                   </td>
-                  <td className="px-4 py-3 text-xs font-medium text-slate-700">
+                  <td className="whitespace-nowrap px-4 py-3 text-xs font-medium capitalize text-slate-700 dark:text-slate-300">
                     {art.visibility.replace(/_/g, ' ')}
                   </td>
-                  <td className="px-4 py-3 text-slate-700">
+                  <td className="whitespace-nowrap px-4 py-3 tabular-nums text-slate-700 dark:text-slate-300">
                     v{art.latest_version_number}
                     {art.published_version_number && (
-                      <span className="ml-1.5 text-xs text-emerald-700">
+                      <span className="ml-1.5 text-xs text-emerald-700 dark:text-emerald-400">
                         (pub v{art.published_version_number})
                       </span>
                     )}
                   </td>
-                  <td className="px-4 py-3">
+                  <td className="whitespace-nowrap px-4 py-3">
                     <span
-                      className={`inline-flex rounded px-2 py-0.5 text-xs font-semibold uppercase ${
+                      className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-semibold uppercase ${
                         STATUS_BADGE[art.latest_status] ?? STATUS_BADGE.draft
                       }`}
                     >
                       {art.latest_status.replace(/_/g, ' ')}
                     </span>
                   </td>
-                  <td className="px-4 py-3 text-slate-600">{art.category}</td>
+                  <td className="whitespace-nowrap px-4 py-3 text-slate-600 dark:text-slate-400">
+                    {art.category}
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </div>
+        </TableContainer>
       )}
     </div>
   );

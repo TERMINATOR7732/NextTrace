@@ -1,7 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
-  AlertCircle,
-  ArrowLeft,
   Building2,
   Clock,
   Lock,
@@ -9,8 +7,12 @@ import {
   Send,
   UserCheck,
 } from 'lucide-react';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 
+import { Button } from '@/components/ui/Button';
+import { selectClassName, textareaClassName } from '@/components/ui/FormControls';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { ErrorAlert, LoadingState } from '@/components/ui/StatePanel';
 import { useAuth } from '@/features/auth/AuthContext';
 import { TicketKnowledgeSection } from '@/features/internal/TicketKnowledgeSection';
 import {
@@ -229,152 +231,138 @@ export function InternalTicketWorkspacePage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <Link
-          to="/internal/tickets"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-slate-900"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Back to Internal Ticket Queue
-        </Link>
-      </div>
+      <PageHeader
+        title={ticket ? ticket.title : 'Ticket Workspace'}
+        breadcrumbs={[
+          { label: 'Workbench', to: '/internal' },
+          { label: 'Ticket Queue', to: '/internal/tickets' },
+          { label: 'Workspace' },
+        ]}
+        meta={
+          ticket ? (
+            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+              <Building2 className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="font-medium text-slate-700 dark:text-slate-300">
+                {ticket.organization_name}
+              </span>
+              <span className="font-mono text-slate-400 dark:text-slate-500">
+                ({ticket.organization_slug})
+              </span>
+              <span className="text-slate-300 dark:text-slate-700">·</span>
+              <span className="font-mono font-semibold text-slate-800 dark:text-slate-200">
+                {ticket.reference}
+              </span>
+            </div>
+          ) : undefined
+        }
+        actions={
+          ticket ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <span
+                className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-medium ${TICKET_STATUS_STYLES[ticket.status]}`}
+              >
+                {TICKET_STATUS_LABELS[ticket.status]}
+              </span>
+              <span
+                className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-medium ${TICKET_PRIORITY_STYLES[ticket.priority]}`}
+              >
+                Priority: {TICKET_PRIORITY_LABELS[ticket.priority]}
+              </span>
+              <span
+                className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-medium ${TICKET_IMPACT_STYLES[ticket.impact]}`}
+              >
+                Impact: {TICKET_IMPACT_LABELS[ticket.impact]}
+              </span>
+            </div>
+          ) : undefined
+        }
+      />
 
       {isLoading ? (
-        <div className="rounded-lg border border-slate-200 bg-white p-10 text-center">
-          <p className="text-sm text-slate-600">Loading internal ticket workspace...</p>
-        </div>
+        <LoadingState label="Loading internal ticket workspace..." />
       ) : errorMessage || !ticket ? (
-        <div
-          role="alert"
-          className="rounded-lg border border-rose-200 bg-rose-50 p-6 text-rose-900"
-        >
-          <div className="flex items-start gap-3">
-            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-rose-600" />
-            <div>
-              <h2 className="text-sm font-semibold">Unable to open ticket workspace</h2>
-              <p className="mt-1 text-sm text-rose-800">
-                {errorMessage ?? 'Ticket not found or outside authorized support scope.'}
-              </p>
-              <button
-                type="button"
-                onClick={() => setReloadNonce((n) => n + 1)}
-                className="mt-3 rounded-md border border-rose-300 bg-white px-3 py-1.5 text-xs font-medium text-rose-800 hover:bg-rose-100"
-              >
-                Retry
-              </button>
-            </div>
-          </div>
-        </div>
+        <ErrorAlert
+          title="Unable to open ticket workspace"
+          message={errorMessage ?? 'Ticket not found or outside authorized support scope.'}
+          onRetry={() => setReloadNonce((n) => n + 1)}
+        />
       ) : (
         <div className="grid gap-6 lg:grid-cols-3">
           <div className="space-y-6 lg:col-span-2">
-            <div className="rounded-lg border border-slate-200 bg-white p-6">
-              <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4">
+            <div className="rounded-lg border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+              <dl className="grid gap-4 sm:grid-cols-3">
                 <div>
-                  <div className="flex items-center gap-2 text-xs text-slate-500">
-                    <Building2 className="h-3.5 w-3.5" />
-                    <span className="font-medium text-slate-700">{ticket.organization_name}</span>
-                    <span className="font-mono text-slate-400">({ticket.organization_slug})</span>
-                    <span className="text-slate-300">·</span>
-                    <span className="font-mono font-semibold text-slate-800">
-                      {ticket.reference}
-                    </span>
-                  </div>
-                  <h1 className="mt-1.5 text-2xl font-semibold tracking-tight text-slate-900">
-                    {ticket.title}
-                  </h1>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  <span
-                    className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-medium ${TICKET_STATUS_STYLES[ticket.status]}`}
-                  >
-                    {TICKET_STATUS_LABELS[ticket.status]}
-                  </span>
-                  <span
-                    className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-medium ${TICKET_PRIORITY_STYLES[ticket.priority]}`}
-                  >
-                    Priority: {TICKET_PRIORITY_LABELS[ticket.priority]}
-                  </span>
-                  <span
-                    className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-medium ${TICKET_IMPACT_STYLES[ticket.impact]}`}
-                  >
-                    Impact: {TICKET_IMPACT_LABELS[ticket.impact]}
-                  </span>
-                </div>
-              </div>
-
-              <dl className="mt-4 grid gap-4 sm:grid-cols-3">
-                <div>
-                  <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                  <dt className="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
                     Product / Service
                   </dt>
-                  <dd className="mt-1 text-sm font-medium text-slate-900">
+                  <dd className="mt-1 text-sm font-medium text-slate-900 dark:text-slate-100">
                     {ticket.product_service}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                  <dt className="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
                     Category
                   </dt>
-                  <dd className="mt-1 text-sm font-medium text-slate-900">
+                  <dd className="mt-1 text-sm font-medium text-slate-900 dark:text-slate-100">
                     {TICKET_CATEGORY_LABELS[ticket.category]}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                  <dt className="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
                     Assigned Engineer
                   </dt>
-                  <dd className="mt-1 flex items-center gap-1.5 text-sm font-medium text-slate-900">
-                    <UserCheck className="h-4 w-4 text-slate-400" />
+                  <dd className="mt-1 flex items-center gap-1.5 text-sm font-medium text-slate-900 dark:text-slate-100">
+                    <UserCheck className="h-4 w-4 text-slate-400 dark:text-slate-500" />
                     <span>{ticket.assigned_engineer_display_name ?? 'Unassigned'}</span>
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                  <dt className="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
                     Impact
                   </dt>
-                  <dd className="mt-1 text-sm font-medium text-slate-900">
+                  <dd className="mt-1 text-sm font-medium text-slate-900 dark:text-slate-100">
                     {TICKET_IMPACT_LABELS[ticket.impact]}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                  <dt className="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
                     Created
                   </dt>
-                  <dd className="mt-1 text-xs text-slate-700">
+                  <dd className="mt-1 text-xs tabular-nums text-slate-700 dark:text-slate-300">
                     {formatTicketTimestamp(ticket.created_at)}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                  <dt className="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
                     Last Updated
                   </dt>
-                  <dd className="mt-1 text-xs text-slate-700">
+                  <dd className="mt-1 text-xs tabular-nums text-slate-700 dark:text-slate-300">
                     {formatTicketTimestamp(ticket.updated_at)}
                   </dd>
                 </div>
               </dl>
 
-              <div className="mt-5 border-t border-slate-100 pt-4">
-                <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              <div className="mt-5 border-t border-slate-200 pt-4 dark:border-slate-800">
+                <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                   Customer Problem Description
                 </h2>
-                <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-slate-800">
+                <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-slate-800 dark:text-slate-200">
                   {ticket.description}
                 </p>
               </div>
             </div>
 
-            <div className="rounded-lg border border-slate-200 bg-white p-6">
-              <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900">
-                <MessageSquare className="h-4 w-4 text-slate-500" />
+            <div className="rounded-lg border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+              <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-slate-100">
+                <MessageSquare className="h-4 w-4 text-slate-500 dark:text-slate-400" />
                 Engineering Notes &amp; Customer Replies
               </h2>
 
               <div className="mt-4 space-y-3">
                 {ticket.messages.length === 0 ? (
-                  <p className="text-sm text-slate-500">No notes or replies recorded yet.</p>
+                  <p className="text-sm text-slate-500 dark:text-slate-400">
+                    No notes or replies recorded yet.
+                  </p>
                 ) : (
                   ticket.messages.map((msg) => {
                     const isInternal = msg.visibility === 'internal_note';
@@ -383,31 +371,31 @@ export function InternalTicketWorkspacePage() {
                         key={msg.id}
                         className={`rounded-md border p-4 ${
                           isInternal
-                            ? 'border-amber-200 bg-amber-50/70'
-                            : 'border-sky-200 bg-sky-50/60'
+                            ? 'border-amber-200 bg-amber-50/70 dark:border-amber-900/60 dark:bg-amber-950/30'
+                            : 'border-sky-200 bg-sky-50/60 dark:border-sky-900/60 dark:bg-sky-950/30'
                         }`}
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                           <div className="flex items-center gap-2">
-                            <span className="font-semibold text-slate-900">
+                            <span className="font-semibold text-slate-900 dark:text-slate-100">
                               {msg.author_display_name}
                             </span>
                             <span
                               className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-medium ${
                                 isInternal
-                                  ? 'border-amber-300 bg-amber-100 text-amber-900'
-                                  : 'border-sky-300 bg-sky-100 text-sky-900'
+                                  ? 'border-amber-300 bg-amber-100 text-amber-900 dark:border-amber-800 dark:bg-amber-900/60 dark:text-amber-200'
+                                  : 'border-sky-300 bg-sky-100 text-sky-900 dark:border-sky-800 dark:bg-sky-900/60 dark:text-sky-200'
                               }`}
                             >
                               {isInternal && <Lock className="h-3 w-3" />}
                               {isInternal ? 'Internal Note' : 'Customer Reply'}
                             </span>
                           </div>
-                          <span className="text-slate-500">
+                          <span className="tabular-nums text-slate-500 dark:text-slate-400">
                             {formatTicketTimestamp(msg.created_at)}
                           </span>
                         </div>
-                        <p className="mt-2 whitespace-pre-wrap text-sm text-slate-800">
+                        <p className="mt-2 whitespace-pre-wrap text-sm text-slate-800 dark:text-slate-200">
                           {msg.body}
                         </p>
                       </div>
@@ -419,14 +407,14 @@ export function InternalTicketWorkspacePage() {
               {canManage && (
                 <form
                   onSubmit={handleMessageSubmit}
-                  className="mt-5 space-y-3 border-t border-slate-100 pt-4"
+                  className="mt-5 space-y-3 border-t border-slate-200 pt-4 dark:border-slate-800"
                 >
                   <div className="flex flex-wrap items-center gap-4">
-                    <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    <span className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                       Visibility:
                     </span>
                     {canWriteInternalNotes && (
-                      <label className="flex items-center gap-1.5 text-sm font-medium text-amber-900">
+                      <label className="flex items-center gap-1.5 text-sm font-medium text-amber-900 dark:text-amber-300">
                         <input
                           type="radio"
                           name="visibility"
@@ -437,7 +425,7 @@ export function InternalTicketWorkspacePage() {
                         Internal Note (Staff Only)
                       </label>
                     )}
-                    <label className="flex items-center gap-1.5 text-sm font-medium text-sky-900">
+                    <label className="flex items-center gap-1.5 text-sm font-medium text-sky-900 dark:text-sky-300">
                       <input
                         type="radio"
                         name="visibility"
@@ -459,13 +447,13 @@ export function InternalTicketWorkspacePage() {
                         ? 'Write an internal engineering investigation note...'
                         : 'Write a customer-visible support response...'
                     }
-                    className="block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none"
+                    className={textareaClassName}
                   />
 
                   {messageVisibility === 'internal_note' ? (
                     <p
                       role="note"
-                      className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900"
+                      className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200"
                     >
                       Internal Note Mode — visible only to authorized support staff and never
                       exposed to customers.
@@ -473,7 +461,7 @@ export function InternalTicketWorkspacePage() {
                   ) : (
                     <p
                       role="note"
-                      className="rounded-md border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-900"
+                      className="rounded-md border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-900 dark:border-sky-900/60 dark:bg-sky-950/30 dark:text-sky-200"
                     >
                       Customer Reply Mode — this response will be visible to the customer
                       organization on their portal ticket view.
@@ -481,16 +469,12 @@ export function InternalTicketWorkspacePage() {
                   )}
 
                   <div className="flex justify-end">
-                    <button
-                      type="submit"
-                      disabled={isMutating}
-                      className="inline-flex items-center gap-2 rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-60"
-                    >
-                      <Send className="h-4 w-4" />
+                    <Button type="submit" variant="primary" size="md" disabled={isMutating}>
+                      <Send className="h-4 w-4" aria-hidden="true" />
                       {messageVisibility === 'internal_note'
                         ? 'Post Internal Note'
                         : 'Send Customer Reply'}
-                    </button>
+                    </Button>
                   </div>
                 </form>
               )}
@@ -517,24 +501,17 @@ export function InternalTicketWorkspacePage() {
           </div>
 
           <div className="space-y-6">
-            {actionError && (
-              <div
-                role="alert"
-                className="rounded-md border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-800"
-              >
-                {actionError}
-              </div>
-            )}
+            {actionError && <ErrorAlert title="Action failed" message={actionError} />}
 
-            <div className="space-y-4 rounded-lg border border-slate-200 bg-white p-5">
-              <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+            <div className="space-y-4 rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+              <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 Workflow Controls
               </h2>
 
               <form onSubmit={handleAssignSubmit} className="space-y-2">
                 <label
                   htmlFor="assignee-select"
-                  className="block text-xs font-medium text-slate-700"
+                  className="block text-xs font-medium text-slate-700 dark:text-slate-300"
                 >
                   Assigned Engineer
                 </label>
@@ -544,7 +521,7 @@ export function InternalTicketWorkspacePage() {
                     disabled={!canManage || isMutating}
                     value={selectedAssigneeId}
                     onChange={(e) => setSelectedAssigneeId(e.target.value)}
-                    className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900"
+                    className={`${selectClassName} w-full`}
                   >
                     <option value="">Unassigned</option>
                     {assignees.map((engineer) => (
@@ -553,20 +530,25 @@ export function InternalTicketWorkspacePage() {
                       </option>
                     ))}
                   </select>
-                  <button
+                  <Button
                     type="submit"
+                    variant="secondary"
+                    size="sm"
                     disabled={!canManage || isMutating}
-                    className="shrink-0 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-50"
+                    className="shrink-0"
                   >
                     Save
-                  </button>
+                  </Button>
                 </div>
               </form>
 
-              <form onSubmit={handleStatusSubmit} className="space-y-2 border-t border-slate-100 pt-3">
+              <form
+                onSubmit={handleStatusSubmit}
+                className="space-y-2 border-t border-slate-200 pt-3 dark:border-slate-800"
+              >
                 <label
                   htmlFor="status-select"
-                  className="block text-xs font-medium text-slate-700"
+                  className="block text-xs font-medium text-slate-700 dark:text-slate-300"
                 >
                   Transition Status
                 </label>
@@ -576,12 +558,10 @@ export function InternalTicketWorkspacePage() {
                     disabled={!canManage || isMutating || availableNextStatuses.length === 0}
                     value={selectedStatus}
                     onChange={(e) => setSelectedStatus(e.target.value as TicketStatus)}
-                    className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900"
+                    className={`${selectClassName} w-full`}
                   >
                     {availableNextStatuses.length === 0 ? (
-                      <option value={ticket.status}>
-                        No transitions available
-                      </option>
+                      <option value={ticket.status}>No transitions available</option>
                     ) : (
                       availableNextStatuses.map((nextStatus) => (
                         <option key={nextStatus} value={nextStatus}>
@@ -590,20 +570,25 @@ export function InternalTicketWorkspacePage() {
                       ))
                     )}
                   </select>
-                  <button
+                  <Button
                     type="submit"
+                    variant="secondary"
+                    size="sm"
                     disabled={!canManage || isMutating || availableNextStatuses.length === 0}
-                    className="shrink-0 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-50"
+                    className="shrink-0"
                   >
                     Apply
-                  </button>
+                  </Button>
                 </div>
               </form>
 
-              <form onSubmit={handlePrioritySubmit} className="space-y-2 border-t border-slate-100 pt-3">
+              <form
+                onSubmit={handlePrioritySubmit}
+                className="space-y-2 border-t border-slate-200 pt-3 dark:border-slate-800"
+              >
                 <label
                   htmlFor="priority-select"
-                  className="block text-xs font-medium text-slate-700"
+                  className="block text-xs font-medium text-slate-700 dark:text-slate-300"
                 >
                   Triage Priority
                 </label>
@@ -613,7 +598,7 @@ export function InternalTicketWorkspacePage() {
                     disabled={!canManage || isMutating}
                     value={selectedPriority}
                     onChange={(e) => setSelectedPriority(e.target.value as TicketPriority)}
-                    className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900"
+                    className={`${selectClassName} w-full`}
                   >
                     {PRIORITIES.map((item) => (
                       <option key={item} value={item}>
@@ -621,30 +606,32 @@ export function InternalTicketWorkspacePage() {
                       </option>
                     ))}
                   </select>
-                  <button
+                  <Button
                     type="submit"
+                    variant="secondary"
+                    size="sm"
                     disabled={!canManage || isMutating || selectedPriority === ticket.priority}
-                    className="shrink-0 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-50"
+                    className="shrink-0"
                   >
                     Update
-                  </button>
+                  </Button>
                 </div>
               </form>
             </div>
 
-            <div className="rounded-lg border border-slate-200 bg-white p-5">
-              <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-slate-500">
-                <Clock className="h-4 w-4" />
+            <div className="rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+              <h2 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <Clock className="h-4 w-4" aria-hidden="true" />
                 Activity Timeline
               </h2>
               <ol className="mt-4 space-y-3">
                 {timeline.map((event) => (
                   <li
                     key={event.id}
-                    className="border-l-2 border-slate-200 pl-3 text-xs"
+                    className="border-l-2 border-slate-200 pl-3 text-xs dark:border-slate-700"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-slate-900">
+                      <span className="font-semibold text-slate-900 dark:text-slate-100">
                         {event.is_system_event
                           ? 'System'
                           : (event.actor_display_name ?? 'Support Engineer')}
@@ -652,15 +639,15 @@ export function InternalTicketWorkspacePage() {
                       <span
                         className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
                           event.visibility === 'internal_only'
-                            ? 'bg-amber-100 text-amber-900'
-                            : 'bg-slate-100 text-slate-700'
+                            ? 'bg-amber-100 text-amber-900 dark:bg-amber-900/50 dark:text-amber-200'
+                            : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
                         }`}
                       >
                         {event.visibility === 'internal_only' ? 'Internal' : 'Customer'}
                       </span>
                     </div>
-                    <p className="mt-0.5 text-slate-700">{event.summary}</p>
-                    <p className="mt-0.5 text-[11px] text-slate-400">
+                    <p className="mt-0.5 text-slate-700 dark:text-slate-300">{event.summary}</p>
+                    <p className="mt-0.5 text-[11px] tabular-nums text-slate-400 dark:text-slate-500">
                       {formatTicketTimestamp(event.created_at)}
                     </p>
                   </li>

@@ -1,6 +1,10 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 
+import { Button } from '@/components/ui/Button';
+import { inputClassName, textareaClassName } from '@/components/ui/FormControls';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { ErrorAlert, LoadingState } from '@/components/ui/StatePanel';
 import { useAuth } from '@/features/auth/AuthContext';
 import {
   archiveInternalArticle,
@@ -62,15 +66,11 @@ export function InternalArticleDetailPage() {
   }, [refresh]);
 
   if (loading && !article) {
-    return <div className="p-6 text-sm text-slate-500">Loading article...</div>;
+    return <LoadingState label="Loading article..." />;
   }
 
   if (!article) {
-    return (
-      <div className="rounded-md border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
-        {error ?? 'Article not found.'}
-      </div>
-    );
+    return <ErrorAlert title="Article not found" message={error ?? 'Article not found.'} />;
   }
 
   const latest = article.revisions[0];
@@ -92,33 +92,28 @@ export function InternalArticleDetailPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+      <PageHeader
+        title={article.title}
+        description={article.summary}
+        breadcrumbs={[
+          { label: 'PSE Workbench', to: '/internal' },
+          { label: 'Knowledge Base', to: '/internal/knowledge' },
+          { label: article.reference },
+        ]}
+        meta={
+          <p className="font-mono text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
             {article.reference} · {article.visibility.replace(/_/g, ' ')} · v
             {article.latest_version_number} ({article.latest_status})
           </p>
-          <h1 className="mt-1 text-2xl font-semibold text-slate-900">{article.title}</h1>
-          <p className="mt-1 text-sm text-slate-600">{article.summary}</p>
-        </div>
-        <Link
-          to="/internal/knowledge"
-          className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700"
-        >
-          Back to Knowledge Base
-        </Link>
-      </div>
+        }
+      />
 
-      {error && (
-        <div className="rounded-md border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
-          {error}
-        </div>
-      )}
+      {error && <ErrorAlert title="Knowledge Base error" message={error} />}
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-4 lg:col-span-2">
-          <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
-            <h2 className="text-base font-semibold text-slate-900">
+        <div className="space-y-6 lg:col-span-2">
+          <div className="rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+            <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
               {latest?.status === 'published'
                 ? 'Edit (Creates New Draft Revision)'
                 : 'Revision Content'}
@@ -129,14 +124,14 @@ export function InternalArticleDetailPage() {
                 disabled={!canManage || latest?.status === 'in_review' || latest?.status === 'approved'}
                 value={editTitle}
                 onChange={(e) => setEditTitle(e.target.value)}
-                className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-50"
+                className={inputClassName}
               />
               <input
                 required
                 disabled={!canManage || latest?.status === 'in_review' || latest?.status === 'approved'}
                 value={editSummary}
                 onChange={(e) => setEditSummary(e.target.value)}
-                className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-50"
+                className={inputClassName}
               />
               <textarea
                 required
@@ -144,38 +139,38 @@ export function InternalArticleDetailPage() {
                 disabled={!canManage || latest?.status === 'in_review' || latest?.status === 'approved'}
                 value={editBody}
                 onChange={(e) => setEditBody(e.target.value)}
-                className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm disabled:bg-slate-50"
+                className={textareaClassName}
               />
               {canManage &&
                 latest &&
                 latest.status !== 'in_review' &&
                 latest.status !== 'approved' && (
-                  <button
-                    type="submit"
-                    className="rounded-md bg-slate-900 px-4 py-1.5 text-sm font-medium text-white"
-                  >
+                  <Button type="submit" variant="primary" size="sm">
                     {latest.status === 'published' ? 'Create New Draft Revision' : 'Save Draft'}
-                  </button>
+                  </Button>
                 )}
             </form>
           </div>
 
-          <section className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
-            <h2 className="text-base font-semibold text-slate-900">
+          <section className="rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+            <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
               Version History ({article.revisions.length})
             </h2>
-            <ul className="mt-3 divide-y divide-slate-200 text-sm">
+            <ul className="mt-3 divide-y divide-slate-200 text-sm dark:divide-slate-800">
               {article.revisions.map((rev) => (
                 <li key={rev.id} className="py-2.5">
-                  <div className="flex items-center justify-between">
-                    <span className="font-medium text-slate-900">
-                      v{rev.version_number} — {rev.title}
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-medium text-slate-900 dark:text-slate-100">
+                      <span className="font-mono text-xs text-slate-500 dark:text-slate-400">
+                        v{rev.version_number}
+                      </span>{' '}
+                      — {rev.title}
                     </span>
-                    <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-semibold uppercase text-slate-700">
+                    <span className="rounded border border-slate-200 bg-slate-100 px-2 py-0.5 text-xs font-semibold uppercase text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
                       {rev.status}
                     </span>
                   </div>
-                  <p className="mt-1 text-xs text-slate-500">
+                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                     Author: {rev.author_name ?? rev.author_user_id}
                     {rev.reviewer_name ? ` · Reviewer: ${rev.reviewer_name}` : ''}
                     {rev.is_immutable ? ' · Immutable' : ''}
@@ -187,20 +182,23 @@ export function InternalArticleDetailPage() {
         </div>
 
         <aside className="space-y-4">
-          <section className="space-y-3 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-            <h2 className="text-sm font-semibold text-slate-900">Workflow Actions</h2>
+          <section className="space-y-3 rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Workflow Actions
+            </h2>
             {canManage && latest?.status === 'draft' && (
-              <button
-                type="button"
+              <Button
+                variant="primary"
+                size="md"
+                className="w-full"
                 onClick={() =>
                   void submitInternalArticle(article.id)
                     .then(setArticle)
                     .catch((e) => setError((e as Error).message))
                 }
-                className="w-full rounded-md bg-slate-900 px-3 py-2 text-sm font-medium text-white"
               >
                 Submit for Review
-              </button>
+              </Button>
             )}
 
             {canReview && latest?.status === 'in_review' && (
@@ -209,7 +207,7 @@ export function InternalArticleDetailPage() {
                   value={reviewNotes}
                   onChange={(e) => setReviewNotes(e.target.value)}
                   placeholder="Review notes..."
-                  className="w-full rounded-md border border-slate-300 px-3 py-1.5 text-sm"
+                  className={inputClassName}
                 />
                 <div className="flex gap-2">
                   <button
@@ -222,12 +220,14 @@ export function InternalArticleDetailPage() {
                         .then(setArticle)
                         .catch((e) => setError((e as Error).message))
                     }
-                    className="flex-1 rounded-md bg-emerald-700 px-3 py-1.5 text-sm font-medium text-white"
+                    className="flex-1 rounded-md bg-emerald-700 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-emerald-800"
                   >
                     Approve
                   </button>
-                  <button
-                    type="button"
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    className="flex-1"
                     onClick={() =>
                       void reviewInternalArticle(article.id, {
                         decision: 'rejected',
@@ -236,18 +236,17 @@ export function InternalArticleDetailPage() {
                         .then(setArticle)
                         .catch((e) => setError((e as Error).message))
                     }
-                    className="flex-1 rounded-md bg-rose-700 px-3 py-1.5 text-sm font-medium text-white"
                   >
                     Reject
-                  </button>
+                  </Button>
                 </div>
               </div>
             )}
 
             {canPublish && latest?.status === 'approved' && (
-              <div className="space-y-2 rounded border border-amber-200 bg-amber-50 p-3">
+              <div className="space-y-2.5 rounded-md border border-amber-200 bg-amber-50 p-3 dark:border-amber-900/60 dark:bg-amber-950/30">
                 {article.visibility === 'customer_visible' && (
-                  <label className="flex items-center gap-2 text-xs font-medium text-amber-900">
+                  <label className="flex items-center gap-2 text-xs font-medium text-amber-900 dark:text-amber-200">
                     <input
                       type="checkbox"
                       checked={confirmCustomerPublish}
@@ -268,7 +267,7 @@ export function InternalArticleDetailPage() {
                       .then(setArticle)
                       .catch((e) => setError((e as Error).message))
                   }
-                  className="w-full rounded-md bg-indigo-700 px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
+                  className="w-full rounded-md bg-indigo-700 px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-indigo-800 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Publish Article
                 </button>
@@ -276,27 +275,30 @@ export function InternalArticleDetailPage() {
             )}
 
             {canPublish && !article.is_archived && (
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="sm"
+                className="w-full"
                 onClick={() =>
                   void archiveInternalArticle(article.id)
                     .then(setArticle)
                     .catch((e) => setError((e as Error).message))
                 }
-                className="w-full rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700"
               >
                 Archive Article
-              </button>
+              </Button>
             )}
           </section>
 
-          <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm text-sm">
-            <h2 className="font-semibold text-slate-900">Feedback & Quality</h2>
-            <p className="mt-2 text-slate-600">
+          <section className="rounded-lg border border-slate-200 bg-white p-4 text-sm dark:border-slate-800 dark:bg-slate-900">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Feedback &amp; Quality
+            </h2>
+            <p className="mt-2 tabular-nums text-slate-600 dark:text-slate-400">
               Helpful: {article.feedback_summary.helpful_count} · Not helpful:{' '}
               {article.feedback_summary.not_helpful_count}
             </p>
-            <p className="mt-1 text-slate-600">
+            <p className="mt-1 tabular-nums text-slate-600 dark:text-slate-400">
               Outdated reports: {article.feedback_summary.outdated_report_count} · Incorrect:{' '}
               {article.feedback_summary.incorrect_report_count}
             </p>

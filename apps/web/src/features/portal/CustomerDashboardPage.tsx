@@ -1,15 +1,19 @@
 import { useCallback, useEffect, useState } from 'react';
-import {
-  AlertCircle,
-  Building2,
-  ChevronLeft,
-  ChevronRight,
-  Plus,
-  RefreshCw,
-  Ticket,
-} from 'lucide-react';
+import { Building2, Plus, RefreshCw, Ticket } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
+import { Button, ButtonLink } from '@/components/ui/Button';
+import { selectClassName } from '@/components/ui/FormControls';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { EmptyState, ErrorAlert, LoadingState } from '@/components/ui/StatePanel';
+import {
+  PaginationBar,
+  TableContainer,
+  tableBodyClassName,
+  tableHeadClassName,
+  tableHeaderCellClassName,
+  tableRowClassName,
+} from '@/components/ui/Table';
 import { useAuth } from '@/features/auth/AuthContext';
 import {
   listOrganizationTickets,
@@ -95,36 +99,30 @@ export function CustomerDashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
-            <Building2 className="h-3.5 w-3.5" />
+      <PageHeader
+        title="Support Tickets"
+        description="Track open support requests and submit new engineering issues for your organization."
+        meta={
+          <div className="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
+            <Building2 className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{activeOrganization.name}</span>
-            <span className="text-slate-300">·</span>
+            <span className="text-slate-300 dark:text-slate-700">·</span>
             <span className="font-mono">{activeOrganization.slug}</span>
           </div>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900">
-            Support Tickets
-          </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Track open support requests and submit new engineering issues for your organization.
-          </p>
-        </div>
+        }
+        actions={
+          <ButtonLink to="/portal/tickets/new" variant="primary" size="md">
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            New Ticket
+          </ButtonLink>
+        }
+      />
 
-        <Link
-          to="/portal/tickets/new"
-          className="inline-flex items-center gap-2 rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-slate-800"
-        >
-          <Plus className="h-4 w-4" />
-          New Ticket
-        </Link>
-      </div>
-
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900">
         <div className="flex flex-wrap items-center gap-3">
           {user.organizations.length > 1 && (
-            <label className="flex items-center gap-2 text-sm text-slate-700">
-              <span className="font-medium">Organization:</span>
+            <label className="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300">
+              <span>Organization:</span>
               <select
                 aria-label="Organization"
                 value={activeOrganization.id}
@@ -132,7 +130,7 @@ export function CustomerDashboardPage() {
                   setActiveOrganizationId(e.target.value);
                   setOffset(0);
                 }}
-                className="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+                className={selectClassName}
               >
                 {user.organizations.map((org) => (
                   <option key={org.id} value={org.id}>
@@ -143,8 +141,8 @@ export function CustomerDashboardPage() {
             </label>
           )}
 
-          <label className="flex items-center gap-2 text-sm text-slate-700">
-            <span className="font-medium">Status:</span>
+          <label className="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300">
+            <span>Status:</span>
             <select
               aria-label="Filter by status"
               value={statusFilter}
@@ -152,7 +150,7 @@ export function CustomerDashboardPage() {
                 setStatusFilter(e.target.value as TicketStatus | '');
                 setOffset(0);
               }}
-              className="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+              className={selectClassName}
             >
               {STATUS_OPTIONS.map((option) => (
                 <option key={option.label} value={option.value}>
@@ -163,149 +161,126 @@ export function CustomerDashboardPage() {
           </label>
         </div>
 
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          size="sm"
           onClick={() => setReloadNonce((n) => n + 1)}
-          className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50"
         >
-          <RefreshCw className="h-3.5 w-3.5" />
+          <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
           Refresh
-        </button>
+        </Button>
       </div>
 
       {isLoading ? (
-        <div className="rounded-lg border border-slate-200 bg-white p-10 text-center">
-          <p className="text-sm text-slate-600">Loading organization tickets...</p>
-        </div>
+        <LoadingState label="Loading organization tickets..." />
       ) : errorMessage ? (
-        <div
-          role="alert"
-          className="rounded-lg border border-rose-200 bg-rose-50 p-6 text-rose-900"
-        >
-          <div className="flex items-start gap-3">
-            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-rose-600" />
-            <div className="flex-1">
-              <h2 className="text-sm font-semibold">Failed to load tickets</h2>
-              <p className="mt-1 text-sm text-rose-800">{errorMessage}</p>
-              <button
-                type="button"
-                onClick={() => setReloadNonce((n) => n + 1)}
-                className="mt-3 inline-flex items-center gap-1.5 rounded-md border border-rose-300 bg-white px-3 py-1.5 text-xs font-medium text-rose-800 hover:bg-rose-100"
-              >
-                Retry
-              </button>
-            </div>
-          </div>
-        </div>
+        <ErrorAlert
+          title="Failed to load tickets"
+          message={errorMessage}
+          onRetry={() => setReloadNonce((n) => n + 1)}
+        />
       ) : items.length === 0 ? (
-        <div className="rounded-lg border border-slate-200 bg-white p-10 text-center">
-          <Ticket className="mx-auto h-8 w-8 text-slate-400" />
-          <h2 className="mt-3 text-base font-semibold text-slate-900">
-            {statusFilter ? 'No tickets match this status' : 'No support tickets yet'}
-          </h2>
-          <p className="mt-1 text-sm text-slate-600">
-            {statusFilter
+        <EmptyState
+          icon={Ticket}
+          title={statusFilter ? 'No tickets match this status' : 'No support tickets yet'}
+          description={
+            statusFilter
               ? 'Try clearing the status filter to view all organization tickets.'
-              : 'Submit your first support ticket to connect with NextTrace engineering.'}
-          </p>
-          {!statusFilter && (
-            <Link
-              to="/portal/tickets/new"
-              className="mt-4 inline-flex items-center gap-2 rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
-            >
-              <Plus className="h-4 w-4" />
-              Create Support Ticket
-            </Link>
-          )}
-        </div>
+              : 'Submit your first support ticket to connect with NextTrace engineering.'
+          }
+          action={
+            !statusFilter ? (
+              <ButtonLink to="/portal/tickets/new" variant="primary" size="md">
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                Create Support Ticket
+              </ButtonLink>
+            ) : (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  setStatusFilter('');
+                  setOffset(0);
+                }}
+              >
+                Clear status filter
+              </Button>
+            )
+          }
+        />
       ) : (
-        <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-              <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
-                <tr>
-                  <th className="px-4 py-3">Reference</th>
-                  <th className="px-4 py-3">Subject</th>
-                  <th className="px-4 py-3">Product / Service</th>
-                  <th className="px-4 py-3">Impact</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3">Created</th>
+        <TableContainer
+          footer={
+            <PaginationBar
+              rangeStart={rangeStart}
+              rangeEnd={rangeEnd}
+              total={total}
+              hasPrevious={hasPrevious}
+              hasNext={hasNext}
+              onPrevious={() => setOffset((prev) => Math.max(0, prev - PAGE_SIZE))}
+              onNext={() => setOffset((prev) => prev + PAGE_SIZE)}
+              itemLabel="tickets"
+            />
+          }
+        >
+          <table className="min-w-full text-left text-sm">
+            <thead className={tableHeadClassName}>
+              <tr>
+                <th className={tableHeaderCellClassName}>Reference</th>
+                <th className={tableHeaderCellClassName}>Subject</th>
+                <th className={tableHeaderCellClassName}>Product / Service</th>
+                <th className={tableHeaderCellClassName}>Impact</th>
+                <th className={tableHeaderCellClassName}>Status</th>
+                <th className={tableHeaderCellClassName}>Created</th>
+              </tr>
+            </thead>
+            <tbody className={tableBodyClassName}>
+              {items.map((ticket) => (
+                <tr key={ticket.id} className={tableRowClassName}>
+                  <td className="whitespace-nowrap px-4 py-3 font-mono text-xs font-medium text-slate-700 dark:text-slate-300">
+                    <Link
+                      to={`/portal/tickets/${ticket.id}`}
+                      className="hover:text-slate-950 hover:underline dark:hover:text-white"
+                    >
+                      {ticket.reference}
+                    </Link>
+                  </td>
+                  <td className="px-4 py-3">
+                    <Link
+                      to={`/portal/tickets/${ticket.id}`}
+                      className="font-medium text-slate-900 hover:underline dark:text-slate-100"
+                    >
+                      {ticket.title}
+                    </Link>
+                    <div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                      {TICKET_CATEGORY_LABELS[ticket.category]}
+                    </div>
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-3 text-slate-700 dark:text-slate-300">
+                    {ticket.product_service}
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-3">
+                    <span
+                      className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-medium ${TICKET_IMPACT_STYLES[ticket.impact]}`}
+                    >
+                      {TICKET_IMPACT_LABELS[ticket.impact]}
+                    </span>
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-3">
+                    <span
+                      className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-medium ${TICKET_STATUS_STYLES[ticket.status]}`}
+                    >
+                      {TICKET_STATUS_LABELS[ticket.status]}
+                    </span>
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-3 text-xs tabular-nums text-slate-500 dark:text-slate-400">
+                    {formatTicketTimestamp(ticket.created_at)}
+                  </td>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {items.map((ticket) => (
-                  <tr key={ticket.id} className="hover:bg-slate-50/70">
-                    <td className="whitespace-nowrap px-4 py-3 font-mono text-xs font-medium text-slate-700">
-                      <Link
-                        to={`/portal/tickets/${ticket.id}`}
-                        className="hover:text-slate-950 hover:underline"
-                      >
-                        {ticket.reference}
-                      </Link>
-                    </td>
-                    <td className="px-4 py-3">
-                      <Link
-                        to={`/portal/tickets/${ticket.id}`}
-                        className="font-medium text-slate-900 hover:underline"
-                      >
-                        {ticket.title}
-                      </Link>
-                      <div className="text-xs text-slate-500">
-                        {TICKET_CATEGORY_LABELS[ticket.category]}
-                      </div>
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-slate-700">
-                      {ticket.product_service}
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3">
-                      <span
-                        className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-medium ${TICKET_IMPACT_STYLES[ticket.impact]}`}
-                      >
-                        {TICKET_IMPACT_LABELS[ticket.impact]}
-                      </span>
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3">
-                      <span
-                        className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-medium ${TICKET_STATUS_STYLES[ticket.status]}`}
-                      >
-                        {TICKET_STATUS_LABELS[ticket.status]}
-                      </span>
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-xs text-slate-500">
-                      {formatTicketTimestamp(ticket.created_at)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          <div className="flex items-center justify-between border-t border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-600">
-            <span>
-              Showing {rangeStart}–{rangeEnd} of {total} tickets
-            </span>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                disabled={!hasPrevious}
-                onClick={() => setOffset((prev) => Math.max(0, prev - PAGE_SIZE))}
-                className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2.5 py-1 font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                <ChevronLeft className="h-3.5 w-3.5" />
-                Previous
-              </button>
-              <button
-                type="button"
-                disabled={!hasNext}
-                onClick={() => setOffset((prev) => prev + PAGE_SIZE)}
-                className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2.5 py-1 font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                Next
-                <ChevronRight className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          </div>
-        </div>
+              ))}
+            </tbody>
+          </table>
+        </TableContainer>
       )}
     </div>
   );

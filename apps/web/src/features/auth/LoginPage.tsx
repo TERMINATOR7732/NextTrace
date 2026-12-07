@@ -2,6 +2,8 @@ import { useState, type FormEvent } from 'react';
 import { Lock, ShieldCheck } from 'lucide-react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 
+import { Button } from '@/components/ui/Button';
+import { FormField, inputClassName } from '@/components/ui/FormControls';
 import { ErrorAlert } from '@/components/ui/StatePanel';
 import { ApiError } from '@/lib/apiClient';
 import { useAuth } from './AuthContext';
@@ -96,10 +98,7 @@ export function LoginPage() {
         <form onSubmit={handleSubmit} className="mt-5 space-y-4" noValidate>
           {errorMessage && <ErrorAlert message={errorMessage} correlationId={correlationId} />}
 
-          <div>
-            <label htmlFor="login-email" className="block text-sm font-medium text-slate-700">
-              Work Email
-            </label>
+          <FormField label="Work Email" htmlFor="login-email">
             <input
               id="login-email"
               name="email"
@@ -109,14 +108,11 @@ export function LoginPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="alex@acme.example"
-              className="mt-1.5 block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
+              className={inputClassName}
             />
-          </div>
+          </FormField>
 
-          <div>
-            <label htmlFor="login-password" className="block text-sm font-medium text-slate-700">
-              Password
-            </label>
+          <FormField label="Password" htmlFor="login-password">
             <input
               id="login-password"
               name="password"
@@ -126,20 +122,16 @@ export function LoginPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Enter your password"
-              className="mt-1.5 block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
+              className={inputClassName}
             />
-          </div>
+          </FormField>
 
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="flex w-full items-center justify-center rounded-md bg-slate-900 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
-          >
+          <Button type="submit" variant="primary" size="md" disabled={isSubmitting} className="w-full py-2.5">
             {isSubmitting ? 'Signing in...' : 'Sign in'}
-          </button>
+          </Button>
         </form>
 
-        <div className="mt-5 flex items-center gap-2 border-t border-slate-100 pt-4 text-xs text-slate-500">
+        <div className="mt-5 flex items-center gap-2 border-t border-slate-200 pt-4 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
           <ShieldCheck className="h-4 w-4 shrink-0 text-slate-400" />
           <span>Sessions are server-managed via HttpOnly cookies and CSRF protection.</span>
         </div>

@@ -13,6 +13,8 @@ import {
   LogOut,
   Menu,
   Moon,
+  PanelLeftClose,
+  PanelLeftOpen,
   PlusCircle,
   ShieldCheck,
   Sun,
@@ -27,15 +29,15 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import { useAuth } from '@/features/auth/AuthContext';
 import { useTheme } from '@/features/theme/useTheme';
 
-const navItemClass = ({ isActive }: { isActive: boolean }) =>
-  `flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-    isActive
-      ? 'bg-slate-900 text-white dark:bg-blue-600 dark:text-white'
-      : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white'
-  }`;
+const navLinkBase =
+  'flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/20 dark:focus-visible:ring-slate-300/30';
 
-const secondaryNavItemClass =
-  'flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white';
+const navItemStateClass = (isActive: boolean) =>
+  isActive
+    ? `${navLinkBase} bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-950`
+    : `${navLinkBase} text-slate-600 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-slate-100`;
+
+const navItemClass = ({ isActive }: { isActive: boolean }) => navItemStateClass(isActive);
 
 export function AppShell() {
   const { user, activeOrganization, logout } = useAuth();
@@ -43,6 +45,12 @@ export function AppShell() {
   const navigate = useNavigate();
   const location = useLocation();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+
+  const activeQueueView =
+    location.pathname === '/internal/tickets'
+      ? new URLSearchParams(location.search).get('view')
+      : null;
 
   useEffect(() => {
     setMobileNavOpen(false);
@@ -120,21 +128,30 @@ export function AppShell() {
             <LayoutDashboard className="h-4 w-4 shrink-0" />
             PSE Workbench
           </NavLink>
-          <NavLink to="/internal/tickets?view=my_queue" className={secondaryNavItemClass}>
+          <NavLink
+            to="/internal/tickets?view=my_queue"
+            className={() => navItemStateClass(activeQueueView === 'my_queue')}
+          >
             <UserCheck className="h-4 w-4 shrink-0" />
             My Queue
           </NavLink>
-          <NavLink to="/internal/tickets?view=team_queue" className={secondaryNavItemClass}>
+          <NavLink
+            to="/internal/tickets?view=team_queue"
+            className={() => navItemStateClass(activeQueueView === 'team_queue')}
+          >
             <Users className="h-4 w-4 shrink-0" />
             Team Queue
           </NavLink>
-          <NavLink to="/internal/tickets?view=unassigned" className={secondaryNavItemClass}>
+          <NavLink
+            to="/internal/tickets?view=unassigned"
+            className={() => navItemStateClass(activeQueueView === 'unassigned')}
+          >
             <Inbox className="h-4 w-4 shrink-0" />
             Unassigned
           </NavLink>
           <NavLink
             to="/internal/tickets?view=waiting_on_customer"
-            className={secondaryNavItemClass}
+            className={() => navItemStateClass(activeQueueView === 'waiting_on_customer')}
           >
             <Clock className="h-4 w-4 shrink-0" />
             Waiting on Customer
@@ -212,25 +229,44 @@ export function AppShell() {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-slate-900 focus:px-3 focus:py-2 focus:text-xs focus:font-medium focus:text-white dark:focus:bg-slate-100 dark:focus:text-slate-950"
+      >
+        Skip to main content
+      </a>
       <div className="flex min-h-screen flex-col lg:flex-row">
         {/* Desktop Sidebar */}
-        <aside className="hidden w-64 shrink-0 border-r border-slate-200 bg-white lg:block dark:border-slate-800 dark:bg-slate-900">
-          <div className="flex h-16 items-center gap-2.5 border-b border-slate-200 px-5 dark:border-slate-800">
-            <div className="flex h-8 w-8 items-center justify-center rounded-md bg-slate-900 text-white dark:bg-blue-600">
-              <ShieldCheck className="h-4 w-4" />
-            </div>
-            <div>
-              <Link
-                to="/"
-                className="text-sm font-semibold tracking-tight text-slate-900 dark:text-white"
+        {!sidebarCollapsed && (
+          <aside className="hidden w-64 shrink-0 border-r border-slate-200 bg-white lg:flex lg:flex-col dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex h-16 items-center justify-between gap-2 border-b border-slate-200 px-4 dark:border-slate-800">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-8 w-8 items-center justify-center rounded-md bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-950">
+                  <ShieldCheck className="h-4 w-4" />
+                </div>
+                <div>
+                  <Link
+                    to="/"
+                    className="text-sm font-semibold tracking-tight text-slate-900 dark:text-white"
+                  >
+                    NextTrace
+                  </Link>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">Support Operations</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSidebarCollapsed(true)}
+                aria-label="Collapse sidebar"
+                title="Collapse sidebar"
+                className="rounded-md p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
               >
-                NextTrace
-              </Link>
-              <p className="text-xs text-slate-500 dark:text-slate-400">Support Operations</p>
+                <PanelLeftClose className="h-4 w-4" />
+              </button>
             </div>
-          </div>
-          {navContent}
-        </aside>
+            <div className="flex-1 overflow-y-auto">{navContent}</div>
+          </aside>
+        )}
 
         {/* Mobile Drawer */}
         {mobileNavOpen && (
@@ -265,8 +301,19 @@ export function AppShell() {
         )}
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="flex h-16 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 sm:px-6 dark:border-slate-800 dark:bg-slate-900">
+          <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-4 backdrop-blur-sm sm:px-6 dark:border-slate-800 dark:bg-slate-900/95">
             <div className="flex items-center gap-2.5">
+              {sidebarCollapsed && (
+                <button
+                  type="button"
+                  onClick={() => setSidebarCollapsed(false)}
+                  aria-label="Expand sidebar"
+                  title="Expand sidebar"
+                  className="hidden items-center justify-center rounded-md border border-slate-200 p-1.5 text-slate-700 hover:bg-slate-100 lg:inline-flex dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                >
+                  <PanelLeftOpen className="h-4 w-4" />
+                </button>
+              )}
               <button
                 type="button"
                 aria-label="Open navigation menu"
@@ -326,7 +373,7 @@ export function AppShell() {
             </div>
           </header>
 
-          <main className="mx-auto w-full max-w-6xl flex-1 p-4 sm:p-6">
+          <main id="main-content" className="mx-auto w-full max-w-6xl flex-1 p-4 sm:p-6">
             <Outlet />
           </main>
         </div>

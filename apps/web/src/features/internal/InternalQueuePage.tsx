@@ -1,16 +1,19 @@
 import { useCallback, useEffect, useState } from 'react';
-import {
-  AlertCircle,
-  ChevronLeft,
-  ChevronRight,
-  Inbox,
-  RefreshCw,
-  RotateCcw,
-  Search,
-  ShieldCheck,
-} from 'lucide-react';
+import { Inbox, RefreshCw, RotateCcw, Search, ShieldCheck } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 
+import { Button } from '@/components/ui/Button';
+import { inputClassName, selectClassName } from '@/components/ui/FormControls';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { EmptyState, ErrorAlert, LoadingState } from '@/components/ui/StatePanel';
+import {
+  PaginationBar,
+  TableContainer,
+  tableBodyClassName,
+  tableHeadClassName,
+  tableHeaderCellClassName,
+  tableRowClassName,
+} from '@/components/ui/Table';
 import { useAuth } from '@/features/auth/AuthContext';
 import {
   formatTicketTimestamp,
@@ -171,46 +174,39 @@ export function InternalQueuePage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
-            <ShieldCheck className="h-3.5 w-3.5" />
+      <PageHeader
+        title="Internal Ticket Queue"
+        description="Server-filtered queue strictly scoped to your active organization support grants."
+        breadcrumbs={[
+          { label: 'Workbench', to: '/internal' },
+          { label: 'Ticket Queue' },
+        ]}
+        meta={
+          <div className="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
+            <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Internal Support Engineering Workbench</span>
-            <span className="text-slate-300">·</span>
-            <span>{supportOrgs.length} authorized org(s)</span>
+            <span className="text-slate-300 dark:text-slate-700">·</span>
+            <span className="tabular-nums">{supportOrgs.length} authorized org(s)</span>
           </div>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900">
-            Internal Ticket Queue
-          </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Server-filtered queue strictly scoped to your active organization support grants.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={resetFilters}
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            Reset Filters
-          </button>
-          <button
-            type="button"
-            onClick={() => setReloadNonce((n) => n + 1)}
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-          >
-            <RefreshCw className="h-3.5 w-3.5" />
-            Refresh
-          </button>
-        </div>
-      </div>
+        }
+        actions={
+          <>
+            <Button variant="secondary" size="sm" onClick={resetFilters}>
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              Reset Filters
+            </Button>
+            <Button variant="secondary" size="sm" onClick={() => setReloadNonce((n) => n + 1)}>
+              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+              Refresh
+            </Button>
+          </>
+        }
+      />
 
       <div
         role="tablist"
         aria-label="Workbench Queue Views"
-        className="flex flex-wrap gap-2 border-b border-slate-200 pb-3"
+        className="flex flex-wrap gap-2 border-b border-slate-200 pb-3 dark:border-slate-800"
       >
         {WORKBENCH_VIEWS.map((view) => {
           const isActive = activeView === view.value;
@@ -223,8 +219,8 @@ export function InternalQueuePage() {
               onClick={() => selectView(view.value)}
               className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
                 isActive
-                  ? 'bg-slate-900 text-white'
-                  : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                  ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-950'
+                  : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
               }`}
             >
               {view.label}
@@ -233,9 +229,12 @@ export function InternalQueuePage() {
         })}
       </div>
 
-      <div className="grid gap-3 rounded-lg border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-6">
-        <label className="relative flex items-center lg:col-span-2">
-          <Search className="pointer-events-none absolute left-3 h-4 w-4 text-slate-400" />
+      <div className="flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+        <label className="relative flex min-w-[220px] flex-1 items-center">
+          <Search
+            className="pointer-events-none absolute left-3 h-4 w-4 text-slate-400 dark:text-slate-500"
+            aria-hidden="true"
+          />
           <input
             aria-label="Search tickets"
             type="search"
@@ -245,7 +244,7 @@ export function InternalQueuePage() {
               setOffset(0);
             }}
             placeholder="Search reference or title..."
-            className="w-full rounded-md border border-slate-300 bg-white py-1.5 pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none"
+            className={`${inputClassName} py-1.5 pl-9`}
           />
         </label>
 
@@ -256,7 +255,7 @@ export function InternalQueuePage() {
             setOrganizationId(e.target.value);
             setOffset(0);
           }}
-          className="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+          className={`${selectClassName} min-w-[160px]`}
         >
           <option value="">All authorized orgs</option>
           {supportOrgs.map((org) => (
@@ -275,7 +274,7 @@ export function InternalQueuePage() {
             setOffset(0);
           }}
           placeholder="Product / service..."
-          className="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none"
+          className={`${inputClassName} w-auto min-w-[160px] py-1.5`}
         />
 
         <select
@@ -286,7 +285,7 @@ export function InternalQueuePage() {
             setStatusFilter(e.target.value as TicketStatus | '');
             setOffset(0);
           }}
-          className="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500"
+          className={`${selectClassName} min-w-[140px]`}
         >
           {STATUS_OPTIONS.map((option) => (
             <option key={option.label} value={option.value}>
@@ -295,177 +294,151 @@ export function InternalQueuePage() {
           ))}
         </select>
 
-        <div className="flex gap-2">
-          <select
-            aria-label="Filter by priority"
-            value={priorityFilter}
-            onChange={(e) => {
-              setPriorityFilter(e.target.value as TicketPriority | '');
-              setOffset(0);
-            }}
-            className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
-          >
-            {PRIORITY_OPTIONS.map((option) => (
-              <option key={option.label} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
+        <select
+          aria-label="Filter by priority"
+          value={priorityFilter}
+          onChange={(e) => {
+            setPriorityFilter(e.target.value as TicketPriority | '');
+            setOffset(0);
+          }}
+          className={`${selectClassName} min-w-[130px]`}
+        >
+          {PRIORITY_OPTIONS.map((option) => (
+            <option key={option.label} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
 
-          <select
-            aria-label="Filter by assignment"
-            disabled={activeView === 'my_queue' || activeView === 'unassigned'}
-            value={
-              activeView === 'my_queue'
-                ? 'me'
-                : activeView === 'unassigned'
-                  ? 'unassigned'
-                  : assignmentFilter
-            }
-            onChange={(e) => {
-              setAssignmentFilter(e.target.value as 'all' | 'me' | 'unassigned');
-              setOffset(0);
-            }}
-            className="w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none disabled:bg-slate-100 disabled:text-slate-500"
-          >
-            <option value="all">All assignees</option>
-            <option value="me">Assigned to me</option>
-            <option value="unassigned">Unassigned</option>
-          </select>
-        </div>
+        <select
+          aria-label="Filter by assignment"
+          disabled={activeView === 'my_queue' || activeView === 'unassigned'}
+          value={
+            activeView === 'my_queue'
+              ? 'me'
+              : activeView === 'unassigned'
+                ? 'unassigned'
+                : assignmentFilter
+          }
+          onChange={(e) => {
+            setAssignmentFilter(e.target.value as 'all' | 'me' | 'unassigned');
+            setOffset(0);
+          }}
+          className={`${selectClassName} min-w-[140px]`}
+        >
+          <option value="all">All assignees</option>
+          <option value="me">Assigned to me</option>
+          <option value="unassigned">Unassigned</option>
+        </select>
       </div>
 
       {isLoading ? (
-        <div className="rounded-lg border border-slate-200 bg-white p-10 text-center">
-          <p className="text-sm text-slate-600">Loading authorized support queue...</p>
-        </div>
+        <LoadingState label="Loading authorized support queue..." />
       ) : errorMessage ? (
-        <div
-          role="alert"
-          className="rounded-lg border border-rose-200 bg-rose-50 p-6 text-rose-900"
-        >
-          <div className="flex items-start gap-3">
-            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-rose-600" />
-            <div>
-              <h2 className="text-sm font-semibold">Failed to load internal queue</h2>
-              <p className="mt-1 text-sm text-rose-800">{errorMessage}</p>
-              <button
-                type="button"
-                onClick={() => setReloadNonce((n) => n + 1)}
-                className="mt-3 rounded-md border border-rose-300 bg-white px-3 py-1.5 text-xs font-medium text-rose-800 hover:bg-rose-100"
-              >
-                Retry
-              </button>
-            </div>
-          </div>
-        </div>
+        <ErrorAlert
+          title="Failed to load internal queue"
+          message={errorMessage}
+          onRetry={() => setReloadNonce((n) => n + 1)}
+        />
       ) : items.length === 0 ? (
-        <div className="rounded-lg border border-slate-200 bg-white p-10 text-center">
-          <Inbox className="mx-auto h-8 w-8 text-slate-400" />
-          <h2 className="mt-3 text-base font-semibold text-slate-900">
-            {supportOrgs.length === 0
+        <EmptyState
+          icon={Inbox}
+          title={
+            supportOrgs.length === 0
               ? 'No active organization support grants'
-              : 'No tickets match your current filters'}
-          </h2>
-          <p className="mt-1 text-sm text-slate-600">
-            {supportOrgs.length === 0
+              : 'No tickets match your current filters'
+          }
+          description={
+            supportOrgs.length === 0
               ? 'An active OrganizationSupportGrant is required to view customer tickets.'
-              : 'Reset filters or switch queue views to inspect other authorized tickets.'}
-          </p>
-        </div>
+              : 'Reset filters or switch queue views to inspect other authorized tickets.'
+          }
+          action={
+            supportOrgs.length > 0 ? (
+              <Button variant="secondary" size="sm" onClick={resetFilters}>
+                Reset Filters
+              </Button>
+            ) : undefined
+          }
+        />
       ) : (
-        <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-              <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
-                <tr>
-                  <th className="px-4 py-3">Reference</th>
-                  <th className="px-4 py-3">Title</th>
-                  <th className="px-4 py-3">Organization</th>
-                  <th className="px-4 py-3">Product / Service</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3">Priority</th>
-                  <th className="px-4 py-3">Assignee</th>
-                  <th className="px-4 py-3">Updated</th>
+        <TableContainer
+          footer={
+            <PaginationBar
+              rangeStart={rangeStart}
+              rangeEnd={rangeEnd}
+              total={total}
+              hasPrevious={hasPrevious}
+              hasNext={hasNext}
+              onPrevious={() => setOffset((prev) => Math.max(0, prev - PAGE_SIZE))}
+              onNext={() => setOffset((prev) => prev + PAGE_SIZE)}
+              itemLabel="tickets"
+            />
+          }
+        >
+          <table className="min-w-full text-left text-sm">
+            <thead className={tableHeadClassName}>
+              <tr>
+                <th className={tableHeaderCellClassName}>Reference</th>
+                <th className={tableHeaderCellClassName}>Title</th>
+                <th className={tableHeaderCellClassName}>Organization</th>
+                <th className={tableHeaderCellClassName}>Product / Service</th>
+                <th className={tableHeaderCellClassName}>Status</th>
+                <th className={tableHeaderCellClassName}>Priority</th>
+                <th className={tableHeaderCellClassName}>Assignee</th>
+                <th className={tableHeaderCellClassName}>Updated</th>
+              </tr>
+            </thead>
+            <tbody className={tableBodyClassName}>
+              {items.map((ticket) => (
+                <tr key={ticket.id} className={tableRowClassName}>
+                  <td className="whitespace-nowrap px-4 py-3 font-mono text-xs font-medium text-slate-700 dark:text-slate-300">
+                    <Link
+                      to={`/internal/tickets/${ticket.id}`}
+                      className="hover:text-slate-950 hover:underline dark:hover:text-white"
+                    >
+                      {ticket.reference}
+                    </Link>
+                  </td>
+                  <td className="px-4 py-3">
+                    <Link
+                      to={`/internal/tickets/${ticket.id}`}
+                      className="font-medium text-slate-900 hover:underline dark:text-slate-100"
+                    >
+                      {ticket.title}
+                    </Link>
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-3 text-slate-700 dark:text-slate-300">
+                    {ticket.organization_name}
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-3 text-xs text-slate-600 dark:text-slate-400">
+                    {ticket.product_service}
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-3">
+                    <span
+                      className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-medium ${TICKET_STATUS_STYLES[ticket.status]}`}
+                    >
+                      {TICKET_STATUS_LABELS[ticket.status]}
+                    </span>
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-3">
+                    <span
+                      className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-medium ${TICKET_PRIORITY_STYLES[ticket.priority]}`}
+                    >
+                      {TICKET_PRIORITY_LABELS[ticket.priority]}
+                    </span>
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-3 text-xs text-slate-700 dark:text-slate-300">
+                    {ticket.assigned_engineer_display_name ?? 'Unassigned'}
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-3 text-xs tabular-nums text-slate-500 dark:text-slate-400">
+                    {formatTicketTimestamp(ticket.updated_at)}
+                  </td>
                 </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {items.map((ticket) => (
-                  <tr key={ticket.id} className="hover:bg-slate-50/70">
-                    <td className="whitespace-nowrap px-4 py-3 font-mono text-xs font-medium text-slate-700">
-                      <Link
-                        to={`/internal/tickets/${ticket.id}`}
-                        className="hover:text-slate-950 hover:underline"
-                      >
-                        {ticket.reference}
-                      </Link>
-                    </td>
-                    <td className="px-4 py-3">
-                      <Link
-                        to={`/internal/tickets/${ticket.id}`}
-                        className="font-medium text-slate-900 hover:underline"
-                      >
-                        {ticket.title}
-                      </Link>
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-slate-700">
-                      {ticket.organization_name}
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-xs text-slate-600">
-                      {ticket.product_service}
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3">
-                      <span
-                        className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-medium ${TICKET_STATUS_STYLES[ticket.status]}`}
-                      >
-                        {TICKET_STATUS_LABELS[ticket.status]}
-                      </span>
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3">
-                      <span
-                        className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-medium ${TICKET_PRIORITY_STYLES[ticket.priority]}`}
-                      >
-                        {TICKET_PRIORITY_LABELS[ticket.priority]}
-                      </span>
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-xs text-slate-700">
-                      {ticket.assigned_engineer_display_name ?? 'Unassigned'}
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-xs text-slate-500">
-                      {formatTicketTimestamp(ticket.updated_at)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          <div className="flex items-center justify-between border-t border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-600">
-            <span>
-              Showing {rangeStart}–{rangeEnd} of {total} tickets
-            </span>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                disabled={!hasPrevious}
-                onClick={() => setOffset((prev) => Math.max(0, prev - PAGE_SIZE))}
-                className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2.5 py-1 font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                <ChevronLeft className="h-3.5 w-3.5" />
-                Previous
-              </button>
-              <button
-                type="button"
-                disabled={!hasNext}
-                onClick={() => setOffset((prev) => prev + PAGE_SIZE)}
-                className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2.5 py-1 font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                Next
-                <ChevronRight className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          </div>
-        </div>
+              ))}
+            </tbody>
+          </table>
+        </TableContainer>
       )}
     </div>
   );

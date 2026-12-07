@@ -1,7 +1,16 @@
 import { useState, type FormEvent } from 'react';
-import { ArrowLeft, Building2, Send } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Building2, Send } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 
+import { Button, ButtonLink } from '@/components/ui/Button';
+import {
+  FormField,
+  inputClassName,
+  selectClassName,
+  textareaClassName,
+} from '@/components/ui/FormControls';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { ErrorAlert } from '@/components/ui/StatePanel';
 import { useAuth } from '@/features/auth/AuthContext';
 import {
   ApiError,
@@ -84,46 +93,29 @@ export function CreateTicketPage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <div>
-        <Link
-          to="/portal"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-slate-900"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Back to Support Tickets
-        </Link>
-
-        <div className="mt-3 flex items-center gap-2 text-xs font-medium text-slate-500">
-          <Building2 className="h-3.5 w-3.5" />
-          <span>{activeOrganization.name}</span>
-        </div>
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900">
-          Submit Support Ticket
-        </h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Provide clear reproduction details and business impact so engineering can triage your
-          request.
-        </p>
-      </div>
+      <PageHeader
+        title="Submit Support Ticket"
+        description="Provide clear reproduction details and business impact so engineering can triage your request."
+        breadcrumbs={[
+          { label: 'Support Tickets', to: '/portal' },
+          { label: 'New Ticket' },
+        ]}
+        meta={
+          <div className="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
+            <Building2 className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{activeOrganization.name}</span>
+          </div>
+        }
+      />
 
       <form
         onSubmit={handleSubmit}
         noValidate
-        className="space-y-5 rounded-lg border border-slate-200 bg-white p-6"
+        className="space-y-5 rounded-lg border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900"
       >
-        {errorMessage && (
-          <div
-            role="alert"
-            className="rounded-md border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-800"
-          >
-            {errorMessage}
-          </div>
-        )}
+        {errorMessage && <ErrorAlert title="Submission failed" message={errorMessage} />}
 
-        <div>
-          <label htmlFor="ticket-title" className="block text-sm font-medium text-slate-700">
-            Title
-          </label>
+        <FormField label="Title" htmlFor="ticket-title" required>
           <input
             id="ticket-title"
             name="title"
@@ -133,14 +125,11 @@ export function CreateTicketPage() {
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="e.g., OIDC callback returns 502 on production tenant"
-            className="mt-1.5 block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
+            className={inputClassName}
           />
-        </div>
+        </FormField>
 
-        <div>
-          <label htmlFor="ticket-product" className="block text-sm font-medium text-slate-700">
-            Product / Service
-          </label>
+        <FormField label="Product / Service" htmlFor="ticket-product" required>
           <input
             id="ticket-product"
             name="product_service"
@@ -150,21 +139,18 @@ export function CreateTicketPage() {
             value={productService}
             onChange={(e) => setProductService(e.target.value)}
             placeholder="e.g., Identity Gateway, Billing Pipeline, Telemetry Ingest"
-            className="mt-1.5 block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
+            className={inputClassName}
           />
-        </div>
+        </FormField>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label htmlFor="ticket-category" className="block text-sm font-medium text-slate-700">
-              Category
-            </label>
+          <FormField label="Category" htmlFor="ticket-category">
             <select
               id="ticket-category"
               name="category"
               value={category}
               onChange={(e) => setCategory(e.target.value as TicketCategory)}
-              className="mt-1.5 block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
+              className={`${selectClassName} w-full py-2`}
             >
               {CATEGORIES.map((item) => (
                 <option key={item} value={item}>
@@ -172,18 +158,15 @@ export function CreateTicketPage() {
                 </option>
               ))}
             </select>
-          </div>
+          </FormField>
 
-          <div>
-            <label htmlFor="ticket-impact" className="block text-sm font-medium text-slate-700">
-              Impact
-            </label>
+          <FormField label="Impact" htmlFor="ticket-impact">
             <select
               id="ticket-impact"
               name="impact"
               value={impact}
               onChange={(e) => setImpact(e.target.value as TicketImpact)}
-              className="mt-1.5 block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
+              className={`${selectClassName} w-full py-2`}
             >
               {IMPACTS.map((item) => (
                 <option key={item} value={item}>
@@ -191,13 +174,10 @@ export function CreateTicketPage() {
                 </option>
               ))}
             </select>
-          </div>
+          </FormField>
         </div>
 
-        <div>
-          <label htmlFor="ticket-description" className="block text-sm font-medium text-slate-700">
-            Description
-          </label>
+        <FormField label="Description" htmlFor="ticket-description" required>
           <textarea
             id="ticket-description"
             name="description"
@@ -207,25 +187,18 @@ export function CreateTicketPage() {
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Describe observed behavior, expected outcome, timestamps, and affected environments."
-            className="mt-1.5 block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
+            className={textareaClassName}
           />
-        </div>
+        </FormField>
 
-        <div className="flex items-center justify-end gap-3 border-t border-slate-100 pt-4">
-          <Link
-            to="/portal"
-            className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-          >
+        <div className="flex items-center justify-end gap-3 border-t border-slate-200 pt-4 dark:border-slate-800">
+          <ButtonLink to="/portal" variant="secondary" size="md">
             Cancel
-          </Link>
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="inline-flex items-center gap-2 rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            <Send className="h-4 w-4" />
+          </ButtonLink>
+          <Button type="submit" variant="primary" size="md" disabled={isSubmitting}>
+            <Send className="h-4 w-4" aria-hidden="true" />
             {isSubmitting ? 'Submitting...' : 'Submit Ticket'}
-          </button>
+          </Button>
         </div>
       </form>
     </div>

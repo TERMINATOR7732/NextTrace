@@ -263,13 +263,15 @@ export function TicketDiagnosticsSection({
           </div>
 
           {selectedCapability && (
-            <div className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs text-slate-700">
+            <div className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs text-slate-700 dark:border-slate-800 dark:bg-slate-800/50 dark:text-slate-300">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-semibold text-slate-900">{selectedCapability.name}</span>
-                <span className="rounded bg-emerald-100 px-1.5 py-0.5 font-medium text-emerald-800">
+                <span className="font-semibold text-slate-900 dark:text-slate-100">
+                  {selectedCapability.name}
+                </span>
+                <span className="rounded bg-emerald-100 px-1.5 py-0.5 font-medium text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
                   Risk: {selectedCapability.risk_classification}
                 </span>
-                <span className="rounded bg-slate-200 px-1.5 py-0.5 font-mono text-[11px] text-slate-700">
+                <span className="rounded bg-slate-200 px-1.5 py-0.5 font-mono text-[11px] text-slate-700 dark:bg-slate-800 dark:text-slate-200">
                   Timeout: {selectedCapability.timeout_seconds}s
                 </span>
               </div>
