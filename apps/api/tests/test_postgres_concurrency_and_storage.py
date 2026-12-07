@@ -55,6 +55,7 @@ from app.tenancy.context import (
 )
 from app.tenancy.models import TenantAccessKind, TenantContext
 from sqlalchemy import create_engine, select, text
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session, sessionmaker
 
 from tests.postgres_helpers import (
@@ -491,12 +492,16 @@ def test_pg_attachment_storage_commit_compensation_and_delete(tmp_path: Path) ->
             assert obj_file.exists()
             att_id = att.id
 
-        # 2. Simulated DB commit failure compensates by deleting the newly written object
+        # 2. Simulated DB flush failure compensates by deleting the newly written object
         with factory() as s:
             set_postgres_tenant_context(s, organization_id=org_id, actor_user_id=cust_id)
             with (
-                patch.object(Session, "commit", side_effect=RuntimeError("DB commit failed")),
-                pytest.raises(RuntimeError, match="DB commit failed"),
+                patch.object(
+                    Session,
+                    "flush",
+                    side_effect=OperationalError("DB flush failed", None, Exception("boom")),
+                ),
+                pytest.raises(OperationalError),
             ):
                 upload_customer_ticket_attachment(
                     s,

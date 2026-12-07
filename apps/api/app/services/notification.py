@@ -54,7 +54,7 @@ from app.schemas.notification import (
     NotificationRead,
     NotificationUnreadCountResponse,
 )
-from app.tenancy.context import set_postgres_actor_context
+from app.tenancy.context import set_postgres_actor_context, set_postgres_tenant_context
 
 logger = logging.getLogger("app.services.notification")
 
@@ -508,6 +508,10 @@ def list_user_notifications(
     authorized_items: list[NotificationRead] = []
     for row in rows:
         # Re-verify current tenant authorization before exposing resource navigation.
+        if row.organization_id is not None:
+            set_postgres_tenant_context(
+                session, organization_id=row.organization_id, actor_user_id=user.id
+            )
         eligible = verify_recipient_eligibility(
             session,
             user_id=user.id,
@@ -568,6 +572,10 @@ def mark_notification_read(
     if item is None:
         raise NotFoundError("Notification not found.")
 
+    if item.organization_id is not None:
+        set_postgres_tenant_context(
+            session, organization_id=item.organization_id, actor_user_id=user.id
+        )
     eligible = verify_recipient_eligibility(
         session,
         user_id=user.id,
@@ -580,8 +588,10 @@ def mark_notification_read(
 
     if item.read_at is None:
         item.read_at = utc_now()
+        session.flush()
+        result = _to_notification_read(item)
         session.commit()
-        session.refresh(item)
+        return result
     return _to_notification_read(item)
 
 
