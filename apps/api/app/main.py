@@ -42,6 +42,7 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
         openapi_url=f"{settings.api_v1_prefix}/openapi.json" if docs_enabled else None,
         lifespan=lifespan,
     )
+    application.state.settings = settings
 
     configure_cors(application, settings)
     application.add_middleware(RequestContextMiddleware)

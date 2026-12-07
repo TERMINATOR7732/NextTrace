@@ -28,6 +28,7 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
 
     async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
         correlation_id = _resolve_correlation_id(request.headers.get(CORRELATION_HEADER))
+        request.state.correlation_id = correlation_id
         set_correlation_id(correlation_id)
         started_at = time.perf_counter()
 

@@ -14,19 +14,30 @@ logger = logging.getLogger(__name__)
 
 
 def _error_response(
+    request: Request,
     status_code: int,
     code: str,
     message: str,
     headers: dict[str, str] | None = None,
 ) -> JSONResponse:
+    correlation_id = get_correlation_id() or getattr(request.state, "correlation_id", None)
     body = ApiErrorResponse(
         error=ApiErrorDetail(
             code=code,
             message=message,
-            correlation_id=get_correlation_id(),
+            correlation_id=correlation_id,
         )
     )
-    return JSONResponse(status_code=status_code, content=body.model_dump(), headers=headers)
+    merged_headers: dict[str, str] = {}
+    if correlation_id:
+        merged_headers["X-Correlation-ID"] = correlation_id
+    if headers:
+        merged_headers.update(headers)
+    return JSONResponse(
+        status_code=status_code,
+        content=body.model_dump(),
+        headers=merged_headers or None,
+    )
 
 
 def register_exception_handlers(app: FastAPI) -> None:
@@ -34,11 +45,12 @@ def register_exception_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(StarletteHTTPException)
     async def http_exception_handler(
-        _request: Request, exc: StarletteHTTPException
+        request: Request, exc: StarletteHTTPException
     ) -> JSONResponse:
         detail = exc.detail if isinstance(exc.detail, str) else "Request failed"
         headers = dict(exc.headers) if exc.headers else None
         return _error_response(
+            request=request,
             status_code=exc.status_code,
             code=f"HTTP_{exc.status_code}",
             message=detail,
@@ -47,9 +59,10 @@ def register_exception_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(RequestValidationError)
     async def validation_exception_handler(
-        _request: Request, _exc: RequestValidationError
+        request: Request, _exc: RequestValidationError
     ) -> JSONResponse:
         return _error_response(
+            request=request,
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             code="VALIDATION_ERROR",
             message="Request validation failed",
@@ -63,6 +76,7 @@ def register_exception_handlers(app: FastAPI) -> None:
             exc_info=exc,
         )
         return _error_response(
+            request=request,
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             code="INTERNAL_SERVER_ERROR",
             message="An unexpected internal error occurred",

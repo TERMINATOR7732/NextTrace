@@ -11,8 +11,11 @@ from app.security.csrf import enforce_session_csrf
 from app.services.auth import AuthContext, AuthenticationError, validate_session_token
 
 
-def get_app_settings() -> Settings:
+def get_app_settings(request: Request) -> Settings:
     """Provide application settings for route handlers and services."""
+    app_settings = getattr(request.app.state, "settings", None)
+    if isinstance(app_settings, Settings):
+        return app_settings
     return get_settings()
 
 
