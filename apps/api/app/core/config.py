@@ -3,10 +3,21 @@
 import json
 import secrets
 from functools import lru_cache
-from typing import Literal
+from typing import Any, Literal
+from urllib.parse import urlparse
 
 from pydantic import Field, PrivateAttr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_INSECURE_SECRET_MARKERS = (
+    "replace_with",
+    "changeme",
+    "change-me",
+    "placeholder",
+    "secret",
+    "password",
+    "example",
+)
 
 
 class Settings(BaseSettings):
@@ -67,6 +78,7 @@ class Settings(BaseSettings):
     attachment_s3_endpoint_url: str | None = Field(default=None, max_length=256)
     attachment_s3_access_key_id: str | None = Field(default=None, max_length=128)
     attachment_s3_secret_access_key: str | None = Field(default=None, max_length=256)
+    attachment_s3_use_iam_role: bool = False
     attachment_max_size_bytes: int = Field(default=10 * 1024 * 1024, ge=1024, le=104857600)
     attachment_max_count_per_ticket: int = Field(default=10, ge=1, le=50)
     attachment_max_count_per_evidence: int = Field(default=10, ge=1, le=50)
@@ -87,6 +99,36 @@ class Settings(BaseSettings):
     notification_worker_lease_seconds: int = Field(default=60, ge=10, le=600)
     notification_worker_max_attempts: int = Field(default=5, ge=1, le=20)
     notification_sla_warning_minutes: int = Field(default=30, ge=1, le=1440)
+
+    # M14 Worker lifecycle, security headers, request limits & rate limiting
+    sla_worker_batch_size: int = Field(default=100, ge=1, le=500)
+    sla_worker_poll_interval_seconds: int = Field(default=30, ge=1, le=300)
+    worker_shutdown_grace_seconds: int = Field(default=15, ge=1, le=120)
+    worker_heartbeat_stale_seconds: int = Field(default=120, ge=15, le=3600)
+    max_request_body_bytes: int = Field(default=16 * 1024 * 1024, ge=1024, le=134217728)
+    hsts_max_age_seconds: int = Field(default=31536000, ge=0, le=63072000)
+    csp_policy: str = Field(
+        default=(
+            "default-src 'self'; script-src 'self'; "
+            "style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
+            "font-src 'self' data:; connect-src 'self'; "
+            "frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+        ),
+        min_length=10,
+        max_length=1024,
+    )
+    rate_limit_enabled: bool = True
+    rate_limit_auth_requests: int = Field(default=20, ge=1, le=1000)
+    rate_limit_auth_window_seconds: int = Field(default=60, ge=10, le=3600)
+    rate_limit_ticket_create_requests: int = Field(default=30, ge=1, le=1000)
+    rate_limit_ticket_create_window_seconds: int = Field(default=60, ge=10, le=3600)
+    rate_limit_upload_requests: int = Field(default=30, ge=1, le=1000)
+    rate_limit_upload_window_seconds: int = Field(default=60, ge=10, le=3600)
+    rate_limit_diagnostic_requests: int = Field(default=20, ge=1, le=1000)
+    rate_limit_diagnostic_window_seconds: int = Field(default=60, ge=10, le=3600)
+    rate_limit_notification_requests: int = Field(default=60, ge=1, le=1000)
+    rate_limit_notification_window_seconds: int = Field(default=60, ge=10, le=3600)
+    operational_record_retention_days: int = Field(default=30, ge=1, le=3650)
 
     @field_validator("api_v1_prefix", "session_cookie_path")
     @classmethod
@@ -145,11 +187,43 @@ class Settings(BaseSettings):
             raise ValueError("SameSite=None requires SESSION_COOKIE_SECURE=true")
 
         origins = self.allowed_cors_origins
+        for origin in origins:
+            if origin == "*":
+                continue
+            parsed = urlparse(origin)
+            if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+                raise ValueError(
+                    "CORS_ORIGINS entries must be valid http:// or https:// origins without paths"
+                )
+            if parsed.path not in {"", "/"} or parsed.query or parsed.fragment:
+                raise ValueError(
+                    "CORS_ORIGINS entries must contain only scheme, host, and optional port"
+                )
+
+        if self.max_request_body_bytes < self.attachment_max_size_bytes:
+            raise ValueError("MAX_REQUEST_BODY_BYTES must be >= ATTACHMENT_MAX_SIZE_BYTES")
+
         if self.app_env in {"staging", "production"}:
+            if not self.database_url:
+                raise ValueError(
+                    "DATABASE_URL must be configured in staging/production"
+                )
             if not origins:
                 raise ValueError("CORS_ORIGINS must specify explicit origins in staging/production")
             if "*" in origins:
                 raise ValueError("Wildcard '*' CORS origin is forbidden in staging/production")
+            if self.app_env == "production":
+                for origin in origins:
+                    parsed = urlparse(origin)
+                    host = (parsed.hostname or "").lower()
+                    if parsed.scheme != "https":
+                        raise ValueError(
+                            "CORS_ORIGINS must use https:// scheme in production"
+                        )
+                    if host in {"localhost", "127.0.0.1", "::1"}:
+                        raise ValueError(
+                            "Localhost CORS_ORIGINS are forbidden in production"
+                        )
             if not self.session_cookie_secure:
                 raise ValueError("SESSION_COOKIE_SECURE must be true in staging/production")
             secret = (self.auth_csrf_secret or "").strip()
@@ -157,13 +231,68 @@ class Settings(BaseSettings):
                 raise ValueError(
                     "AUTH_CSRF_SECRET must be at least 32 characters in staging/production"
                 )
+            lowered_secret = secret.lower()
+            if (
+                any(marker in lowered_secret for marker in _INSECURE_SECRET_MARKERS)
+                or len(set(secret)) < 8
+            ):
+                raise ValueError(
+                    "AUTH_CSRF_SECRET must be a high-entropy random secret in staging/production"
+                )
+            if self.notification_email_provider == "local_dev":
+                raise ValueError(
+                    "NOTIFICATION_EMAIL_PROVIDER=local_dev is forbidden in staging/production"
+                )
+            if self.notification_email_enabled and self.notification_email_provider == "smtp":
+                if not (self.notification_smtp_host or "").strip():
+                    raise ValueError(
+                        "NOTIFICATION_SMTP_HOST is required when SMTP email is enabled"
+                    )
+                if not self.notification_smtp_use_tls:
+                    raise ValueError(
+                        "NOTIFICATION_SMTP_USE_TLS must be true in staging/production"
+                    )
+                if self.notification_smtp_from_address.strip().lower().endswith(".local"):
+                    raise ValueError(
+                        "NOTIFICATION_SMTP_FROM_ADDRESS must not use a .local domain "
+                        "in staging/production"
+                    )
         if self.attachment_storage_provider == "s3":
             bucket = (self.attachment_s3_bucket or "").strip()
-            if self.app_env in {"staging", "production"} and not bucket:
-                raise ValueError(
-                    "ATTACHMENT_S3_BUCKET must be configured when ATTACHMENT_STORAGE_PROVIDER=s3"
+            if self.app_env in {"staging", "production"}:
+                if not bucket:
+                    raise ValueError(
+                        "ATTACHMENT_S3_BUCKET must be configured when "
+                        "ATTACHMENT_STORAGE_PROVIDER=s3"
+                    )
+                has_static_creds = bool(
+                    (self.attachment_s3_access_key_id or "").strip()
+                    and (self.attachment_s3_secret_access_key or "").strip()
                 )
+                if not has_static_creds and not self.attachment_s3_use_iam_role:
+                    raise ValueError(
+                        "S3 storage in staging/production requires static credentials or "
+                        "ATTACHMENT_S3_USE_IAM_ROLE=true"
+                    )
         return self
+
+    def safe_diagnostics_summary(self) -> dict[str, Any]:
+        """Return non-secret configuration posture for internal admin diagnostics."""
+        return {
+            "app_env": self.app_env,
+            "database_configured": bool(self.database_url),
+            "db_pool_size": self.db_pool_size,
+            "db_max_overflow": self.db_max_overflow,
+            "session_cookie_secure": self.session_cookie_secure,
+            "session_cookie_samesite": self.session_cookie_samesite,
+            "csrf_secret_configured": bool((self.auth_csrf_secret or "").strip()),
+            "trust_proxy_headers": self.trust_proxy_headers,
+            "attachment_storage_provider": self.attachment_storage_provider,
+            "notification_email_enabled": self.notification_email_enabled,
+            "notification_email_provider": self.notification_email_provider,
+            "rate_limit_enabled": self.rate_limit_enabled,
+            "docs_enabled": self.app_env != "production",
+        }
 
 
 @lru_cache

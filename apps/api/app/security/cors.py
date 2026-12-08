@@ -24,5 +24,5 @@ def configure_cors(app: FastAPI, settings: Settings) -> None:
             "X-Correlation-ID",
             settings.csrf_header_name,
         ],
-        expose_headers=["X-Correlation-ID"],
+        expose_headers=["X-Correlation-ID", "Retry-After"],
     )

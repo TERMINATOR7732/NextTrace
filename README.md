@@ -4,8 +4,8 @@
 
 NextTrace connects customer support, engineering investigation, controlled diagnostic execution, and operational intelligence through auditable, multi-tenant workflows.
 
-> **Current Status:** **Milestone M08 (SLA, Response Targets & Escalation Engine)**
-> M08 extends M00–M07 with organization-scoped SLA policies, IANA-timezone business calendars, independent first-response and resolution clocks, pause/resume on `waiting_on_customer`, ordered idempotent escalations, a database-backed SLA scheduler worker (`app.workers.sla_scheduler`), internal workspace SLA indicators, and SLA administration (`/internal/sla`).
+> **Current Status:** **Milestone M14 (Production Readiness, Operational Reliability & Deployment Preparation)**
+> M14 extends M00–M13 with production configuration validation, Platform Admin operational diagnostics (`/api/v1/internal/operations/health`), persistent worker heartbeats & graceful shutdown, PostgreSQL-backed API rate limiting, security headers & request size limits, dry-run storage reconciliation, non-destructive operational retention, and backup/restore runbooks.
 
 ---
 
@@ -199,4 +199,18 @@ TEST_DATABASE_URL="postgresql+psycopg://USER:PASSWORD@localhost:5432/DATABASE" p
 - **M08 (Completed):** SLA, Response Targets & Escalation Engine (`sla_policies`, `ticket_sla_instances`, `ticket_escalations`)
 - **M09 (Completed):** Incident & Problem Management, Post-Incident Reviews & Shared Multi-Org Disclosure (`docs/incidents/`, `docs/problems/`, `docs/decisions/ADR-013-incident-tenancy-and-shared-disclosure.md`)
 - **M10 (Completed):** Knowledge Base & Runbook Management (`docs/knowledge/`, `docs/runbooks/`, `docs/decisions/ADR-014-knowledge-versioning-and-runbook-safety.md`)
-- **M11+:** Operational Analytics & Reporting
+- **M11 (Completed):** Secure File Attachments & Evidence Storage (`docs/storage/`)
+- **M12 (Completed):** Notification & Communication Engine (`docs/notifications/`)
+- **M13 (Completed):** PostgreSQL Integration, RLS & Concurrency Verification (`docs/database/POSTGRESQL_INTEGRATION_TESTING.md`)
+- **M14 (Completed):** Production Readiness, Operational Reliability & Deployment Preparation (`docs/operations/`)
+
+---
+
+## Operational Documentation
+
+- [Production Configuration Reference](docs/operations/PRODUCTION_CONFIGURATION.md)
+- [Health, Readiness & Dependency Monitoring](docs/operations/HEALTH_AND_READINESS.md)
+- [Background Worker Operations](docs/operations/WORKER_OPERATIONS.md)
+- [Backup, Restore & Data Retention Procedures](docs/operations/BACKUP_AND_RESTORE.md)
+- [Storage Operations & Dry-Run Reconciliation](docs/operations/STORAGE_RECONCILIATION.md)
+- [Operational Incident Response Runbook](docs/operations/INCIDENT_RESPONSE.md)

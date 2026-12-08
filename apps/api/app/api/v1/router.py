@@ -25,6 +25,7 @@ from app.api.v1.endpoints.internal_knowledge import (
 from app.api.v1.endpoints.internal_knowledge import (
     router as internal_knowledge_router,
 )
+from app.api.v1.endpoints.internal_operations import router as internal_operations_router
 from app.api.v1.endpoints.internal_sla import router as internal_sla_router
 from app.api.v1.endpoints.internal_tickets import router as internal_tickets_router
 from app.api.v1.endpoints.notifications import (
@@ -49,4 +50,5 @@ api_v1_router.include_router(internal_sla_router)
 api_v1_router.include_router(internal_incidents_router)
 api_v1_router.include_router(internal_knowledge_router)
 api_v1_router.include_router(internal_notifications_router)
+api_v1_router.include_router(internal_operations_router)
 api_v1_router.include_router(agent_router)

@@ -68,8 +68,9 @@ def test_settings_parses_multiple_cors_origins() -> None:
     settings = Settings(
         _env_file=None,
         app_env="production",
+        database_url="postgresql+psycopg://app:pass@db.internal:5432/nexttrace",
         cors_origins="https://app.nexttrace.example/, https://admin.nexttrace.example",
-        auth_csrf_secret="test-csrf-secret-value-at-least-32-chars",
+        auth_csrf_secret="k9X2mP7qR4tV8wZ1bN5cD3fG6hJ0pL9s",
     )
     assert settings.allowed_cors_origins == [
         "https://app.nexttrace.example",

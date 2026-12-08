@@ -45,7 +45,7 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
     application.state.settings = settings
 
     configure_cors(application, settings)
-    application.add_middleware(RequestContextMiddleware)
+    application.add_middleware(RequestContextMiddleware, settings=settings)
     register_exception_handlers(application)
     application.include_router(api_v1_router, prefix=settings.api_v1_prefix)
 

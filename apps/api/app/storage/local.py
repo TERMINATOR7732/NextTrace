@@ -30,6 +30,12 @@ class LocalFilesystemStorageProvider:
         self._tmp_dir = self._root / "tmp"
         self._objects_dir.mkdir(parents=True, exist_ok=True)
         self._tmp_dir.mkdir(parents=True, exist_ok=True)
+        for directory in (self._root, self._objects_dir, self._tmp_dir):
+            if os.name == "posix":
+                try:
+                    os.chmod(directory, 0o700)
+                except OSError:
+                    pass
 
     @property
     def provider_name(self) -> str:
@@ -141,3 +147,41 @@ class LocalFilesystemStorageProvider:
                     entry.unlink(missing_ok=True)
                     removed += 1
         return removed
+
+    def check_availability(self) -> tuple[bool, str]:
+        """Verify local storage directories exist, contain no symlinks, and are writable."""
+        for directory in (self._root, self._objects_dir, self._tmp_dir):
+            if directory.is_symlink() or not directory.is_dir():
+                return False, "unavailable"
+        probe_path = self._tmp_dir / f".health-{uuid.uuid4().hex}.tmp"
+        try:
+            probe_path.write_bytes(b"ok")
+            probe_path.unlink(missing_ok=True)
+            return True, "ok"
+        except OSError:
+            return False, "unavailable"
+
+    def list_object_keys(self) -> list[str]:
+        """Return normalized relative object keys currently present in local storage."""
+        if not self._objects_dir.exists() or self._objects_dir.is_symlink():
+            return []
+        keys: list[str] = []
+        for entry in self._objects_dir.rglob("*"):
+            if entry.is_symlink() or not entry.is_file():
+                continue
+            rel = entry.relative_to(self._objects_dir).as_posix()
+            keys.append(rel)
+        return sorted(keys)
+
+    def count_stale_temp_files(self, *, max_age_seconds: int = 3600) -> int:
+        """Count stale temporary upload files without modifying disk state."""
+        if not self._tmp_dir.exists() or self._tmp_dir.is_symlink():
+            return 0
+        cutoff = time.time() - max_age_seconds
+        stale = 0
+        for entry in self._tmp_dir.iterdir():
+            if entry.is_symlink():
+                stale += 1
+            elif entry.is_file() and entry.stat().st_mtime <= cutoff:
+                stale += 1
+        return stale

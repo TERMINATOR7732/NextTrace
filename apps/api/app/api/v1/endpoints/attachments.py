@@ -21,6 +21,7 @@ from app.schemas.attachment import (
     CustomerAttachmentRead,
     InternalAttachmentRead,
 )
+from app.security.rate_limit import enforce_authenticated_rate_limit
 from app.security.uploads import build_safe_download_headers
 from app.services.attachment import (
     delete_internal_attachment,
@@ -96,6 +97,7 @@ def _resolve_internal_ticket_scope(
 )
 def post_customer_ticket_attachment(
     ticket_id: uuid.UUID,
+    request: Request,
     response: Response,
     file: UploadFile = File(...),
     tenant_context: TenantContext = Depends(require_tenant_permission("customer.tickets.create")),
@@ -103,6 +105,16 @@ def post_customer_ticket_attachment(
     settings: Settings = Depends(get_app_settings),
     storage: StorageProvider = Depends(_get_storage),
 ) -> CustomerAttachmentRead:
+    enforce_authenticated_rate_limit(
+        request,
+        db,
+        settings,
+        route_group="attachment_upload",
+        user_id=tenant_context.actor_user_id,
+        organization_id=tenant_context.organization_id,
+        limit=settings.rate_limit_upload_requests,
+        window_seconds=settings.rate_limit_upload_window_seconds,
+    )
     response.headers["Cache-Control"] = "no-store"
     try:
         return upload_customer_ticket_attachment(
@@ -246,6 +258,15 @@ def post_internal_evidence_attachment(
     settings: Settings = Depends(get_app_settings),
     storage: StorageProvider = Depends(_get_storage),
 ) -> InternalAttachmentRead:
+    enforce_authenticated_rate_limit(
+        request,
+        db,
+        settings,
+        route_group="attachment_upload",
+        user_id=auth_context.user.id,
+        limit=settings.rate_limit_upload_requests,
+        window_seconds=settings.rate_limit_upload_window_seconds,
+    )
     response.headers["Cache-Control"] = "no-store"
     _require_internal_permission(
         "support.tickets.manage",

@@ -534,3 +534,67 @@ def test_pg_attachment_storage_commit_compensation_and_delete(tmp_path: Path) ->
             row = s.get(FileAttachment, att_id)
             assert row is not None and row.deleted_at is not None
             assert not obj_file.exists()
+
+
+def test_pg_m14_worker_heartbeats_and_rate_limiting() -> None:
+    from app.models.operations import WorkerHeartbeat
+    from app.security.rate_limit import enforce_rate_limit
+    from app.workers.notification_worker import NotificationOutboxWorker
+    from app.workers.sla_scheduler import SlaSchedulerWorker
+    from fastapi import HTTPException
+
+    app_url, admin_url = get_postgres_urls()
+    ensure_migrated_head(admin_url)
+    reset_database_data(admin_url)
+
+    settings = make_pg_settings(app_url)
+    admin_engine = create_engine(admin_url, future=True)
+    admin_factory = sessionmaker(
+        bind=admin_engine, autoflush=False, autocommit=False, expire_on_commit=False
+    )
+    try:
+        notif_worker = NotificationOutboxWorker(
+            admin_factory, settings=settings, poll_interval_seconds=1
+        )
+        sla_worker = SlaSchedulerWorker(admin_factory, settings=settings, poll_interval_seconds=1)
+        assert notif_worker.run_forever(max_cycles=1) == 0
+        assert sla_worker.run_forever(max_cycles=1) == 0
+
+        with pg_engine_and_factory(app_url) as (_, app_factory):
+            with app_factory() as s:
+                hbs = {r.worker_name: r for r in s.scalars(select(WorkerHeartbeat)).all()}
+                assert hbs["notification_worker"].status == "stopped"
+                assert hbs["notification_worker"].last_success_at is not None
+                assert hbs["sla_scheduler"].status == "stopped"
+                assert hbs["sla_scheduler"].last_success_at is not None
+
+                # PostgreSQL FOR UPDATE rate-limit bucket enforcement
+                enforce_rate_limit(
+                    s,
+                    scope="ip",
+                    route_group="pg_test",
+                    identifier="198.51.100.10",
+                    limit=2,
+                    window_seconds=60,
+                )
+                enforce_rate_limit(
+                    s,
+                    scope="ip",
+                    route_group="pg_test",
+                    identifier="198.51.100.10",
+                    limit=2,
+                    window_seconds=60,
+                )
+                with pytest.raises(HTTPException) as exc_info:
+                    enforce_rate_limit(
+                        s,
+                        scope="ip",
+                        route_group="pg_test",
+                        identifier="198.51.100.10",
+                        limit=2,
+                        window_seconds=60,
+                    )
+                assert exc_info.value.status_code == 429
+                assert int((exc_info.value.headers or {})["Retry-After"]) >= 1
+    finally:
+        admin_engine.dispose()

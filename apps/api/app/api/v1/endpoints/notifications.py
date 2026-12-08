@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy.orm import Session
 
 from app.api.dependencies import get_app_settings, get_db, require_csrf_for_session
@@ -22,6 +22,7 @@ from app.schemas.notification import (
     NotificationRead,
     NotificationUnreadCountResponse,
 )
+from app.security.rate_limit import enforce_authenticated_rate_limit
 from app.services.auth import AuthContext
 from app.services.notification import (
     get_notification_delivery_health,
@@ -87,10 +88,21 @@ def get_notifications_unread_count(
 )
 def post_mark_notification_read(
     notification_id: uuid.UUID,
+    request: Request,
     _: AuthContext = Depends(require_csrf_for_session),
     auth: AuthContext = Depends(require_authenticated_user),
     db: Session = Depends(get_db),
+    settings: Settings = Depends(get_app_settings),
 ) -> NotificationRead:
+    enforce_authenticated_rate_limit(
+        request,
+        db,
+        settings,
+        route_group="notifications_write",
+        user_id=auth.user.id,
+        limit=settings.rate_limit_notification_requests,
+        window_seconds=settings.rate_limit_notification_window_seconds,
+    )
     try:
         return mark_notification_read(db, user=auth.user, notification_id=notification_id)
     except NotFoundError as exc:
@@ -104,10 +116,21 @@ def post_mark_notification_read(
     summary="Mark all unread notifications as read",
 )
 def post_mark_all_notifications_read(
+    request: Request,
     _: AuthContext = Depends(require_csrf_for_session),
     auth: AuthContext = Depends(require_authenticated_user),
     db: Session = Depends(get_db),
+    settings: Settings = Depends(get_app_settings),
 ) -> NotificationMarkAllReadResponse:
+    enforce_authenticated_rate_limit(
+        request,
+        db,
+        settings,
+        route_group="notifications_write",
+        user_id=auth.user.id,
+        limit=settings.rate_limit_notification_requests,
+        window_seconds=settings.rate_limit_notification_window_seconds,
+    )
     return mark_all_notifications_read(db, user=auth.user)
 
 
@@ -133,11 +156,21 @@ def get_notification_preferences(
 )
 def put_notification_preferences(
     payload: NotificationPreferenceUpdateRequest,
+    request: Request,
     _: AuthContext = Depends(require_csrf_for_session),
     auth: AuthContext = Depends(require_authenticated_user),
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_app_settings),
 ) -> NotificationPreferenceListResponse:
+    enforce_authenticated_rate_limit(
+        request,
+        db,
+        settings,
+        route_group="notifications_write",
+        user_id=auth.user.id,
+        limit=settings.rate_limit_notification_requests,
+        window_seconds=settings.rate_limit_notification_window_seconds,
+    )
     try:
         return update_user_notification_preferences(
             db,

@@ -18,6 +18,7 @@ from app.schemas.auth import (
     LogoutResponse,
 )
 from app.security.csrf import validate_request_origin
+from app.security.rate_limit import rate_limit_by_ip
 from app.security.tokens import compute_csrf_token
 from app.services.auth import (
     AuthContext,
@@ -37,6 +38,17 @@ router = APIRouter(prefix="/auth", tags=["Authentication"])
     "/login",
     response_model=AuthenticatedUserResponse,
     status_code=status.HTTP_200_OK,
+    dependencies=[
+        Depends(
+            rate_limit_by_ip(
+                route_group="auth_login",
+                limit_getter=lambda s: (
+                    s.rate_limit_auth_requests,
+                    s.rate_limit_auth_window_seconds,
+                ),
+            )
+        )
+    ],
     summary="Authenticate user and issue server-managed session cookie",
 )
 def login(

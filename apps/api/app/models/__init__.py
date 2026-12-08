@@ -104,6 +104,7 @@ from app.models.notification import (
     NotificationPreference,
     NotificationPreferenceAuditEvent,
 )
+from app.models.operations import ApiRateLimitBucket, WorkerHeartbeat
 from app.models.organization import Organization
 from app.models.permission import Permission
 from app.models.role import Role, RolePermission, UserGlobalRole
@@ -127,6 +128,7 @@ from app.models.ticket import (
 from app.models.user import User
 
 __all__ = [
+    "ApiRateLimitBucket",
     "AccountStatus",
     "AccountType",
     "AgentDeviceStatus",
@@ -238,5 +240,6 @@ __all__ = [
     "UserCredential",
     "UserGlobalRole",
     "UserSession",
+    "WorkerHeartbeat",
     "WorkbenchView",
 ]

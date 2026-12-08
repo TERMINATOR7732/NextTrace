@@ -23,6 +23,7 @@ from app.schemas.agent import (
     DiagnosticJobCreateRequest,
     DiagnosticJobRead,
 )
+from app.security.rate_limit import enforce_authenticated_rate_limit
 from app.security.tokens import hash_client_ip
 from app.services.auth import AuthContext
 from app.services.diagnostic_jobs import (
@@ -104,6 +105,15 @@ def post_ticket_diagnostic_job(
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_app_settings),
 ) -> DiagnosticJobRead:
+    enforce_authenticated_rate_limit(
+        request,
+        db,
+        settings,
+        route_group="diagnostic_submit",
+        user_id=auth_context.user.id,
+        limit=settings.rate_limit_diagnostic_requests,
+        window_seconds=settings.rate_limit_diagnostic_window_seconds,
+    )
     _require_internal_diagnostic_user(
         request=request, auth_context=auth_context, db=db, settings=settings
     )

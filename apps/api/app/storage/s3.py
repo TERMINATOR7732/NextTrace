@@ -131,3 +131,9 @@ class S3CompatibleStorageProvider:
     def cleanup_stale_temp_files(self, *, max_age_seconds: int = 3600) -> int:
         del max_age_seconds
         return 0
+
+    def check_availability(self) -> tuple[bool, str]:
+        """Fail closed unless both bucket and live S3 client are configured."""
+        if not self._bucket or self._client is None:
+            return False, "not_configured"
+        return True, "ok"

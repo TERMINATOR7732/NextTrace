@@ -2,11 +2,12 @@
 
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from sqlalchemy.orm import Session
 
-from app.api.dependencies import get_db, require_csrf_for_session
+from app.api.dependencies import get_app_settings, get_db, require_csrf_for_session
 from app.authorization.constants import PermissionMatchMode
+from app.core.config import Settings
 from app.core.domain_errors import NotFoundError
 from app.models.enums import TicketStatus
 from app.schemas.ticket import (
@@ -14,6 +15,7 @@ from app.schemas.ticket import (
     CustomerTicketListResponse,
     TicketCreateRequest,
 )
+from app.security.rate_limit import enforce_authenticated_rate_limit
 from app.services.ticket import (
     create_customer_ticket,
     get_customer_ticket_detail,
@@ -37,11 +39,23 @@ router = APIRouter(
 )
 def create_ticket(
     payload: TicketCreateRequest,
+    request: Request,
     response: Response,
     tenant_context: TenantContext = Depends(require_tenant_permission("customer.tickets.create")),
     db: Session = Depends(get_db),
+    settings: Settings = Depends(get_app_settings),
 ) -> CustomerTicketDetail:
     """Create a support ticket scoped strictly to the verified organization context."""
+    enforce_authenticated_rate_limit(
+        request,
+        db,
+        settings,
+        route_group="ticket_create",
+        user_id=tenant_context.actor_user_id,
+        organization_id=tenant_context.organization_id,
+        limit=settings.rate_limit_ticket_create_requests,
+        window_seconds=settings.rate_limit_ticket_create_window_seconds,
+    )
     response.headers["Cache-Control"] = "no-store"
     return create_customer_ticket(
         db,
