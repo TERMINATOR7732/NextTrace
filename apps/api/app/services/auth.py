@@ -117,6 +117,10 @@ def get_user_organization_summaries(
     if user.account_type != AccountType.CUSTOMER.value or user.status != AccountStatus.ACTIVE.value:
         return []
 
+    from app.tenancy.context import set_postgres_actor_context
+
+    set_postgres_actor_context(session, actor_user_id=user.id)
+
     stmt = (
         select(Organization.id, Organization.name, Organization.slug, Role.key)
         .join(

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
@@ -14,25 +14,37 @@ from app.api.dependencies import get_app_settings, get_db, require_csrf_for_sess
 from app.authorization.dependencies import require_global_role
 from app.authorization.models import AuthorizationSubject
 from app.core.config import Settings
-from app.core.domain_errors import NotFoundError
+from app.core.domain_errors import (
+    ConflictError,
+    DomainValidationError,
+    NotFoundError,
+    RoleScopeViolationError,
+)
 from app.database.session import check_database_connection
 from app.models.enums import AccountType, MembershipStatus, OrganizationStatus, RoleKey
 from app.models.membership import OrganizationMembership
+from app.models.mixins import utc_now
 from app.models.organization import Organization
 from app.models.role import Role, UserGlobalRole
 from app.models.support_grant import OrganizationSupportGrant
 from app.models.user import User
+from app.repositories.organization import OrganizationRepository
 from app.schemas.admin import (
+    AdminOrganizationCreateRequest,
     AdminOrganizationListResponse,
     AdminOrganizationRead,
     AdminOverviewResponse,
+    AdminSupportGrantCreateRequest,
     AdminSupportGrantListResponse,
     AdminSupportGrantRead,
     AdminUserListResponse,
     AdminUserMembershipSummary,
     AdminUserRead,
 )
-from app.services.support_access import revoke_internal_support_access
+from app.services.support_access import (
+    grant_internal_support_access,
+    revoke_internal_support_access,
+)
 from app.storage.factory import get_storage_provider
 from app.tenancy.context import set_postgres_tenant_context
 
@@ -391,6 +403,104 @@ def post_revoke_support_grant(
         revoked_at=_ensure_utc(grant.revoked_at) if grant.revoked_at else None,
         created_at=_ensure_utc(grant.created_at),
         status="revoked",
+    )
+    db.commit()
+    return result
+
+
+@router.post(
+    "/organizations",
+    response_model=AdminOrganizationRead,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_csrf_for_session)],
+    summary="Create a new customer organization",
+)
+def post_create_admin_organization(
+    payload: AdminOrganizationCreateRequest,
+    response: Response,
+    _subject: AuthorizationSubject = Depends(require_global_role(RoleKey.PLATFORM_ADMIN)),
+    db: Session = Depends(get_db),
+) -> AdminOrganizationRead:
+    response.headers["Cache-Control"] = "no-store"
+    repo = OrganizationRepository(db)
+    if repo.get_by_slug(payload.slug) is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"An organization with slug '{payload.slug}' already exists.",
+        )
+    org = repo.create(
+        name=payload.name.strip(),
+        slug=payload.slug,
+        status=OrganizationStatus.ACTIVE.value,
+    )
+    db.flush()
+    result = AdminOrganizationRead(
+        id=org.id,
+        name=org.name,
+        slug=org.slug,
+        status=OrganizationStatus(org.status),
+        active_member_count=0,
+        active_grant_count=0,
+        created_at=_ensure_utc(org.created_at),
+        updated_at=_ensure_utc(org.updated_at),
+    )
+    db.commit()
+    return result
+
+
+@router.post(
+    "/support-grants",
+    response_model=AdminSupportGrantRead,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_csrf_for_session)],
+    summary="Grant time-bounded internal support access to an organization",
+)
+def post_create_support_grant(
+    payload: AdminSupportGrantCreateRequest,
+    response: Response,
+    subject: AuthorizationSubject = Depends(require_global_role(RoleKey.PLATFORM_ADMIN)),
+    db: Session = Depends(get_db),
+) -> AdminSupportGrantRead:
+    response.headers["Cache-Control"] = "no-store"
+    org = db.get(Organization, payload.organization_id)
+    if org is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Organization not found",
+        )
+    set_postgres_tenant_context(db, organization_id=org.id, actor_user_id=subject.user_id)
+    expires_at = utc_now() + timedelta(days=payload.duration_days)
+    try:
+        grant = grant_internal_support_access(
+            db,
+            organization_id=org.id,
+            target_user_id=payload.internal_user_id,
+            granted_by_user_id=subject.user_id,
+            reason=payload.reason,
+            expires_at=expires_at,
+        )
+    except NotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    except (DomainValidationError, RoleScopeViolationError, ConflictError) as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+
+    internal_u = db.get(User, grant.user_id)
+    grantor_u = db.get(User, grant.granted_by_user_id)
+    result = AdminSupportGrantRead(
+        id=grant.id,
+        organization_id=org.id,
+        organization_name=org.name,
+        organization_slug=org.slug,
+        internal_user_id=grant.user_id,
+        internal_user_email=internal_u.email if internal_u else "unknown",
+        internal_user_display_name=internal_u.display_name if internal_u else "Unknown User",
+        granted_by_user_id=grant.granted_by_user_id,
+        granted_by_display_name=grantor_u.display_name if grantor_u else "Unknown User",
+        reason=grant.reason,
+        expires_at=_ensure_utc(grant.expires_at),
+        revoked_at=None,
+        created_at=_ensure_utc(grant.created_at),
+        status="active",
     )
     db.commit()
     return result

@@ -267,7 +267,7 @@ export function InternalArticleDetailPage() {
                       .then(setArticle)
                       .catch((e) => setError((e as Error).message))
                   }
-                  className="w-full rounded-md bg-indigo-700 px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-indigo-800 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="w-full rounded-md bg-zinc-900 px-3 py-2 text-sm font-medium text-zinc-50 transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white"
                 >
                   Publish Article
                 </button>

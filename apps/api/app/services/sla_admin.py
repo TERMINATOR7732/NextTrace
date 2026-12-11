@@ -225,9 +225,11 @@ def create_business_calendar(
         is_active=True,
     )
     session.add(cal)
-    session.commit()
+    session.flush()
     session.refresh(cal)
-    return _to_calendar_read(cal)
+    result = _to_calendar_read(cal)
+    session.commit()
+    return result
 
 
 def update_business_calendar(
@@ -289,9 +291,11 @@ def update_business_calendar(
     if payload.is_active is not None:
         cal.is_active = payload.is_active
 
-    session.commit()
+    session.flush()
     session.refresh(cal)
-    return _to_calendar_read(cal)
+    result = _to_calendar_read(cal)
+    session.commit()
+    return result
 
 
 def list_escalation_policies(
@@ -434,9 +438,11 @@ def create_sla_policy(
         escalation_policy_id=payload.escalation_policy_id,
     )
     session.add(policy)
-    session.commit()
+    session.flush()
     session.refresh(policy)
-    return _to_sla_policy_read(policy)
+    result = _to_sla_policy_read(policy)
+    session.commit()
+    return result
 
 
 def update_sla_policy(
@@ -514,9 +520,11 @@ def update_sla_policy(
         policy.effective_until = payload.effective_until
     policy.version += 1
 
-    session.commit()
+    session.flush()
     session.refresh(policy)
-    return _to_sla_policy_read(policy)
+    result = _to_sla_policy_read(policy)
+    session.commit()
+    return result
 
 
 def get_ticket_sla_detail(
@@ -712,8 +720,11 @@ def acknowledge_escalation(
                 event_type=NotificationEventType.INTERNAL_ESCALATION_UPDATED,
                 status_label="resolved",
             )
-        session.commit()
+        session.flush()
         session.refresh(esc)
+        result = _to_escalation_read(esc)
+        session.commit()
+        return result
     return _to_escalation_read(esc)
 
 
@@ -754,8 +765,11 @@ def resolve_escalation(
                 event_type=NotificationEventType.INTERNAL_ESCALATION_UPDATED,
                 status_label="resolved",
             )
-        session.commit()
+        session.flush()
         session.refresh(esc)
+        result = _to_escalation_read(esc)
+        session.commit()
+        return result
     return _to_escalation_read(esc)
 
 

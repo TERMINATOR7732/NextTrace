@@ -512,7 +512,7 @@ export function InternalIncidentDetailPage() {
               <button
                 type="button"
                 onClick={() => void publishIncidentPostmortem(incident.id).then(() => refresh())}
-                className="rounded-md bg-indigo-700 px-3 py-1.5 text-sm font-medium text-white"
+                className="rounded-md bg-zinc-900 px-3 py-1.5 text-sm font-medium text-zinc-50 hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-white"
               >
                 Publish PIR
               </button>

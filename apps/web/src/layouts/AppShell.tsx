@@ -33,12 +33,12 @@ import { NotificationBell } from '@/features/notifications/NotificationBell';
 import { useTheme } from '@/features/theme/useTheme';
 
 const navLinkBase =
-  'flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900/20 dark:focus-visible:ring-slate-300/30';
+  'flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 dark:focus-visible:ring-zinc-300/30';
 
 const navItemStateClass = (isActive: boolean) =>
   isActive
-    ? `${navLinkBase} bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-950`
-    : `${navLinkBase} text-slate-600 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-slate-100`;
+    ? `${navLinkBase} bg-zinc-900 text-zinc-50 dark:bg-zinc-100 dark:text-zinc-950`
+    : `${navLinkBase} text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-800/70 dark:hover:text-zinc-100`;
 
 const navItemClass = ({ isActive }: { isActive: boolean }) => navItemStateClass(isActive);
 
@@ -352,7 +352,7 @@ export function AppShell() {
             >
               <div className="flex h-16 items-center justify-between border-b border-slate-200 px-5 dark:border-slate-800">
                 <div className="flex items-center gap-2.5">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-md bg-slate-900 text-white dark:bg-blue-600">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-md bg-zinc-900 text-zinc-50 dark:bg-zinc-100 dark:text-zinc-950">
                     <ShieldCheck className="h-4 w-4" />
                   </div>
                   <span className="text-sm font-semibold text-slate-900 dark:text-white">

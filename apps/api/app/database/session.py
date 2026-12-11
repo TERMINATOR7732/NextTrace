@@ -3,14 +3,38 @@
 import logging
 from collections.abc import Generator
 
-from sqlalchemy import Engine, create_engine, text
+from sqlalchemy import Engine, create_engine, event, text
+from sqlalchemy.engine import Connection
 from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.orm import Session, SessionTransaction, sessionmaker
 
 from app.core.config import Settings, get_settings
-from app.tenancy.context import bind_tenant_context
+from app.tenancy.context import bind_tenant_context, get_current_tenant_context
 
 logger = logging.getLogger(__name__)
+
+
+@event.listens_for(Session, "after_begin")
+def _apply_bound_tenant_context_on_begin(
+    session: Session,
+    transaction: SessionTransaction,
+    connection: Connection,
+) -> None:
+    """Re-apply transaction-local PostgreSQL RLS variables whenever a new txn begins."""
+    del session, transaction
+    if connection.dialect.name != "postgresql":
+        return
+    ctx = get_current_tenant_context()
+    if ctx is None:
+        return
+    connection.execute(
+        text("SELECT set_config('app.current_organization_id', :org_id, true)"),
+        {"org_id": str(ctx.organization_id)},
+    )
+    connection.execute(
+        text("SELECT set_config('app.current_user_id', :user_id, true)"),
+        {"user_id": str(ctx.actor_user_id)},
+    )
 
 _engine: Engine | None = None
 _session_factory: sessionmaker[Session] | None = None

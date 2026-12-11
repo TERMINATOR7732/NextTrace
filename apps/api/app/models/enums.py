@@ -88,6 +88,7 @@ class AuthEventType(StrEnum):
     DIAGNOSTIC_JOB_STARTED = "diagnostic_job_started"
     DIAGNOSTIC_JOB_COMPLETED = "diagnostic_job_completed"
     DIAGNOSTIC_JOB_FAILED = "diagnostic_job_failed"
+    PLATFORM_ADMIN_BOOTSTRAPPED = "platform_admin_bootstrapped"
     DIAGNOSTIC_JOB_REJECTED = "diagnostic_job_rejected"
     DIAGNOSTIC_JOB_TIMED_OUT = "diagnostic_job_timed_out"
     DIAGNOSTIC_JOB_CANCELLED = "diagnostic_job_cancelled"
@@ -173,6 +174,7 @@ class TicketActivityType(StrEnum):
     DIAGNOSTIC_JOB_CREATED = "diagnostic_job_created"
     DIAGNOSTIC_JOB_COMPLETED = "diagnostic_job_completed"
     DIAGNOSTIC_JOB_FAILED = "diagnostic_job_failed"
+    PLATFORM_ADMIN_BOOTSTRAPPED = "platform_admin_bootstrapped"
     DIAGNOSTIC_JOB_CANCELLED = "diagnostic_job_cancelled"
 
 

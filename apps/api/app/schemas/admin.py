@@ -6,7 +6,7 @@ import uuid
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.models.enums import AccountStatus, AccountType, MembershipStatus, OrganizationStatus
 
@@ -90,3 +90,23 @@ class AdminSupportGrantRead(BaseModel):
 class AdminSupportGrantListResponse(BaseModel):
     items: list[AdminSupportGrantRead]
     total: int
+
+
+class AdminOrganizationCreateRequest(BaseModel):
+    """Payload for Platform Admin creation of a new customer organization."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: str = Field(..., min_length=2, max_length=120)
+    slug: str = Field(..., min_length=2, max_length=64, pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+
+
+class AdminSupportGrantCreateRequest(BaseModel):
+    """Payload for Platform Admin creation of a time-bounded internal support grant."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    organization_id: uuid.UUID
+    internal_user_id: uuid.UUID
+    reason: str = Field(..., min_length=5, max_length=500)
+    duration_days: int = Field(default=14, ge=1, le=90)

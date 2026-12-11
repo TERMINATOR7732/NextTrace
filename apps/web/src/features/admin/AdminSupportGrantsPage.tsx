@@ -1,11 +1,11 @@
-import { KeyRound, RefreshCw } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { KeyRound, Plus, RefreshCw } from 'lucide-react';
+import { type FormEvent, useCallback, useEffect, useState } from 'react';
 
 import { Badge } from '@/components/Badge';
 import { EmptyState } from '@/components/EmptyState';
 import { Button, ButtonLink } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
-import { selectClassName } from '@/components/ui/FormControls';
+import { FormField, inputClassName, selectClassName } from '@/components/ui/FormControls';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { ErrorAlert } from '@/components/ui/StatePanel';
 import {
@@ -16,9 +16,14 @@ import {
   tableRowClassName,
 } from '@/components/ui/Table';
 import {
+  type AdminOrganizationRead,
   type AdminSupportGrantRead,
+  type AdminUserRead,
   ApiError,
+  createAdminSupportGrant,
+  listAdminOrganizations,
   listAdminSupportGrants,
+  listAdminUsers,
   revokeAdminSupportGrant,
 } from '@/lib/apiClient';
 
@@ -37,6 +42,15 @@ export function AdminSupportGrantsPage() {
   const [correlationId, setCorrelationId] = useState<string | null>(null);
   const [confirmGrant, setConfirmGrant] = useState<AdminSupportGrantRead | null>(null);
   const [revoking, setRevoking] = useState(false);
+  const [showGrantForm, setShowGrantForm] = useState(false);
+  const [orgs, setOrgs] = useState<AdminOrganizationRead[]>([]);
+  const [internalUsers, setInternalUsers] = useState<AdminUserRead[]>([]);
+  const [selectedOrgId, setSelectedOrgId] = useState('');
+  const [selectedUserId, setSelectedUserId] = useState('');
+  const [reason, setReason] = useState('');
+  const [durationDays, setDurationDays] = useState(14);
+  const [creating, setCreating] = useState(false);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
   const load = useCallback(
     async (signal?: AbortSignal) => {
@@ -71,6 +85,58 @@ export function AdminSupportGrantsPage() {
     return () => controller.abort();
   }, [load]);
 
+  useEffect(() => {
+    if (!showGrantForm || (orgs.length > 0 && internalUsers.length > 0)) return;
+    const controller = new AbortController();
+    Promise.all([
+      listAdminOrganizations({ status: 'active' }, controller.signal),
+      listAdminUsers({ account_type: 'internal' }, controller.signal),
+    ])
+      .then(([orgRes, userRes]) => {
+        setOrgs(orgRes.items);
+        setInternalUsers(userRes.items);
+        if (!selectedOrgId && orgRes.items[0]) setSelectedOrgId(orgRes.items[0].id);
+        if (!selectedUserId && userRes.items[0]) setSelectedUserId(userRes.items[0].id);
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [showGrantForm, orgs.length, internalUsers.length, selectedOrgId, selectedUserId]);
+
+  const handleCreateGrant = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setError(null);
+    setSuccessMsg(null);
+    setCorrelationId(null);
+    if (!selectedOrgId || !selectedUserId || reason.trim().length < 5) {
+      setError('Select an organization, an internal engineer, and provide a reason (min 5 chars).');
+      return;
+    }
+    setCreating(true);
+    try {
+      const created = await createAdminSupportGrant({
+        organization_id: selectedOrgId,
+        internal_user_id: selectedUserId,
+        reason: reason.trim(),
+        duration_days: durationDays,
+      });
+      setReason('');
+      setShowGrantForm(false);
+      setSuccessMsg(
+        `Granted ${created.internal_user_display_name} temporary access to ${created.organization_name}.`,
+      );
+      await load();
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setError(err.message);
+        setCorrelationId(err.correlationId);
+      } else {
+        setError('Unable to create support grant.');
+      }
+    } finally {
+      setCreating(false);
+    }
+  };
+
   const handleConfirmRevoke = async () => {
     if (!confirmGrant) return;
     setRevoking(true);
@@ -102,6 +168,10 @@ export function AdminSupportGrantsPage() {
             <ButtonLink to="/internal/admin" variant="ghost" size="sm">
               Admin Overview
             </ButtonLink>
+            <Button variant="primary" size="sm" onClick={() => setShowGrantForm((v) => !v)}>
+              <Plus className="h-3.5 w-3.5" />
+              {showGrantForm ? 'Cancel' : 'Grant Support Access'}
+            </Button>
             <Button variant="secondary" size="sm" onClick={() => void load()} disabled={loading}>
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
               Refresh
@@ -111,6 +181,81 @@ export function AdminSupportGrantsPage() {
       />
 
       {error && <ErrorAlert message={error} correlationId={correlationId} />}
+      {successMsg && (
+        <div
+          role="status"
+          className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300"
+        >
+          {successMsg}
+        </div>
+      )}
+
+      {showGrantForm && (
+        <form
+          onSubmit={handleCreateGrant}
+          className="grid gap-4 rounded-lg border border-zinc-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-4 lg:items-end dark:border-zinc-800 dark:bg-zinc-900"
+        >
+          <FormField label="Target Organization" htmlFor="grant-org">
+            <select
+              id="grant-org"
+              value={selectedOrgId}
+              onChange={(e) => setSelectedOrgId(e.target.value)}
+              className={selectClassName}
+              required
+            >
+              {orgs.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.name} ({o.slug})
+                </option>
+              ))}
+            </select>
+          </FormField>
+          <FormField label="Internal Engineer" htmlFor="grant-user">
+            <select
+              id="grant-user"
+              value={selectedUserId}
+              onChange={(e) => setSelectedUserId(e.target.value)}
+              className={selectClassName}
+              required
+            >
+              {internalUsers.map((u) => (
+                <option key={u.id} value={u.id}>
+                  {u.display_name} ({u.email})
+                </option>
+              ))}
+            </select>
+          </FormField>
+          <FormField label="Duration (Days)" htmlFor="grant-days">
+            <input
+              id="grant-days"
+              type="number"
+              min={1}
+              max={90}
+              value={durationDays}
+              onChange={(e) => setDurationDays(Number(e.target.value) || 14)}
+              className={inputClassName}
+              required
+            />
+          </FormField>
+          <FormField label="Audit Reason" htmlFor="grant-reason">
+            <input
+              id="grant-reason"
+              type="text"
+              minLength={5}
+              required
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              placeholder="Ticket triage escalation..."
+              className={inputClassName}
+            />
+          </FormField>
+          <div className="sm:col-span-2 lg:col-span-4">
+            <Button type="submit" variant="primary" size="sm" disabled={creating}>
+              {creating ? 'Granting...' : 'Confirm Support Grant'}
+            </Button>
+          </div>
+        </form>
+      )}
 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
         <select

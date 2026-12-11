@@ -1,10 +1,10 @@
-import { Building2, RefreshCw, Search } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { Building2, Plus, RefreshCw, Search } from 'lucide-react';
+import { type FormEvent, useCallback, useEffect, useState } from 'react';
 
 import { Badge } from '@/components/Badge';
 import { EmptyState } from '@/components/EmptyState';
 import { Button, ButtonLink } from '@/components/ui/Button';
-import { inputClassName, selectClassName } from '@/components/ui/FormControls';
+import { FormField, inputClassName, selectClassName } from '@/components/ui/FormControls';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { ErrorAlert } from '@/components/ui/StatePanel';
 import {
@@ -17,6 +17,7 @@ import {
 import {
   type AdminOrganizationRead,
   ApiError,
+  createAdminOrganization,
   listAdminOrganizations,
 } from '@/lib/apiClient';
 
@@ -35,6 +36,11 @@ export function AdminOrganizationsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [correlationId, setCorrelationId] = useState<string | null>(null);
+  const [showCreateForm, setShowCreateForm] = useState(false);
+  const [orgName, setOrgName] = useState('');
+  const [orgSlug, setOrgSlug] = useState('');
+  const [creating, setCreating] = useState(false);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
   const load = useCallback(
     async (signal?: AbortSignal) => {
@@ -72,6 +78,37 @@ export function AdminOrganizationsPage() {
     return () => controller.abort();
   }, [load]);
 
+  const handleCreate = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setError(null);
+    setSuccessMsg(null);
+    setCorrelationId(null);
+    const trimmedName = orgName.trim();
+    const trimmedSlug = orgSlug.trim().toLowerCase();
+    if (trimmedName.length < 2 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(trimmedSlug)) {
+      setError('Provide an organization name and a lowercase kebab-case slug (e.g. northwind-ops).');
+      return;
+    }
+    setCreating(true);
+    try {
+      const created = await createAdminOrganization({ name: trimmedName, slug: trimmedSlug });
+      setOrgName('');
+      setOrgSlug('');
+      setShowCreateForm(false);
+      setSuccessMsg(`Created organization "${created.name}" (${created.slug}).`);
+      await load();
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setError(err.message);
+        setCorrelationId(err.correlationId);
+      } else {
+        setError('Unable to create organization.');
+      }
+    } finally {
+      setCreating(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -82,6 +119,14 @@ export function AdminOrganizationsPage() {
             <ButtonLink to="/internal/admin" variant="ghost" size="sm">
               Admin Overview
             </ButtonLink>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => setShowCreateForm((v) => !v)}
+            >
+              <Plus className="h-3.5 w-3.5" />
+              {showCreateForm ? 'Cancel' : 'New Organization'}
+            </Button>
             <Button variant="secondary" size="sm" onClick={() => void load()} disabled={loading}>
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
               Refresh
@@ -91,6 +136,60 @@ export function AdminOrganizationsPage() {
       />
 
       {error && <ErrorAlert message={error} correlationId={correlationId} />}
+      {successMsg && (
+        <div
+          role="status"
+          className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300"
+        >
+          {successMsg}
+        </div>
+      )}
+
+      {showCreateForm && (
+        <form
+          onSubmit={handleCreate}
+          className="grid gap-4 rounded-lg border border-zinc-200 bg-white p-4 sm:grid-cols-3 sm:items-end dark:border-zinc-800 dark:bg-zinc-900"
+        >
+          <FormField label="Organization Name" htmlFor="new-org-name">
+            <input
+              id="new-org-name"
+              type="text"
+              required
+              value={orgName}
+              onChange={(e) => {
+                const next = e.target.value;
+                setOrgName(next);
+                if (!orgSlug) {
+                  setOrgSlug(
+                    next
+                      .toLowerCase()
+                      .replace(/[^a-z0-9]+/g, '-')
+                      .replace(/^-+|-+$/g, ''),
+                  );
+                }
+              }}
+              placeholder="Northwind Cloud"
+              className={inputClassName}
+            />
+          </FormField>
+          <FormField label="Tenant Slug" htmlFor="new-org-slug">
+            <input
+              id="new-org-slug"
+              type="text"
+              required
+              value={orgSlug}
+              onChange={(e) => setOrgSlug(e.target.value)}
+              placeholder="northwind-cloud"
+              className={`${inputClassName} font-mono`}
+            />
+          </FormField>
+          <div className="flex items-center gap-2">
+            <Button type="submit" variant="primary" size="sm" disabled={creating}>
+              {creating ? 'Creating...' : 'Create Organization'}
+            </Button>
+          </div>
+        </form>
+      )}
 
       <div className="flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
         <div className="relative min-w-[220px] flex-1">

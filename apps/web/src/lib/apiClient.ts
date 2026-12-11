@@ -2898,6 +2898,21 @@ export function listAdminOrganizations(
   });
 }
 
+export async function createAdminOrganization(payload: {
+  name: string;
+  slug: string;
+}): Promise<AdminOrganizationRead> {
+  const csrf = await fetchCsrfToken();
+  return requestJson<AdminOrganizationRead>('/internal/admin/organizations', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      [csrf.header_name]: csrf.csrf_token,
+    },
+    body: JSON.stringify(payload),
+  });
+}
+
 export function listAdminUsers(
   params?: { search?: string; account_type?: string },
   signal?: AbortSignal,
@@ -2922,6 +2937,23 @@ export function listAdminSupportGrants(
   return requestJson<AdminSupportGrantListResponse>(`/internal/admin/support-grants${suffix}`, {
     method: 'GET',
     signal: signal ?? null,
+  });
+}
+
+export async function createAdminSupportGrant(payload: {
+  organization_id: string;
+  internal_user_id: string;
+  reason: string;
+  duration_days: number;
+}): Promise<AdminSupportGrantRead> {
+  const csrf = await fetchCsrfToken();
+  return requestJson<AdminSupportGrantRead>('/internal/admin/support-grants', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      [csrf.header_name]: csrf.csrf_token,
+    },
+    body: JSON.stringify(payload),
   });
 }
 
