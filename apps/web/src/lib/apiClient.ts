@@ -2766,3 +2766,176 @@ export function getInternalNotificationHealth(
     signal: signal ?? null,
   });
 }
+
+// ---------------------------------------------------------------------------
+// M14 / M15: Platform Administration & Operational Health
+// ---------------------------------------------------------------------------
+
+export type DependencyState = 'ok' | 'not_configured' | 'unavailable';
+
+export interface AdminOverviewResponse {
+  organization_count: number;
+  user_count: number;
+  active_membership_count: number;
+  active_support_grant_count: number;
+  database_status: DependencyState;
+  storage_status: DependencyState;
+}
+
+export interface AdminOrganizationRead {
+  id: string;
+  name: string;
+  slug: string;
+  status: 'active' | 'suspended' | 'disabled';
+  active_member_count: number;
+  active_grant_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AdminOrganizationListResponse {
+  items: AdminOrganizationRead[];
+  total: number;
+}
+
+export interface AdminUserMembershipSummary {
+  organization_id: string;
+  organization_name: string;
+  organization_slug: string;
+  role_key: string;
+  status: 'invited' | 'active' | 'suspended' | 'removed';
+}
+
+export interface AdminUserRead {
+  id: string;
+  email: string;
+  display_name: string;
+  account_type: 'internal' | 'customer';
+  status: 'active' | 'suspended' | 'disabled';
+  global_roles: string[];
+  memberships: AdminUserMembershipSummary[];
+  created_at: string;
+}
+
+export interface AdminUserListResponse {
+  items: AdminUserRead[];
+  total: number;
+}
+
+export interface AdminSupportGrantRead {
+  id: string;
+  organization_id: string;
+  organization_name: string;
+  organization_slug: string;
+  internal_user_id: string;
+  internal_user_email: string;
+  internal_user_display_name: string;
+  granted_by_user_id: string;
+  granted_by_display_name: string;
+  reason: string;
+  expires_at: string;
+  revoked_at: string | null;
+  created_at: string;
+  status: 'active' | 'expired' | 'revoked';
+}
+
+export interface AdminSupportGrantListResponse {
+  items: AdminSupportGrantRead[];
+  total: number;
+}
+
+export interface WorkerHealthSummary {
+  worker_name: string;
+  worker_instance_id: string;
+  worker_version: string;
+  status: string;
+  heartbeat_age_seconds: number;
+  is_stale: boolean;
+  poll_interval_seconds: number;
+  batch_size: number;
+  last_started_at: string;
+  last_heartbeat_at: string;
+  last_success_at: string | null;
+  last_failure_at: string | null;
+  consecutive_failures: number;
+  last_error_code: string | null;
+  last_stats: Record<string, unknown> | null;
+}
+
+export interface OperationalHealthResponse {
+  service: string;
+  environment: string;
+  database: { status: DependencyState };
+  storage: { provider: string; status: DependencyState };
+  workers: WorkerHealthSummary[];
+  notifications_queue: NotificationDeliveryHealthResponse;
+  sla_scheduler: {
+    active_instances: number;
+    breached_instances: number;
+    unacknowledged_escalations: number;
+  };
+  config_posture: Record<string, unknown>;
+}
+
+export function getAdminOverview(signal?: AbortSignal): Promise<AdminOverviewResponse> {
+  return requestJson<AdminOverviewResponse>('/internal/admin/summary', {
+    method: 'GET',
+    signal: signal ?? null,
+  });
+}
+
+export function listAdminOrganizations(
+  params?: { search?: string; status?: string },
+  signal?: AbortSignal,
+): Promise<AdminOrganizationListResponse> {
+  const qs = new URLSearchParams();
+  if (params?.search) qs.set('search', params.search);
+  if (params?.status) qs.set('status', params.status);
+  const suffix = qs.toString() ? `?${qs.toString()}` : '';
+  return requestJson<AdminOrganizationListResponse>(`/internal/admin/organizations${suffix}`, {
+    method: 'GET',
+    signal: signal ?? null,
+  });
+}
+
+export function listAdminUsers(
+  params?: { search?: string; account_type?: string },
+  signal?: AbortSignal,
+): Promise<AdminUserListResponse> {
+  const qs = new URLSearchParams();
+  if (params?.search) qs.set('search', params.search);
+  if (params?.account_type) qs.set('account_type', params.account_type);
+  const suffix = qs.toString() ? `?${qs.toString()}` : '';
+  return requestJson<AdminUserListResponse>(`/internal/admin/users${suffix}`, {
+    method: 'GET',
+    signal: signal ?? null,
+  });
+}
+
+export function listAdminSupportGrants(
+  params?: { status?: string },
+  signal?: AbortSignal,
+): Promise<AdminSupportGrantListResponse> {
+  const qs = new URLSearchParams();
+  if (params?.status) qs.set('status', params.status);
+  const suffix = qs.toString() ? `?${qs.toString()}` : '';
+  return requestJson<AdminSupportGrantListResponse>(`/internal/admin/support-grants${suffix}`, {
+    method: 'GET',
+    signal: signal ?? null,
+  });
+}
+
+export async function revokeAdminSupportGrant(grantId: string): Promise<AdminSupportGrantRead> {
+  const csrf = await fetchCsrfToken();
+  return requestJson<AdminSupportGrantRead>(`/internal/admin/support-grants/${grantId}/revoke`, {
+    method: 'POST',
+    headers: { [csrf.header_name]: csrf.csrf_token },
+  });
+}
+
+export function getOperationalHealth(signal?: AbortSignal): Promise<OperationalHealthResponse> {
+  return requestJson<OperationalHealthResponse>('/internal/operations/health', {
+    method: 'GET',
+    signal: signal ?? null,
+  });
+}

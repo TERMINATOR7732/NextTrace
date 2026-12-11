@@ -41,7 +41,7 @@ const CLASSIFICATION_LABELS: Record<EvidenceClassification, string> = {
 
 const CLASSIFICATION_STYLES: Record<EvidenceClassification, string> = {
   relevant: 'border-emerald-300 bg-emerald-50 text-emerald-900',
-  inconclusive: 'border-slate-300 bg-slate-100 text-slate-700',
+  inconclusive: 'border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300',
   needs_follow_up: 'border-amber-300 bg-amber-50 text-amber-900',
 };
 
@@ -181,11 +181,11 @@ export function InvestigationEvidenceSection({
   };
 
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-6">
+    <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900">
-            <FileSearch className="h-4 w-4 text-slate-500" />
+          <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-slate-100">
+            <FileSearch className="h-4 w-4 text-slate-500 dark:text-slate-400" />
             Investigation Evidence
           </h2>
           <p className="mt-0.5 flex items-center gap-1.5 text-xs text-amber-800">
@@ -201,7 +201,7 @@ export function InvestigationEvidenceSection({
           <button
             type="button"
             onClick={() => setShowForm((prev) => !prev)}
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/60 dark:bg-slate-800/50"
           >
             <Plus className="h-3.5 w-3.5" />
             {showForm ? 'Close Form' : 'Add Evidence'}
@@ -228,7 +228,7 @@ export function InvestigationEvidenceSection({
             <div>
               <label
                 htmlFor="evidence-category"
-                className="block text-xs font-medium text-slate-700"
+                className="block text-xs font-medium text-slate-700 dark:text-slate-300"
               >
                 Evidence Category
               </label>
@@ -236,7 +236,7 @@ export function InvestigationEvidenceSection({
                 id="evidence-category"
                 value={category}
                 onChange={(e) => setCategory(e.target.value as EvidenceCategory)}
-                className="mt-1 block w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900"
+                className="mt-1 block w-full rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-sm text-slate-900 dark:text-slate-100"
               >
                 {(Object.keys(EVIDENCE_CATEGORY_LABELS) as EvidenceCategory[]).map((key) => (
                   <option key={key} value={key}>
@@ -249,7 +249,7 @@ export function InvestigationEvidenceSection({
             <div>
               <label
                 htmlFor="evidence-classification"
-                className="block text-xs font-medium text-slate-700"
+                className="block text-xs font-medium text-slate-700 dark:text-slate-300"
               >
                 Classification
               </label>
@@ -257,7 +257,7 @@ export function InvestigationEvidenceSection({
                 id="evidence-classification"
                 value={classification}
                 onChange={(e) => setClassification(e.target.value as EvidenceClassification)}
-                className="mt-1 block w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900"
+                className="mt-1 block w-full rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-sm text-slate-900 dark:text-slate-100"
               >
                 {(Object.keys(CLASSIFICATION_LABELS) as EvidenceClassification[]).map((key) => (
                   <option key={key} value={key}>
@@ -269,7 +269,7 @@ export function InvestigationEvidenceSection({
           </div>
 
           <div>
-            <label htmlFor="evidence-title" className="block text-xs font-medium text-slate-700">
+            <label htmlFor="evidence-title" className="block text-xs font-medium text-slate-700 dark:text-slate-300">
               Evidence Title
             </label>
             <input
@@ -279,14 +279,14 @@ export function InvestigationEvidenceSection({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g., Upstream 502 response header correlation"
-              className="mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900"
+              className="mt-1 block w-full rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-sm text-slate-900 dark:text-slate-100"
             />
           </div>
 
           <div>
             <label
               htmlFor="evidence-description"
-              className="block text-xs font-medium text-slate-700"
+              className="block text-xs font-medium text-slate-700 dark:text-slate-300"
             >
               Summary / Finding Description
             </label>
@@ -297,7 +297,7 @@ export function InvestigationEvidenceSection({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Concise engineering observation about this evidence..."
-              className="mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900"
+              className="mt-1 block w-full rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-sm text-slate-900 dark:text-slate-100"
             />
           </div>
 
@@ -305,11 +305,11 @@ export function InvestigationEvidenceSection({
             <div className="flex items-center justify-between">
               <label
                 htmlFor="evidence-content"
-                className="block text-xs font-medium text-slate-700"
+                className="block text-xs font-medium text-slate-700 dark:text-slate-300"
               >
                 Safe Text Evidence
               </label>
-              <span className="text-[11px] text-slate-500">
+              <span className="text-[11px] text-slate-500 dark:text-slate-400">
                 {content.length} / {MAX_CONTENT_LENGTH} chars (secrets auto-redacted)
               </span>
             </div>
@@ -320,14 +320,14 @@ export function InvestigationEvidenceSection({
               value={content}
               onChange={(e) => setContent(e.target.value)}
               placeholder="Paste sanitized log excerpt, config snippet, or reproduction output..."
-              className="mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-2 font-mono text-xs text-slate-900"
+              className="mt-1 block w-full rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 font-mono text-xs text-slate-900 dark:text-slate-100"
             />
           </div>
 
           <div>
             <label
               htmlFor="evidence-source"
-              className="block text-xs font-medium text-slate-700"
+              className="block text-xs font-medium text-slate-700 dark:text-slate-300"
             >
               Source Reference (Optional)
             </label>
@@ -338,7 +338,7 @@ export function InvestigationEvidenceSection({
               value={sourceReference}
               onChange={(e) => setSourceReference(e.target.value)}
               placeholder="e.g., corr-id:abc123 or service:identity-gateway"
-              className="mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900"
+              className="mt-1 block w-full rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-sm text-slate-900 dark:text-slate-100"
             />
           </div>
 
@@ -346,7 +346,7 @@ export function InvestigationEvidenceSection({
             <button
               type="button"
               onClick={() => setShowForm(false)}
-              className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+              className="rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60 dark:bg-slate-800/50"
             >
               Cancel
             </button>
@@ -362,7 +362,7 @@ export function InvestigationEvidenceSection({
       )}
 
       {isLoading ? (
-        <p className="mt-4 text-sm text-slate-500">Loading investigation evidence...</p>
+        <p className="mt-4 text-sm text-slate-500 dark:text-slate-400">Loading investigation evidence...</p>
       ) : errorMessage ? (
         <div
           role="alert"
@@ -372,7 +372,7 @@ export function InvestigationEvidenceSection({
           <span>{errorMessage}</span>
         </div>
       ) : items.length === 0 ? (
-        <p className="mt-4 text-sm text-slate-500">
+        <p className="mt-4 text-sm text-slate-500 dark:text-slate-400">
           No investigation evidence recorded yet for this ticket.
         </p>
       ) : (
@@ -382,12 +382,12 @@ export function InvestigationEvidenceSection({
             return (
               <div
                 key={item.id}
-                className="rounded-md border border-slate-200 bg-slate-50/70 p-4"
+                className="rounded-md border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50/70 p-4"
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-700">
+                      <span className="rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-0.5 text-[11px] font-medium text-slate-700 dark:text-slate-300">
                         {EVIDENCE_CATEGORY_LABELS[item.category]}
                       </span>
                       <span
@@ -400,9 +400,9 @@ export function InvestigationEvidenceSection({
                         Internal Only
                       </span>
                     </div>
-                    <h3 className="mt-1.5 text-sm font-semibold text-slate-900">{item.title}</h3>
-                    <p className="mt-0.5 text-xs text-slate-600">{item.description}</p>
-                    <p className="mt-1 text-[11px] text-slate-500">
+                    <h3 className="mt-1.5 text-sm font-semibold text-slate-900 dark:text-slate-100">{item.title}</h3>
+                    <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">{item.description}</p>
+                    <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
                       Recorded by {item.created_by_display_name} ·{' '}
                       {formatTicketTimestamp(item.created_at)}
                     </p>
@@ -412,7 +412,7 @@ export function InvestigationEvidenceSection({
                     type="button"
                     onClick={() => setExpandedId(isExpanded ? null : item.id)}
                     aria-expanded={isExpanded}
-                    className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                    className="inline-flex items-center gap-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60 dark:bg-slate-800/50"
                   >
                     {isExpanded ? (
                       <>
@@ -429,19 +429,19 @@ export function InvestigationEvidenceSection({
                 </div>
 
                 {isExpanded && (
-                  <div className="mt-3 space-y-3 border-t border-slate-200 pt-3">
-                    <pre className="overflow-x-auto rounded border border-slate-200 bg-white p-3 font-mono text-xs whitespace-pre-wrap text-slate-800">
+                  <div className="mt-3 space-y-3 border-t border-slate-200 dark:border-slate-800 pt-3">
+                    <pre className="overflow-x-auto rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 font-mono text-xs whitespace-pre-wrap text-slate-800 dark:text-slate-200">
                       {item.content}
                     </pre>
                     {item.source_reference && (
-                      <p className="text-xs text-slate-600">
+                      <p className="text-xs text-slate-600 dark:text-slate-400">
                         <span className="font-medium">Source:</span>{' '}
                         <span className="font-mono">{item.source_reference}</span>
                       </p>
                     )}
                     {canManage && (
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-xs font-medium text-slate-600">
+                        <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
                           Mark classification:
                         </span>
                         {(Object.keys(CLASSIFICATION_LABELS) as EvidenceClassification[]).map(
@@ -454,7 +454,7 @@ export function InvestigationEvidenceSection({
                               className={`rounded border px-2 py-0.5 text-xs font-medium transition-colors ${
                                 item.classification === cls
                                   ? 'border-slate-900 bg-slate-900 text-white'
-                                  : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100'
+                                  : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 dark:bg-slate-800'
                               }`}
                             >
                               {CLASSIFICATION_LABELS[cls]}

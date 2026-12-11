@@ -84,14 +84,18 @@ export function LoginPage() {
 
   return (
     <div className="mx-auto max-w-md py-8">
-      <div className="rounded-lg border border-slate-200 bg-white p-6 shadow-xs">
-        <div className="flex items-center gap-2.5 border-b border-slate-100 pb-4">
-          <div className="flex h-9 w-9 items-center justify-center rounded-md bg-slate-900 text-white">
+      <div className="rounded-lg border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex items-center gap-2.5 border-b border-slate-100 pb-4 dark:border-slate-800">
+          <div className="flex h-9 w-9 items-center justify-center rounded-md bg-slate-900 text-white dark:bg-blue-600">
             <Lock className="h-4 w-4" />
           </div>
           <div>
-            <h1 className="text-lg font-semibold text-slate-900">Sign in to NextTrace</h1>
-            <p className="text-xs text-slate-500">Customer Support Operations Portal</p>
+            <h1 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
+              Sign in to NextTrace
+            </h1>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Customer Support Operations Portal
+            </p>
           </div>
         </div>
 

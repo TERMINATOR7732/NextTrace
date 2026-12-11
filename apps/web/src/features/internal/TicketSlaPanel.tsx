@@ -13,6 +13,7 @@ import {
   type TicketSlaEventRead,
   type TicketSlaRead,
 } from '@/lib/apiClient';
+import { formatDurationSeconds } from './slaDisplay';
 
 interface TicketSlaPanelProps {
   ticketId: string;
@@ -26,17 +27,6 @@ const CLOCK_BADGE: Record<SlaClockStatus, string> = {
   met: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300',
   breached: 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300',
 };
-
-function formatDurationSeconds(seconds: number | null): string {
-  if (seconds === null) {
-    return 'Completed';
-  }
-  const abs = Math.abs(seconds);
-  const hours = Math.floor(abs / 3600);
-  const mins = Math.floor((abs % 3600) / 60);
-  const formatted = hours > 0 ? `${hours}h ${mins}m` : `${mins}m`;
-  return seconds < 0 ? `Overdue by ${formatted}` : `${formatted} remaining`;
-}
 
 export function TicketSlaPanel({ ticketId, canManageSla, reloadNonce }: TicketSlaPanelProps) {
   const [sla, setSla] = useState<TicketSlaRead | null>(null);
@@ -159,10 +149,17 @@ export function TicketSlaPanel({ ticketId, canManageSla, reloadNonce }: TicketSl
               </span>
             </div>
             <p className="tabular-nums text-slate-600 dark:text-slate-300">
-              {formatDurationSeconds(sla.first_response_remaining_seconds)}
+              {formatDurationSeconds(
+                sla.first_response_remaining_seconds,
+                sla.first_response_status,
+                sla.is_paused,
+              )}
             </p>
             <p className="text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
-              Deadline: {new Date(sla.first_response_deadline_at).toLocaleString()}
+              Deadline:{' '}
+              {sla.first_response_deadline_at
+                ? new Date(sla.first_response_deadline_at).toLocaleString()
+                : 'Not set'}
             </p>
           </div>
 
@@ -178,10 +175,17 @@ export function TicketSlaPanel({ ticketId, canManageSla, reloadNonce }: TicketSl
               </span>
             </div>
             <p className="tabular-nums text-slate-600 dark:text-slate-300">
-              {formatDurationSeconds(sla.resolution_remaining_seconds)}
+              {formatDurationSeconds(
+                sla.resolution_remaining_seconds,
+                sla.resolution_status,
+                sla.is_paused,
+              )}
             </p>
             <p className="text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
-              Deadline: {new Date(sla.resolution_deadline_at).toLocaleString()}
+              Deadline:{' '}
+              {sla.resolution_deadline_at
+                ? new Date(sla.resolution_deadline_at).toLocaleString()
+                : 'Not set'}
             </p>
           </div>
 

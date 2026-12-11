@@ -328,3 +328,17 @@ def test_pg_end_to_end_fastapi_tenant_isolation_and_notifications(tmp_path: Path
 
             _login_and_csrf(client, "e2e.pse@nexttrace.io", "StrongPassword!123")
             assert client.get(f"/api/v1/internal/tickets/{ticket_id}").status_code == 403
+            assert client.get("/api/v1/internal/admin/summary").status_code == 403
+
+            # 8. Platform Admin queries real PostgreSQL admin & operations endpoints
+            _login_and_csrf(client, "e2e.admin@nexttrace.io", "StrongPassword!123")
+            admin_summary = client.get("/api/v1/internal/admin/summary")
+            assert admin_summary.status_code == 200
+            assert admin_summary.json()["organization_count"] == 2
+            assert admin_summary.json()["active_membership_count"] == 2
+            assert client.get("/api/v1/internal/admin/organizations").status_code == 200
+            assert client.get("/api/v1/internal/admin/users").status_code == 200
+            grants_body = client.get("/api/v1/internal/admin/support-grants").json()
+            assert grants_body["total"] == 1
+            assert grants_body["items"][0]["status"] == "revoked"
+            assert client.get("/api/v1/internal/operations/health").status_code == 200

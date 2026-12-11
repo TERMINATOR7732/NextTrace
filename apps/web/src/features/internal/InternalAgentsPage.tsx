@@ -93,11 +93,11 @@ export function InternalAgentsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-semibold text-slate-900">
-            <Cpu className="h-6 w-6 text-slate-700" />
+          <h1 className="flex items-center gap-2 text-2xl font-semibold text-slate-900 dark:text-slate-100">
+            <Cpu className="h-6 w-6 text-slate-700 dark:text-slate-300" />
             Diagnostic Agents
           </h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
             Manage enrolled local diagnostic agents, generate one-time pairing codes, and revoke
             device credentials immediately.
           </p>
@@ -105,7 +105,7 @@ export function InternalAgentsPage() {
         <button
           type="button"
           onClick={() => void loadDevices()}
-          className="inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+          className="inline-flex items-center gap-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60 dark:bg-slate-800/50"
         >
           <RefreshCw className="h-4 w-4" />
           Refresh
@@ -122,12 +122,12 @@ export function InternalAgentsPage() {
         </div>
       )}
 
-      <section className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
-        <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900">
-          <KeyRound className="h-4 w-4 text-slate-700" />
+      <section className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm">
+        <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-slate-100">
+          <KeyRound className="h-4 w-4 text-slate-700 dark:text-slate-300" />
           Generate One-Time Enrollment Code
         </h2>
-        <p className="mt-1 text-xs text-slate-600">
+        <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
           Codes are single-use, short-lived, and never stored in browser storage.
         </p>
 
@@ -135,7 +135,7 @@ export function InternalAgentsPage() {
           <div className="min-w-[220px] flex-1">
             <label
               htmlFor="device-name-hint"
-              className="block text-xs font-medium text-slate-700"
+              className="block text-xs font-medium text-slate-700 dark:text-slate-300"
             >
               Device Name Hint (optional)
             </label>
@@ -146,14 +146,14 @@ export function InternalAgentsPage() {
               onChange={(e) => setDeviceNameHint(e.target.value)}
               maxLength={120}
               placeholder="e.g. PSE-WIN11-01"
-              className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-slate-500 focus:outline-none"
+              className="mt-1 w-full rounded-md border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 focus:border-slate-500 focus:outline-none"
             />
           </div>
 
           <div className="w-40">
             <label
               htmlFor="expires-in-minutes"
-              className="block text-xs font-medium text-slate-700"
+              className="block text-xs font-medium text-slate-700 dark:text-slate-300"
             >
               Expires (minutes)
             </label>
@@ -164,7 +164,7 @@ export function InternalAgentsPage() {
               max={60}
               value={expiresInMinutes}
               onChange={(e) => setExpiresInMinutes(Number(e.target.value))}
-              className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-slate-500 focus:outline-none"
+              className="mt-1 w-full rounded-md border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 focus:border-slate-500 focus:outline-none"
             />
           </div>
 
@@ -194,7 +194,7 @@ export function InternalAgentsPage() {
                 Dismiss
               </button>
             </div>
-            <p className="mt-2 select-all rounded bg-white px-3 py-2 font-mono text-sm font-semibold text-slate-900 ring-1 ring-amber-200">
+            <p className="mt-2 select-all rounded bg-white dark:bg-slate-900 px-3 py-2 font-mono text-sm font-semibold text-slate-900 dark:text-slate-100 ring-1 ring-amber-200">
               {issuedCode.enrollment_code}
             </p>
             <p className="mt-2 text-xs text-amber-900">
@@ -208,21 +208,21 @@ export function InternalAgentsPage() {
         )}
       </section>
 
-      <section className="rounded-lg border border-slate-200 bg-white shadow-sm">
-        <div className="border-b border-slate-200 px-5 py-4">
-          <h2 className="text-base font-semibold text-slate-900">Enrolled Devices</h2>
+      <section className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
+        <div className="border-b border-slate-200 dark:border-slate-800 px-5 py-4">
+          <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">Enrolled Devices</h2>
         </div>
 
         {loading ? (
-          <div className="p-6 text-sm text-slate-500">Loading diagnostic agent devices...</div>
+          <div className="p-6 text-sm text-slate-500 dark:text-slate-400">Loading diagnostic agent devices...</div>
         ) : devices.length === 0 ? (
-          <div className="p-6 text-sm text-slate-500">
+          <div className="p-6 text-sm text-slate-500 dark:text-slate-400">
             No diagnostic agent devices have been enrolled yet.
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-              <thead className="bg-slate-50 text-xs font-semibold uppercase text-slate-600">
+            <table className="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-left text-sm">
+              <thead className="bg-slate-50 dark:bg-slate-800/50 text-xs font-semibold uppercase text-slate-600 dark:text-slate-400">
                 <tr>
                   <th className="px-4 py-3">Device</th>
                   <th className="px-4 py-3">Owner</th>
@@ -233,14 +233,14 @@ export function InternalAgentsPage() {
                   <th className="px-4 py-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200 bg-white">
+              <tbody className="divide-y divide-slate-200 dark:divide-slate-800 bg-white dark:bg-slate-900">
                 {devices.map((device) => (
                   <tr key={device.id}>
                     <td className="px-4 py-3">
-                      <div className="font-medium text-slate-900">{device.device_name}</div>
-                      <div className="font-mono text-xs text-slate-500">{device.id}</div>
+                      <div className="font-medium text-slate-900 dark:text-slate-100">{device.device_name}</div>
+                      <div className="font-mono text-xs text-slate-500 dark:text-slate-400">{device.id}</div>
                     </td>
-                    <td className="px-4 py-3 text-slate-700">{device.owner_display_name}</td>
+                    <td className="px-4 py-3 text-slate-700 dark:text-slate-300">{device.owner_display_name}</td>
                     <td className="px-4 py-3">
                       <span
                         className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
@@ -258,25 +258,25 @@ export function InternalAgentsPage() {
                           : 'revoked'}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-slate-700">
+                    <td className="px-4 py-3 text-slate-700 dark:text-slate-300">
                       <div>
                         {device.os_family} {device.os_version}
                       </div>
-                      <div className="text-xs text-slate-500">v{device.agent_version}</div>
+                      <div className="text-xs text-slate-500 dark:text-slate-400">v{device.agent_version}</div>
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex flex-wrap gap-1">
                         {device.capabilities.map((cap) => (
                           <span
                             key={cap}
-                            className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-slate-700"
+                            className="rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 font-mono text-xs text-slate-700 dark:text-slate-300"
                           >
                             {cap}
                           </span>
                         ))}
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-xs text-slate-600">
+                    <td className="px-4 py-3 text-xs text-slate-600 dark:text-slate-400">
                       {formatTimestamp(device.last_seen_at)}
                     </td>
                     <td className="px-4 py-3 text-right">
@@ -295,7 +295,7 @@ export function InternalAgentsPage() {
                             <button
                               type="button"
                               onClick={() => setConfirmRevokeId(null)}
-                              className="rounded border border-slate-300 px-2 py-1 text-xs text-slate-700 hover:bg-slate-50"
+                              className="rounded border border-slate-300 dark:border-slate-700 px-2 py-1 text-xs text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60 dark:bg-slate-800/50"
                             >
                               Cancel
                             </button>

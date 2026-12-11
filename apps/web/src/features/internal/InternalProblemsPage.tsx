@@ -63,8 +63,8 @@ export function InternalProblemsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold text-slate-900">Problem Management</h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <h1 className="text-2xl font-semibold text-slate-900 dark:text-slate-100">Problem Management</h1>
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
             Track underlying root causes, known errors, workarounds, and recurring incident patterns.
           </p>
         </div>
@@ -89,11 +89,11 @@ export function InternalProblemsPage() {
       {showCreate && canManage && (
         <form
           onSubmit={handleCreate}
-          className="space-y-4 rounded-lg border border-slate-200 bg-white p-5 shadow-sm"
+          className="space-y-4 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm"
         >
-          <h2 className="text-base font-semibold text-slate-900">Create Problem Record</h2>
+          <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">Create Problem Record</h2>
           <div>
-            <label className="block text-xs font-medium text-slate-700" htmlFor="prb-title">
+            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300" htmlFor="prb-title">
               Title
             </label>
             <input
@@ -102,11 +102,11 @@ export function InternalProblemsPage() {
               minLength={3}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+              className="mt-1 w-full rounded-md border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm"
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-700" htmlFor="prb-desc">
+            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300" htmlFor="prb-desc">
               Description
             </label>
             <textarea
@@ -116,12 +116,12 @@ export function InternalProblemsPage() {
               rows={3}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+              className="mt-1 w-full rounded-md border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm"
             />
           </div>
           <div className="grid gap-4 md:grid-cols-2">
             <div>
-              <label className="block text-xs font-medium text-slate-700" htmlFor="prb-suspected">
+              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300" htmlFor="prb-suspected">
                 Suspected Root Cause (Hypothesis)
               </label>
               <textarea
@@ -129,11 +129,11 @@ export function InternalProblemsPage() {
                 rows={2}
                 value={suspectedCause}
                 onChange={(e) => setSuspectedCause(e.target.value)}
-                className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-md border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700" htmlFor="prb-workaround">
+              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300" htmlFor="prb-workaround">
                 Workaround
               </label>
               <textarea
@@ -141,7 +141,7 @@ export function InternalProblemsPage() {
                 rows={2}
                 value={workaround}
                 onChange={(e) => setWorkaround(e.target.value)}
-                className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-md border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm"
               />
             </div>
           </div>
@@ -149,7 +149,7 @@ export function InternalProblemsPage() {
             <button
               type="button"
               onClick={() => setShowCreate(false)}
-              className="rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700"
+              className="rounded-md border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-sm text-slate-700 dark:text-slate-300"
             >
               Cancel
             </button>
@@ -169,7 +169,7 @@ export function InternalProblemsPage() {
           aria-label="Filter problems by status"
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm"
+          className="rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-sm"
         >
           <option value="">All Statuses</option>
           <option value="new">New</option>
@@ -183,18 +183,18 @@ export function InternalProblemsPage() {
       </div>
 
       {loading ? (
-        <div className="rounded-lg border border-slate-200 bg-white p-6 text-sm text-slate-500">
+        <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 text-sm text-slate-500 dark:text-slate-400">
           Loading problems...
         </div>
       ) : problems.length === 0 ? (
-        <div className="rounded-lg border border-slate-200 bg-white p-8 text-center">
+        <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-8 text-center">
           <GitBranch className="mx-auto h-8 w-8 text-slate-400" />
-          <p className="mt-2 text-sm font-medium text-slate-900">No problems recorded</p>
+          <p className="mt-2 text-sm font-medium text-slate-900 dark:text-slate-100">No problems recorded</p>
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm">
-          <table className="min-w-full divide-y divide-slate-200 text-sm">
-            <thead className="bg-slate-50 text-left text-xs font-semibold uppercase text-slate-500">
+        <div className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
+          <table className="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-sm">
+            <thead className="bg-slate-50 dark:bg-slate-800/50 text-left text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">
               <tr>
                 <th className="px-4 py-3">Problem</th>
                 <th className="px-4 py-3">Status</th>
@@ -204,28 +204,28 @@ export function InternalProblemsPage() {
                 <th className="px-4 py-3">Linked Tickets</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200">
+            <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
               {problems.map((p) => (
-                <tr key={p.id} className="hover:bg-slate-50">
+                <tr key={p.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/60 dark:bg-slate-800/50">
                   <td className="px-4 py-3">
                     <Link
                       to={`/internal/problems/${p.id}`}
-                      className="font-medium text-slate-900 hover:underline"
+                      className="font-medium text-slate-900 dark:text-slate-100 hover:underline"
                     >
                       {p.reference} — {p.title}
                     </Link>
                   </td>
-                  <td className="px-4 py-3 capitalize text-slate-700">
+                  <td className="px-4 py-3 capitalize text-slate-700 dark:text-slate-300">
                     {p.status.replace(/_/g, ' ')}
                   </td>
-                  <td className="px-4 py-3 text-slate-700">
+                  <td className="px-4 py-3 text-slate-700 dark:text-slate-300">
                     {p.has_confirmed_root_cause ? 'Confirmed' : 'Pending'}
                   </td>
-                  <td className="px-4 py-3 text-slate-700">
+                  <td className="px-4 py-3 text-slate-700 dark:text-slate-300">
                     {p.has_workaround ? 'Available' : 'None'}
                   </td>
-                  <td className="px-4 py-3 text-slate-700">{p.linked_incident_count}</td>
-                  <td className="px-4 py-3 text-slate-700">{p.linked_ticket_count}</td>
+                  <td className="px-4 py-3 text-slate-700 dark:text-slate-300">{p.linked_incident_count}</td>
+                  <td className="px-4 py-3 text-slate-700 dark:text-slate-300">{p.linked_ticket_count}</td>
                 </tr>
               ))}
             </tbody>

@@ -11,6 +11,7 @@ from app.api.v1.endpoints.attachments import (
 )
 from app.api.v1.endpoints.auth import router as auth_router
 from app.api.v1.endpoints.health import router as health_router
+from app.api.v1.endpoints.internal_admin import router as internal_admin_router
 from app.api.v1.endpoints.internal_agents import router as internal_agents_router
 from app.api.v1.endpoints.internal_diagnostics import router as internal_diagnostics_router
 from app.api.v1.endpoints.internal_incidents import (
@@ -51,4 +52,5 @@ api_v1_router.include_router(internal_incidents_router)
 api_v1_router.include_router(internal_knowledge_router)
 api_v1_router.include_router(internal_notifications_router)
 api_v1_router.include_router(internal_operations_router)
+api_v1_router.include_router(internal_admin_router)
 api_v1_router.include_router(agent_router)

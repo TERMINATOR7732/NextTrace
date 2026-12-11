@@ -49,7 +49,7 @@ export function InternalProblemDetailPage() {
   }, [problemId]);
 
   if (loading && !problem) {
-    return <div className="p-6 text-sm text-slate-500">Loading problem details...</div>;
+    return <div className="p-6 text-sm text-slate-500 dark:text-slate-400">Loading problem details...</div>;
   }
 
   if (!problem) {
@@ -91,15 +91,15 @@ export function InternalProblemDetailPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
             {problem.reference} · {problem.status.replace(/_/g, ' ')} · {problem.priority}
           </p>
-          <h1 className="mt-1 text-2xl font-semibold text-slate-900">{problem.title}</h1>
-          <p className="mt-2 text-sm text-slate-700">{problem.description}</p>
+          <h1 className="mt-1 text-2xl font-semibold text-slate-900 dark:text-slate-100">{problem.title}</h1>
+          <p className="mt-2 text-sm text-slate-700 dark:text-slate-300">{problem.description}</p>
         </div>
         <Link
           to="/internal/problems"
-          className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700"
+          className="rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-sm text-slate-700 dark:text-slate-300"
         >
           Back to Problems
         </Link>
@@ -115,11 +115,11 @@ export function InternalProblemDetailPage() {
         <div className="grid gap-6 lg:grid-cols-3">
           <form
             onSubmit={handleSaveAnalysis}
-            className="space-y-4 rounded-lg border border-slate-200 bg-white p-5 shadow-sm lg:col-span-2"
+            className="space-y-4 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm lg:col-span-2"
           >
-            <h2 className="text-base font-semibold text-slate-900">Root Cause & Workaround</h2>
+            <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">Root Cause & Workaround</h2>
             <div>
-              <label className="block text-xs font-medium text-slate-700" htmlFor="prb-susp">
+              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300" htmlFor="prb-susp">
                 Suspected Root Cause (Unconfirmed Hypothesis)
               </label>
               <textarea
@@ -127,11 +127,11 @@ export function InternalProblemDetailPage() {
                 rows={2}
                 value={suspectedCause}
                 onChange={(e) => setSuspectedCause(e.target.value)}
-                className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-md border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700" htmlFor="prb-conf">
+              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300" htmlFor="prb-conf">
                 Confirmed Root Cause
               </label>
               <textarea
@@ -139,12 +139,12 @@ export function InternalProblemDetailPage() {
                 rows={2}
                 value={confirmedCause}
                 onChange={(e) => setConfirmedCause(e.target.value)}
-                className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-md border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm"
               />
             </div>
             <div className="grid gap-4 md:grid-cols-2">
               <div>
-                <label className="block text-xs font-medium text-slate-700" htmlFor="prb-wa">
+                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300" htmlFor="prb-wa">
                   Known Error Workaround
                 </label>
                 <textarea
@@ -152,11 +152,11 @@ export function InternalProblemDetailPage() {
                   rows={2}
                   value={workaround}
                   onChange={(e) => setWorkaround(e.target.value)}
-                  className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                  className="mt-1 w-full rounded-md border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-700" htmlFor="prb-pca">
+                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300" htmlFor="prb-pca">
                   Permanent Corrective Action
                 </label>
                 <textarea
@@ -164,7 +164,7 @@ export function InternalProblemDetailPage() {
                   rows={2}
                   value={correctiveAction}
                   onChange={(e) => setCorrectiveAction(e.target.value)}
-                  className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                  className="mt-1 w-full rounded-md border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm"
                 />
               </div>
             </div>
@@ -178,14 +178,14 @@ export function InternalProblemDetailPage() {
 
           <form
             onSubmit={handleTransition}
-            className="space-y-3 rounded-lg border border-slate-200 bg-white p-5 shadow-sm"
+            className="space-y-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm"
           >
-            <h2 className="text-base font-semibold text-slate-900">Problem Lifecycle</h2>
+            <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">Problem Lifecycle</h2>
             <select
               aria-label="Target problem status"
               value={nextStatus}
               onChange={(e) => setNextStatus(e.target.value as ProblemStatus)}
-              className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+              className="w-full rounded-md border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm"
             >
               <option value="new">New</option>
               <option value="investigating">Investigating</option>
@@ -206,20 +206,20 @@ export function InternalProblemDetailPage() {
       )}
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-          <h2 className="text-sm font-semibold text-slate-900">
+        <section className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm">
+          <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
             Linked Incidents ({problem.linked_incidents.length})
           </h2>
           <ul className="mt-2 space-y-2 text-sm">
             {problem.linked_incidents.map((inc) => (
-              <li key={inc.incident_id} className="rounded bg-slate-50 px-3 py-2">
+              <li key={inc.incident_id} className="rounded bg-slate-50 dark:bg-slate-800/50 px-3 py-2">
                 <Link
                   to={`/internal/incidents/${inc.incident_id}`}
-                  className="font-medium text-slate-900 hover:underline"
+                  className="font-medium text-slate-900 dark:text-slate-100 hover:underline"
                 >
                   {inc.reference} — {inc.title}
                 </Link>
-                <span className="ml-2 text-xs uppercase text-slate-500">
+                <span className="ml-2 text-xs uppercase text-slate-500 dark:text-slate-400">
                   {inc.severity} · {inc.status}
                 </span>
               </li>
@@ -227,20 +227,20 @@ export function InternalProblemDetailPage() {
           </ul>
         </section>
 
-        <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-          <h2 className="text-sm font-semibold text-slate-900">
+        <section className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm">
+          <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
             Linked Tickets ({problem.linked_tickets.length})
           </h2>
           <ul className="mt-2 space-y-2 text-sm">
             {problem.linked_tickets.map((t) => (
-              <li key={t.link_id} className="rounded bg-slate-50 px-3 py-2">
+              <li key={t.link_id} className="rounded bg-slate-50 dark:bg-slate-800/50 px-3 py-2">
                 <Link
                   to={`/internal/tickets/${t.ticket_id}`}
-                  className="font-medium text-slate-900 hover:underline"
+                  className="font-medium text-slate-900 dark:text-slate-100 hover:underline"
                 >
                   {t.reference} — {t.title}
                 </Link>
-                <span className="ml-2 text-xs text-slate-500">
+                <span className="ml-2 text-xs text-slate-500 dark:text-slate-400">
                   {t.organization_name} · SLA: {t.sla_status ?? 'none'}
                 </span>
               </li>

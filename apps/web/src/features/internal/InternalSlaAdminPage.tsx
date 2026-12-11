@@ -133,11 +133,11 @@ export function InternalSlaAdminPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-semibold text-slate-900">
-            <Clock className="h-6 w-6 text-slate-700" />
+          <h1 className="flex items-center gap-2 text-2xl font-semibold text-slate-900 dark:text-slate-100">
+            <Clock className="h-6 w-6 text-slate-700 dark:text-slate-300" />
             SLA &amp; Escalation Management
           </h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
             Configure organization-specific SLA targets, business calendars, and manage active
             escalations.
           </p>
@@ -147,7 +147,7 @@ export function InternalSlaAdminPage() {
           aria-label="Organization"
           value={selectedOrgId}
           onChange={(e) => setSelectedOrgId(e.target.value)}
-          className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+          className="rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-900 dark:text-slate-100"
         >
           {orgs.length === 0 ? (
             <option value="">No authorized support organizations</option>
@@ -173,22 +173,22 @@ export function InternalSlaAdminPage() {
 
       {summary && (
         <div className="grid gap-4 sm:grid-cols-4">
-          <div className="rounded-lg border border-slate-200 bg-white p-4">
-            <div className="text-xs text-slate-500">Tracked Tickets</div>
-            <div className="mt-1 text-2xl font-semibold text-slate-900">{summary.total_tracked}</div>
+          <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
+            <div className="text-xs text-slate-500 dark:text-slate-400">Tracked Tickets</div>
+            <div className="mt-1 text-2xl font-semibold text-slate-900 dark:text-slate-100">{summary.total_tracked}</div>
           </div>
-          <div className="rounded-lg border border-slate-200 bg-white p-4">
-            <div className="text-xs text-slate-500">Paused</div>
+          <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
+            <div className="text-xs text-slate-500 dark:text-slate-400">Paused</div>
             <div className="mt-1 text-2xl font-semibold text-amber-700">{summary.paused_count}</div>
           </div>
-          <div className="rounded-lg border border-slate-200 bg-white p-4">
-            <div className="text-xs text-slate-500">Response Breached</div>
+          <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
+            <div className="text-xs text-slate-500 dark:text-slate-400">Response Breached</div>
             <div className="mt-1 text-2xl font-semibold text-rose-700">
               {summary.response_breached_count}
             </div>
           </div>
-          <div className="rounded-lg border border-slate-200 bg-white p-4">
-            <div className="text-xs text-slate-500">Open Escalations</div>
+          <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
+            <div className="text-xs text-slate-500 dark:text-slate-400">Open Escalations</div>
             <div className="mt-1 text-2xl font-semibold text-rose-700">
               {summary.open_escalations_count}
             </div>
@@ -197,23 +197,23 @@ export function InternalSlaAdminPage() {
       )}
 
       {loading ? (
-        <p className="text-sm text-slate-500">Loading SLA configuration...</p>
+        <p className="text-sm text-slate-500 dark:text-slate-400">Loading SLA configuration...</p>
       ) : (
         <div className="grid gap-6 lg:grid-cols-2">
-          <section className="rounded-lg border border-slate-200 bg-white p-5">
-            <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900">
-              <Calendar className="h-4 w-4 text-slate-700" />
+          <section className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
+            <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-slate-100">
+              <Calendar className="h-4 w-4 text-slate-700 dark:text-slate-300" />
               Business Calendars
             </h2>
             <ul className="mt-3 space-y-2 text-xs">
               {calendars.map((c) => (
-                <li key={c.id} className="rounded border border-slate-200 p-2.5">
-                  <div className="font-medium text-slate-900">{c.name}</div>
-                  <div className="text-slate-600">Timezone: {c.timezone}</div>
+                <li key={c.id} className="rounded border border-slate-200 dark:border-slate-800 p-2.5">
+                  <div className="font-medium text-slate-900 dark:text-slate-100">{c.name}</div>
+                  <div className="text-slate-600 dark:text-slate-400">Timezone: {c.timezone}</div>
                 </li>
               ))}
               {calendars.length === 0 && (
-                <li className="text-slate-500">No business calendars configured.</li>
+                <li className="text-slate-500 dark:text-slate-400">No business calendars configured.</li>
               )}
             </ul>
 
@@ -225,7 +225,7 @@ export function InternalSlaAdminPage() {
                   value={calName}
                   onChange={(e) => setCalName(e.target.value)}
                   placeholder="Calendar name (e.g. US East Business)"
-                  className="w-full rounded border border-slate-300 px-3 py-1.5 text-xs"
+                  className="w-full rounded border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-xs"
                 />
                 <input
                   type="text"
@@ -233,7 +233,7 @@ export function InternalSlaAdminPage() {
                   value={calTz}
                   onChange={(e) => setCalTz(e.target.value)}
                   placeholder="IANA Timezone (e.g. America/New_York)"
-                  className="w-full rounded border border-slate-300 px-3 py-1.5 text-xs"
+                  className="w-full rounded border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-xs"
                 />
                 <button
                   type="submit"
@@ -245,19 +245,19 @@ export function InternalSlaAdminPage() {
             )}
           </section>
 
-          <section className="rounded-lg border border-slate-200 bg-white p-5">
-            <h2 className="text-base font-semibold text-slate-900">SLA Policies</h2>
+          <section className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
+            <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">SLA Policies</h2>
             <ul className="mt-3 space-y-2 text-xs">
               {policies.map((p) => (
                 <li
                   key={p.id}
-                  className="flex items-center justify-between rounded border border-slate-200 p-2.5"
+                  className="flex items-center justify-between rounded border border-slate-200 dark:border-slate-800 p-2.5"
                 >
                   <div>
-                    <div className="font-medium text-slate-900">
+                    <div className="font-medium text-slate-900 dark:text-slate-100">
                       {p.name} (v{p.version})
                     </div>
-                    <div className="text-slate-600">
+                    <div className="text-slate-600 dark:text-slate-400">
                       First response: {p.first_response_target_minutes}m · Resolution:{' '}
                       {p.resolution_target_minutes}m
                     </div>
@@ -270,7 +270,7 @@ export function InternalSlaAdminPage() {
                           is_active: !p.is_active,
                         }).then(() => loadOrgData())
                       }
-                      className="rounded border border-slate-300 px-2 py-1 text-[11px] font-medium text-slate-700"
+                      className="rounded border border-slate-300 dark:border-slate-700 px-2 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-300"
                     >
                       {p.is_active ? 'Deactivate' : 'Activate'}
                     </button>
@@ -278,7 +278,7 @@ export function InternalSlaAdminPage() {
                 </li>
               ))}
               {policies.length === 0 && (
-                <li className="text-slate-500">No SLA policies configured.</li>
+                <li className="text-slate-500 dark:text-slate-400">No SLA policies configured.</li>
               )}
             </ul>
 
@@ -290,7 +290,7 @@ export function InternalSlaAdminPage() {
                   value={policyName}
                   onChange={(e) => setPolicyName(e.target.value)}
                   placeholder="Policy name (e.g. Enterprise Standard)"
-                  className="w-full rounded border border-slate-300 px-3 py-1.5 text-xs"
+                  className="w-full rounded border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-xs"
                 />
                 <div className="grid grid-cols-2 gap-2">
                   <input
@@ -299,7 +299,7 @@ export function InternalSlaAdminPage() {
                     value={firstRespMins}
                     onChange={(e) => setFirstRespMins(Number(e.target.value))}
                     aria-label="First response target minutes"
-                    className="rounded border border-slate-300 px-2 py-1.5 text-xs"
+                    className="rounded border border-slate-300 dark:border-slate-700 px-2 py-1.5 text-xs"
                   />
                   <input
                     type="number"
@@ -307,10 +307,10 @@ export function InternalSlaAdminPage() {
                     value={resMins}
                     onChange={(e) => setResMins(Number(e.target.value))}
                     aria-label="Resolution target minutes"
-                    className="rounded border border-slate-300 px-2 py-1.5 text-xs"
+                    className="rounded border border-slate-300 dark:border-slate-700 px-2 py-1.5 text-xs"
                   />
                 </div>
-                <label className="flex items-center gap-2 text-xs text-slate-700">
+                <label className="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300">
                   <input
                     type="checkbox"
                     checked={useBizHours}
@@ -322,7 +322,7 @@ export function InternalSlaAdminPage() {
                   <select
                     value={selectedCalId}
                     onChange={(e) => setSelectedCalId(e.target.value)}
-                    className="w-full rounded border border-slate-300 px-2 py-1.5 text-xs"
+                    className="w-full rounded border border-slate-300 dark:border-slate-700 px-2 py-1.5 text-xs"
                   >
                     {calendars.map((c) => (
                       <option key={c.id} value={c.id}>
@@ -343,25 +343,25 @@ export function InternalSlaAdminPage() {
         </div>
       )}
 
-      <section className="rounded-lg border border-slate-200 bg-white p-5">
-        <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900">
+      <section className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
+        <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900 dark:text-slate-100">
           <ShieldAlert className="h-4 w-4 text-rose-600" />
           Escalation Queue
         </h2>
         {escalations.length === 0 ? (
-          <p className="mt-2 text-xs text-slate-500">No escalations for this organization.</p>
+          <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">No escalations for this organization.</p>
         ) : (
           <ul className="mt-3 space-y-2 text-xs">
             {escalations.map((esc) => (
               <li
                 key={esc.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded border border-slate-200 p-3"
+                className="flex flex-wrap items-center justify-between gap-2 rounded border border-slate-200 dark:border-slate-800 p-3"
               >
                 <div>
-                  <span className="font-semibold text-slate-900">
+                  <span className="font-semibold text-slate-900 dark:text-slate-100">
                     Level {esc.level_order} ({esc.sla_metric})
                   </span>{' '}
-                  · <span className="text-slate-600">Status: {esc.status}</span>
+                  · <span className="text-slate-600 dark:text-slate-400">Status: {esc.status}</span>
                 </div>
                 {canManageSla && esc.status !== 'resolved' && (
                   <div className="flex gap-2">
@@ -377,7 +377,7 @@ export function InternalSlaAdminPage() {
                     <button
                       type="button"
                       onClick={() => void resolveEscalation(esc.id).then(() => loadOrgData())}
-                      className="rounded border border-slate-300 px-2.5 py-1 text-[11px] font-medium text-slate-700"
+                      className="rounded border border-slate-300 dark:border-slate-700 px-2.5 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-300"
                     >
                       Resolve
                     </button>

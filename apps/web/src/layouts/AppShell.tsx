@@ -3,11 +3,13 @@ import {
   AlertTriangle,
   Bell,
   BookOpen,
+  Building2,
   ClipboardList,
   Clock,
   Cpu,
   GitBranch,
   Inbox,
+  KeyRound,
   LayoutDashboard,
   LogIn,
   LogOut,
@@ -23,7 +25,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 
 import { useAuth } from '@/features/auth/AuthContext';
@@ -47,6 +49,11 @@ export function AppShell() {
   const location = useLocation();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const mobileDrawerRef = useRef<HTMLElement | null>(null);
+  const mobileCloseBtnRef = useRef<HTMLButtonElement | null>(null);
+  const mobileOpenBtnRef = useRef<HTMLButtonElement | null>(null);
+  const mainContainerRef = useRef<HTMLDivElement | null>(null);
+  const wasMobileOpenRef = useRef(false);
 
   const activeQueueView =
     location.pathname === '/internal/tickets'
@@ -58,10 +65,40 @@ export function AppShell() {
   }, [location.pathname, location.search]);
 
   useEffect(() => {
+    if (mainContainerRef.current) {
+      mainContainerRef.current.inert = mobileNavOpen;
+    }
+    if (mobileNavOpen) {
+      wasMobileOpenRef.current = true;
+      mobileCloseBtnRef.current?.focus();
+    } else if (wasMobileOpenRef.current) {
+      wasMobileOpenRef.current = false;
+      mobileOpenBtnRef.current?.focus();
+    }
+  }, [mobileNavOpen]);
+
+  useEffect(() => {
     if (!mobileNavOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setMobileNavOpen(false);
+        return;
+      }
+      if (e.key === 'Tab' && mobileDrawerRef.current) {
+        const focusables = mobileDrawerRef.current.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        );
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (!first || !last) return;
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -76,6 +113,7 @@ export function AppShell() {
   const perms = user?.permissions ?? [];
   const isInternal = user?.account_type === 'internal';
   const isCustomer = user?.account_type === 'customer';
+  const isPlatformAdmin = isInternal && (user?.global_roles ?? []).includes('platform_admin');
 
   const contextLabel = isInternal
     ? 'Internal Engineering'
@@ -219,6 +257,34 @@ export function AppShell() {
           </div>
         )}
 
+      {isPlatformAdmin && (
+        <div className="space-y-1">
+          <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+            Platform Administration
+          </p>
+          <NavLink to="/internal/admin" end className={navItemClass}>
+            <ShieldCheck className="h-4 w-4 shrink-0" />
+            Admin Overview
+          </NavLink>
+          <NavLink to="/internal/admin/organizations" className={navItemClass}>
+            <Building2 className="h-4 w-4 shrink-0" />
+            Organizations
+          </NavLink>
+          <NavLink to="/internal/admin/users" className={navItemClass}>
+            <Users className="h-4 w-4 shrink-0" />
+            Users
+          </NavLink>
+          <NavLink to="/internal/admin/support-grants" className={navItemClass}>
+            <KeyRound className="h-4 w-4 shrink-0" />
+            Support Grants
+          </NavLink>
+          <NavLink to="/internal/operations" className={navItemClass}>
+            <Activity className="h-4 w-4 shrink-0" />
+            Operations Health
+          </NavLink>
+        </div>
+      )}
+
       <div className="space-y-1 border-t border-slate-200 pt-3 dark:border-slate-800">
         <NavLink to="/system-status" className={navItemClass}>
           <Activity className="h-4 w-4 shrink-0" />
@@ -277,7 +343,13 @@ export function AppShell() {
               aria-hidden="true"
               onClick={() => setMobileNavOpen(false)}
             />
-            <aside className="relative z-10 flex w-72 max-w-[85vw] flex-col border-r border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+            <aside
+              ref={mobileDrawerRef}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Mobile navigation"
+              className="relative z-10 flex w-72 max-w-[85vw] flex-col border-r border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
+            >
               <div className="flex h-16 items-center justify-between border-b border-slate-200 px-5 dark:border-slate-800">
                 <div className="flex items-center gap-2.5">
                   <div className="flex h-8 w-8 items-center justify-center rounded-md bg-slate-900 text-white dark:bg-blue-600">
@@ -288,6 +360,7 @@ export function AppShell() {
                   </span>
                 </div>
                 <button
+                  ref={mobileCloseBtnRef}
                   type="button"
                   aria-label="Close navigation menu"
                   onClick={() => setMobileNavOpen(false)}
@@ -301,9 +374,13 @@ export function AppShell() {
           </div>
         )}
 
-        <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-4 backdrop-blur-sm sm:px-6 dark:border-slate-800 dark:bg-slate-900/95">
-            <div className="flex items-center gap-2.5">
+        <div
+          ref={mainContainerRef}
+          className="flex min-w-0 flex-1 flex-col"
+          aria-hidden={mobileNavOpen ? true : undefined}
+        >
+          <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-2 border-b border-slate-200 bg-white/95 px-3 backdrop-blur-sm sm:gap-3 sm:px-6 dark:border-slate-800 dark:bg-slate-900/95">
+            <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
               {sidebarCollapsed && (
                 <button
                   type="button"
@@ -316,31 +393,32 @@ export function AppShell() {
                 </button>
               )}
               <button
+                ref={mobileOpenBtnRef}
                 type="button"
                 aria-label="Open navigation menu"
                 aria-expanded={mobileNavOpen}
                 onClick={() => setMobileNavOpen(true)}
-                className="inline-flex items-center justify-center rounded-md border border-slate-200 p-1.5 text-slate-700 hover:bg-slate-100 lg:hidden dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                className="inline-flex shrink-0 items-center justify-center rounded-md border border-slate-200 p-1.5 text-slate-700 hover:bg-slate-100 lg:hidden dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
               >
                 <Menu className="h-5 w-5" />
               </button>
-              <span className="inline-flex items-center rounded border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+              <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded border border-slate-200 bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700 sm:px-2.5 sm:text-xs dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
                 {contextLabel}
               </span>
               {activeOrganization && (
-                <span className="hidden text-xs font-medium text-slate-600 sm:inline dark:text-slate-400">
+                <span className="hidden truncate text-xs font-medium text-slate-600 sm:inline dark:text-slate-400">
                   {activeOrganization.name}
                 </span>
               )}
             </div>
 
-            <div className="flex items-center gap-2.5">
+            <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
               <button
                 type="button"
                 onClick={toggleTheme}
                 aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
                 title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-700 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-700 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
               >
                 {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
               </button>
@@ -357,19 +435,19 @@ export function AppShell() {
                   <button
                     type="button"
                     onClick={handleLogout}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                    className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 sm:px-3 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                   >
-                    <LogOut className="h-3.5 w-3.5" />
-                    Sign out
+                    <LogOut className="h-3.5 w-3.5 shrink-0" />
+                    <span>Sign out</span>
                   </button>
                 </>
               ) : (
                 <Link
                   to="/login"
-                  className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                  className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 sm:px-3 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                 >
-                  <LogIn className="h-3.5 w-3.5" />
-                  Sign in
+                  <LogIn className="h-3.5 w-3.5 shrink-0" />
+                  <span>Sign in</span>
                 </Link>
               )}
             </div>

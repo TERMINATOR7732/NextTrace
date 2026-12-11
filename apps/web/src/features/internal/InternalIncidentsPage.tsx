@@ -14,7 +14,7 @@ const SEVERITY_STYLES: Record<string, string> = {
   sev1: 'bg-rose-100 text-rose-800 border-rose-200',
   sev2: 'bg-amber-100 text-amber-800 border-amber-200',
   sev3: 'bg-sky-100 text-sky-800 border-sky-200',
-  sev4: 'bg-slate-100 text-slate-700 border-slate-200',
+  sev4: 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800',
 };
 
 export function InternalIncidentsPage() {
@@ -91,8 +91,8 @@ export function InternalIncidentsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold text-slate-900">Incident Management</h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <h1 className="text-2xl font-semibold text-slate-900 dark:text-slate-100">Incident Management</h1>
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
             Coordinate operational incidents, affected organizations, customer updates, and PIRs.
           </p>
         </div>
@@ -117,12 +117,12 @@ export function InternalIncidentsPage() {
       {showCreate && canManage && (
         <form
           onSubmit={handleCreate}
-          className="space-y-4 rounded-lg border border-slate-200 bg-white p-5 shadow-sm"
+          className="space-y-4 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm"
         >
-          <h2 className="text-base font-semibold text-slate-900">Declare New Incident</h2>
+          <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">Declare New Incident</h2>
           <div className="grid gap-4 md:grid-cols-2">
             <div>
-              <label className="block text-xs font-medium text-slate-700" htmlFor="inc-title">
+              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300" htmlFor="inc-title">
                 Title
               </label>
               <input
@@ -131,19 +131,19 @@ export function InternalIncidentsPage() {
                 minLength={3}
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-md border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm"
                 placeholder="e.g. EU-West API Gateway Elevated 502s"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-700" htmlFor="inc-sev">
+              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300" htmlFor="inc-sev">
                 Severity
               </label>
               <select
                 id="inc-sev"
                 value={severity}
                 onChange={(e) => setSeverity(e.target.value as IncidentSeverity)}
-                className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-md border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm"
               >
                 <option value="sev1">SEV1 — Critical Outage</option>
                 <option value="sev2">SEV2 — Major Degradation</option>
@@ -153,7 +153,7 @@ export function InternalIncidentsPage() {
             </div>
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-700" htmlFor="inc-desc">
+            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300" htmlFor="inc-desc">
               Operational Description
             </label>
             <textarea
@@ -163,23 +163,23 @@ export function InternalIncidentsPage() {
               rows={3}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+              className="mt-1 w-full rounded-md border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm"
             />
           </div>
           <div className="grid gap-4 md:grid-cols-2">
             <div>
-              <label className="block text-xs font-medium text-slate-700" htmlFor="inc-services">
+              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300" htmlFor="inc-services">
                 Affected Services (comma-separated)
               </label>
               <input
                 id="inc-services"
                 value={servicesText}
                 onChange={(e) => setServicesText(e.target.value)}
-                className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-md border border-slate-300 dark:border-slate-700 px-3 py-2 text-sm"
                 placeholder="gateway, auth-edge"
               />
             </div>
-            <label className="mt-5 flex items-center gap-2 text-sm text-slate-700">
+            <label className="mt-5 flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
               <input
                 type="checkbox"
                 checked={isShared}
@@ -192,7 +192,7 @@ export function InternalIncidentsPage() {
             <button
               type="button"
               onClick={() => setShowCreate(false)}
-              className="rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700"
+              className="rounded-md border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-sm text-slate-700 dark:text-slate-300"
             >
               Cancel
             </button>
@@ -212,7 +212,7 @@ export function InternalIncidentsPage() {
           aria-label="Filter by status"
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm"
+          className="rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-sm"
         >
           <option value="">All Statuses</option>
           <option value="detected">Detected</option>
@@ -228,7 +228,7 @@ export function InternalIncidentsPage() {
           aria-label="Filter by severity"
           value={severityFilter}
           onChange={(e) => setSeverityFilter(e.target.value)}
-          className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm"
+          className="rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-sm"
         >
           <option value="">All Severities</option>
           <option value="sev1">SEV1</option>
@@ -239,18 +239,18 @@ export function InternalIncidentsPage() {
       </div>
 
       {loading ? (
-        <div className="rounded-lg border border-slate-200 bg-white p-6 text-sm text-slate-500">
+        <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 text-sm text-slate-500 dark:text-slate-400">
           Loading incidents...
         </div>
       ) : incidents.length === 0 ? (
-        <div className="rounded-lg border border-slate-200 bg-white p-8 text-center">
+        <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-8 text-center">
           <AlertTriangle className="mx-auto h-8 w-8 text-slate-400" />
-          <p className="mt-2 text-sm font-medium text-slate-900">No incidents match the filter</p>
+          <p className="mt-2 text-sm font-medium text-slate-900 dark:text-slate-100">No incidents match the filter</p>
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm">
-          <table className="min-w-full divide-y divide-slate-200 text-sm">
-            <thead className="bg-slate-50 text-left text-xs font-semibold uppercase text-slate-500">
+        <div className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
+          <table className="min-w-full divide-y divide-slate-200 dark:divide-slate-800 text-sm">
+            <thead className="bg-slate-50 dark:bg-slate-800/50 text-left text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">
               <tr>
                 <th className="px-4 py-3">Incident</th>
                 <th className="px-4 py-3">Severity</th>
@@ -260,13 +260,13 @@ export function InternalIncidentsPage() {
                 <th className="px-4 py-3">Owner</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200">
+            <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
               {incidents.map((inc) => (
-                <tr key={inc.id} className="hover:bg-slate-50">
+                <tr key={inc.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/60 dark:bg-slate-800/50">
                   <td className="px-4 py-3">
                     <Link
                       to={`/internal/incidents/${inc.id}`}
-                      className="font-medium text-slate-900 hover:underline"
+                      className="font-medium text-slate-900 dark:text-slate-100 hover:underline"
                     >
                       {inc.reference} — {inc.title}
                     </Link>
@@ -285,10 +285,10 @@ export function InternalIncidentsPage() {
                       {inc.severity}
                     </span>
                   </td>
-                  <td className="px-4 py-3 capitalize text-slate-700">{inc.status}</td>
-                  <td className="px-4 py-3 text-slate-700">{inc.organization_count}</td>
-                  <td className="px-4 py-3 text-slate-700">{inc.linked_ticket_count}</td>
-                  <td className="px-4 py-3 text-slate-600">{inc.owner_name ?? 'Unassigned'}</td>
+                  <td className="px-4 py-3 capitalize text-slate-700 dark:text-slate-300">{inc.status}</td>
+                  <td className="px-4 py-3 text-slate-700 dark:text-slate-300">{inc.organization_count}</td>
+                  <td className="px-4 py-3 text-slate-700 dark:text-slate-300">{inc.linked_ticket_count}</td>
+                  <td className="px-4 py-3 text-slate-600 dark:text-slate-400">{inc.owner_name ?? 'Unassigned'}</td>
                 </tr>
               ))}
             </tbody>

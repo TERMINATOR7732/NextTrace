@@ -3,8 +3,14 @@ import { createBrowserRouter } from 'react-router-dom';
 import { AuthProvider } from '@/features/auth/AuthContext';
 import { InternalRoute } from '@/features/auth/InternalRoute';
 import { LoginPage } from '@/features/auth/LoginPage';
+import { PlatformAdminRoute } from '@/features/auth/PlatformAdminRoute';
 import { ProtectedRoute } from '@/features/auth/ProtectedRoute';
 import { ThemeProvider } from '@/features/theme/ThemeContext';
+import { AdminOrganizationsPage } from '@/features/admin/AdminOrganizationsPage';
+import { AdminOverviewPage } from '@/features/admin/AdminOverviewPage';
+import { AdminSupportGrantsPage } from '@/features/admin/AdminSupportGrantsPage';
+import { AdminUsersPage } from '@/features/admin/AdminUsersPage';
+import { OperationsDashboardPage } from '@/features/admin/OperationsDashboardPage';
 import { FoundationOverviewPage } from '@/features/foundation/FoundationOverviewPage';
 import { NotificationPreferencesPage } from '@/features/notifications/NotificationPreferencesPage';
 import { NotificationsInboxPage } from '@/features/notifications/NotificationsInboxPage';
@@ -30,10 +36,12 @@ import { TicketDetailPage } from '@/features/portal/TicketDetailPage';
 import { SystemStatusPage } from '@/features/system-status/SystemStatusPage';
 import { AppShell } from '@/layouts/AppShell';
 import { NotFoundPage } from '@/routes/NotFoundPage';
+import { RouteErrorFallback } from '@/routes/RouteErrorFallback';
 
 export const appRoutes = [
   {
     path: '/',
+    errorElement: <RouteErrorFallback />,
     element: (
       <ThemeProvider>
         <AuthProvider>
@@ -42,6 +50,9 @@ export const appRoutes = [
       </ThemeProvider>
     ),
     children: [
+      {
+        errorElement: <RouteErrorFallback />,
+        children: [
       {
         index: true,
         element: <FoundationOverviewPage />,
@@ -149,8 +160,35 @@ export const appRoutes = [
         ],
       },
       {
+        element: <PlatformAdminRoute />,
+        children: [
+          {
+            path: 'internal/admin',
+            element: <AdminOverviewPage />,
+          },
+          {
+            path: 'internal/admin/organizations',
+            element: <AdminOrganizationsPage />,
+          },
+          {
+            path: 'internal/admin/users',
+            element: <AdminUsersPage />,
+          },
+          {
+            path: 'internal/admin/support-grants',
+            element: <AdminSupportGrantsPage />,
+          },
+          {
+            path: 'internal/operations',
+            element: <OperationsDashboardPage />,
+          },
+        ],
+      },
+      {
         path: '*',
         element: <NotFoundPage />,
+      },
+        ],
       },
     ],
   },

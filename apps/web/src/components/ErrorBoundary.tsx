@@ -19,18 +19,40 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     // Error details are intentionally suppressed in the rendered UI.
   }
 
+  private handleReset = () => {
+    this.setState({ hasError: false });
+  };
+
   override render(): ReactNode {
     if (this.state.hasError) {
       return (
-        <div className="flex min-h-screen items-center justify-center bg-slate-50 p-6 dark:bg-slate-950">
+        <div
+          role="alert"
+          className="flex min-h-screen items-center justify-center bg-slate-50 p-6 dark:bg-slate-950"
+        >
           <div className="max-w-md rounded-lg border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
             <h1 className="text-base font-semibold text-slate-950 dark:text-slate-50">
               Application rendering error
             </h1>
             <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
-              An unexpected client error occurred. Reload the page to restore the application
-              shell.
+              An unexpected client error occurred. Retry or reload the page to restore the
+              application shell.
             </p>
+            <div className="mt-4 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={this.handleReset}
+                className="rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800 dark:bg-blue-600 dark:hover:bg-blue-500"
+              >
+                Try Again
+              </button>
+              <a
+                href="/"
+                className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+              >
+                Return to Home
+              </a>
+            </div>
           </div>
         </div>
       );

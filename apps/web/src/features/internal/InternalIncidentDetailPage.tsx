@@ -84,7 +84,7 @@ export function InternalIncidentDetailPage() {
   }, [refresh]);
 
   if (loading && !incident) {
-    return <div className="p-6 text-sm text-slate-500">Loading incident details...</div>;
+    return <div className="p-6 text-sm text-slate-500 dark:text-slate-400">Loading incident details...</div>;
   }
 
   if (!incident) {
@@ -190,15 +190,15 @@ export function InternalIncidentDetailPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
             {incident.reference} · {incident.severity.toUpperCase()} · {incident.status}
           </p>
-          <h1 className="mt-1 text-2xl font-semibold text-slate-900">{incident.title}</h1>
-          <p className="mt-2 text-sm text-slate-700">{incident.description}</p>
+          <h1 className="mt-1 text-2xl font-semibold text-slate-900 dark:text-slate-100">{incident.title}</h1>
+          <p className="mt-2 text-sm text-slate-700 dark:text-slate-300">{incident.description}</p>
         </div>
         <Link
           to="/internal/incidents"
-          className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50"
+          className="rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60 dark:bg-slate-800/50"
         >
           Back to Incidents
         </Link>
@@ -214,15 +214,15 @@ export function InternalIncidentDetailPage() {
         <div className="grid gap-4 md:grid-cols-2">
           <form
             onSubmit={handleTransition}
-            className="space-y-3 rounded-lg border border-slate-200 bg-white p-4 shadow-sm"
+            className="space-y-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm"
           >
-            <h2 className="text-sm font-semibold text-slate-900">Lifecycle Transition</h2>
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Lifecycle Transition</h2>
             <div className="flex gap-2">
               <select
                 aria-label="Target incident status"
                 value={nextStatus}
                 onChange={(e) => setNextStatus(e.target.value as IncidentStatus)}
-                className="flex-1 rounded-md border border-slate-300 px-3 py-1.5 text-sm"
+                className="flex-1 rounded-md border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-sm"
               >
                 <option value="detected">Detected</option>
                 <option value="investigating">Investigating</option>
@@ -243,21 +243,21 @@ export function InternalIncidentDetailPage() {
               value={justification}
               onChange={(e) => setJustification(e.target.value)}
               placeholder="Justification (required if reopening resolved/closed)"
-              className="w-full rounded-md border border-slate-300 px-3 py-1.5 text-sm"
+              className="w-full rounded-md border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-sm"
             />
           </form>
 
           <form
             onSubmit={handleSeverityChange}
-            className="space-y-3 rounded-lg border border-slate-200 bg-white p-4 shadow-sm"
+            className="space-y-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm"
           >
-            <h2 className="text-sm font-semibold text-slate-900">Severity Classification</h2>
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Severity Classification</h2>
             <div className="flex gap-2">
               <select
                 aria-label="Target severity"
                 value={nextSeverity}
                 onChange={(e) => setNextSeverity(e.target.value as IncidentSeverity)}
-                className="flex-1 rounded-md border border-slate-300 px-3 py-1.5 text-sm"
+                className="flex-1 rounded-md border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-sm"
               >
                 <option value="sev1">SEV1</option>
                 <option value="sev2">SEV2</option>
@@ -266,7 +266,7 @@ export function InternalIncidentDetailPage() {
               </select>
               <button
                 type="submit"
-                className="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-800"
+                className="rounded-md border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-sm font-medium text-slate-800 dark:text-slate-200"
               >
                 Change Severity
               </button>
@@ -277,35 +277,35 @@ export function InternalIncidentDetailPage() {
               value={severityReason}
               onChange={(e) => setSeverityReason(e.target.value)}
               placeholder="Reason for severity change"
-              className="w-full rounded-md border border-slate-300 px-3 py-1.5 text-sm"
+              className="w-full rounded-md border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-sm"
             />
           </form>
         </div>
       )}
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <section className="space-y-3 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-          <h2 className="text-sm font-semibold text-slate-900">
+        <section className="space-y-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm">
+          <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
             Linked Tickets & SLA Status ({incident.linked_tickets.length})
           </h2>
           {incident.linked_tickets.length === 0 ? (
-            <p className="text-sm text-slate-500">No tickets linked yet.</p>
+            <p className="text-sm text-slate-500 dark:text-slate-400">No tickets linked yet.</p>
           ) : (
-            <ul className="divide-y divide-slate-200 text-sm">
+            <ul className="divide-y divide-slate-200 dark:divide-slate-800 text-sm">
               {incident.linked_tickets.map((t) => (
                 <li key={t.link_id} className="py-2.5">
                   <div className="flex items-center justify-between">
                     <Link
                       to={`/internal/tickets/${t.ticket_id}`}
-                      className="font-medium text-slate-900 hover:underline"
+                      className="font-medium text-slate-900 dark:text-slate-100 hover:underline"
                     >
                       {t.reference} — {t.title}
                     </Link>
-                    <span className="rounded bg-slate-100 px-2 py-0.5 text-xs uppercase text-slate-700">
+                    <span className="rounded bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-xs uppercase text-slate-700 dark:text-slate-300">
                       SLA: {t.sla_status ?? 'none'}
                     </span>
                   </div>
-                  <p className="mt-1 text-xs text-slate-500">
+                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                     {t.organization_name} · Ticket {t.status} · Escalations: {t.escalation_count}
                   </p>
                 </li>
@@ -314,16 +314,16 @@ export function InternalIncidentDetailPage() {
           )}
         </section>
 
-        <section className="space-y-3 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-          <h2 className="text-sm font-semibold text-slate-900">
+        <section className="space-y-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm">
+          <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
             Affected Organizations ({incident.organizations.length})
           </h2>
           {incident.organizations.length === 0 ? (
-            <p className="text-sm text-slate-500">No organizations explicitly associated.</p>
+            <p className="text-sm text-slate-500 dark:text-slate-400">No organizations explicitly associated.</p>
           ) : (
-            <ul className="space-y-1.5 text-sm text-slate-700">
+            <ul className="space-y-1.5 text-sm text-slate-700 dark:text-slate-300">
               {incident.organizations.map((org) => (
-                <li key={org.id} className="rounded bg-slate-50 px-3 py-1.5">
+                <li key={org.id} className="rounded bg-slate-50 dark:bg-slate-800/50 px-3 py-1.5">
                   {org.organization_name} ({org.organization_slug})
                 </li>
               ))}
@@ -336,9 +336,9 @@ export function InternalIncidentDetailPage() {
         {canManage && (
           <form
             onSubmit={handleAddNote}
-            className="space-y-3 rounded-lg border border-slate-200 bg-white p-4 shadow-sm"
+            className="space-y-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm"
           >
-            <h2 className="text-sm font-semibold text-slate-900">
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
               Internal Investigation Note (Not Customer-Visible)
             </h2>
             <input
@@ -347,7 +347,7 @@ export function InternalIncidentDetailPage() {
               value={noteSummary}
               onChange={(e) => setNoteSummary(e.target.value)}
               placeholder="Note summary"
-              className="w-full rounded-md border border-slate-300 px-3 py-1.5 text-sm"
+              className="w-full rounded-md border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-sm"
             />
             <textarea
               required
@@ -355,7 +355,7 @@ export function InternalIncidentDetailPage() {
               value={noteBody}
               onChange={(e) => setNoteBody(e.target.value)}
               placeholder="Internal engineering findings..."
-              className="w-full rounded-md border border-slate-300 px-3 py-1.5 text-sm"
+              className="w-full rounded-md border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-sm"
             />
             <button
               type="submit"
@@ -371,7 +371,7 @@ export function InternalIncidentDetailPage() {
             onSubmit={handlePublishCustomerUpdate}
             className="space-y-3 rounded-lg border border-amber-200 bg-amber-50/40 p-4 shadow-sm"
           >
-            <h2 className="text-sm font-semibold text-slate-900">
+            <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
               Publish Customer-Visible Update
             </h2>
             <input
@@ -380,7 +380,7 @@ export function InternalIncidentDetailPage() {
               value={custTitle}
               onChange={(e) => setCustTitle(e.target.value)}
               placeholder="Customer announcement title"
-              className="w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm"
+              className="w-full rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-sm"
             />
             <textarea
               required
@@ -389,7 +389,7 @@ export function InternalIncidentDetailPage() {
               value={custBody}
               onChange={(e) => setCustBody(e.target.value)}
               placeholder="Sanitized customer-facing status update..."
-              className="w-full rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm"
+              className="w-full rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-sm"
             />
             <label className="flex items-center gap-2 text-xs font-medium text-amber-900">
               <input
@@ -410,11 +410,11 @@ export function InternalIncidentDetailPage() {
         )}
       </div>
 
-      <section className="space-y-4 rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
+      <section className="space-y-4 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-base font-semibold text-slate-900">Post-Incident Review (PIR)</h2>
+          <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">Post-Incident Review (PIR)</h2>
           {incident.post_incident_review && (
-            <span className="rounded bg-slate-100 px-2.5 py-0.5 text-xs font-semibold uppercase text-slate-800">
+            <span className="rounded bg-slate-100 dark:bg-slate-800 px-2.5 py-0.5 text-xs font-semibold uppercase text-slate-800 dark:text-slate-200">
               {incident.post_incident_review.status}
             </span>
           )}
@@ -428,7 +428,7 @@ export function InternalIncidentDetailPage() {
               value={pirSummary}
               onChange={(e) => setPirSummary(e.target.value)}
               placeholder="Executive summary"
-              className="rounded-md border border-slate-300 px-3 py-1.5 text-sm"
+              className="rounded-md border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-sm"
             />
             <input
               required
@@ -436,7 +436,7 @@ export function InternalIncidentDetailPage() {
               value={pirDetection}
               onChange={(e) => setPirDetection(e.target.value)}
               placeholder="Detection method"
-              className="rounded-md border border-slate-300 px-3 py-1.5 text-sm"
+              className="rounded-md border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-sm"
             />
           </div>
           <textarea
@@ -446,7 +446,7 @@ export function InternalIncidentDetailPage() {
             value={pirImpact}
             onChange={(e) => setPirImpact(e.target.value)}
             placeholder="Customer & service impact"
-            className="w-full rounded-md border border-slate-300 px-3 py-1.5 text-sm"
+            className="w-full rounded-md border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-sm"
           />
           <textarea
             required
@@ -455,14 +455,14 @@ export function InternalIncidentDetailPage() {
             value={pirTimeline}
             onChange={(e) => setPirTimeline(e.target.value)}
             placeholder="Timeline summary"
-            className="w-full rounded-md border border-slate-300 px-3 py-1.5 text-sm"
+            className="w-full rounded-md border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-sm"
           />
           <textarea
             rows={2}
             value={pirRootCause}
             onChange={(e) => setPirRootCause(e.target.value)}
             placeholder="Root cause analysis"
-            className="w-full rounded-md border border-slate-300 px-3 py-1.5 text-sm"
+            className="w-full rounded-md border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-sm"
           />
           <div className="flex flex-wrap gap-2">
             {canManage && (
@@ -477,7 +477,7 @@ export function InternalIncidentDetailPage() {
               <button
                 type="button"
                 onClick={() => void submitIncidentPostmortem(incident.id).then(() => refresh())}
-                className="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-800"
+                className="rounded-md border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-sm font-medium text-slate-800 dark:text-slate-200"
               >
                 Submit for Review
               </button>
@@ -521,16 +521,16 @@ export function InternalIncidentDetailPage() {
         </form>
 
         {incident.post_incident_review && (
-          <div className="border-t border-slate-200 pt-3">
-            <h3 className="text-sm font-semibold text-slate-900">Corrective Action Items</h3>
+          <div className="border-t border-slate-200 dark:border-slate-800 pt-3">
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Corrective Action Items</h3>
             <ul className="mt-2 space-y-1.5 text-sm">
               {incident.post_incident_review.actions.map((act) => (
                 <li
                   key={act.id}
-                  className="flex items-center justify-between rounded bg-slate-50 px-3 py-1.5"
+                  className="flex items-center justify-between rounded bg-slate-50 dark:bg-slate-800/50 px-3 py-1.5"
                 >
                   <span>{act.title}</span>
-                  <span className="text-xs uppercase text-slate-600">{act.status}</span>
+                  <span className="text-xs uppercase text-slate-600 dark:text-slate-400">{act.status}</span>
                 </li>
               ))}
             </ul>
@@ -542,11 +542,11 @@ export function InternalIncidentDetailPage() {
                   value={actionTitle}
                   onChange={(e) => setActionTitle(e.target.value)}
                   placeholder="Add corrective action item..."
-                  className="flex-1 rounded-md border border-slate-300 px-3 py-1.5 text-sm"
+                  className="flex-1 rounded-md border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-sm"
                 />
                 <button
                   type="submit"
-                  className="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-800"
+                  className="rounded-md border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-sm font-medium text-slate-800 dark:text-slate-200"
                 >
                   Add Action
                 </button>
@@ -556,19 +556,19 @@ export function InternalIncidentDetailPage() {
         )}
       </section>
 
-      <section className="space-y-3 rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
-        <h2 className="text-base font-semibold text-slate-900">Incident Timeline</h2>
+      <section className="space-y-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm">
+        <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">Incident Timeline</h2>
         <ul className="space-y-2 text-sm">
           {incident.timeline.map((ev) => (
-            <li key={ev.id} className="rounded border border-slate-100 bg-slate-50 p-3">
-              <div className="flex items-center justify-between text-xs text-slate-500">
-                <span className="font-semibold uppercase text-slate-700">
+            <li key={ev.id} className="rounded border border-slate-100 bg-slate-50 dark:bg-slate-800/50 p-3">
+              <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+                <span className="font-semibold uppercase text-slate-700 dark:text-slate-300">
                   {ev.event_type} · {ev.visibility}
                 </span>
                 <time>{new Date(ev.created_at).toLocaleString()}</time>
               </div>
-              <p className="mt-1 font-medium text-slate-900">{ev.summary}</p>
-              {ev.body && <p className="mt-1 text-slate-700">{ev.body}</p>}
+              <p className="mt-1 font-medium text-slate-900 dark:text-slate-100">{ev.summary}</p>
+              {ev.body && <p className="mt-1 text-slate-700 dark:text-slate-300">{ev.body}</p>}
             </li>
           ))}
         </ul>
