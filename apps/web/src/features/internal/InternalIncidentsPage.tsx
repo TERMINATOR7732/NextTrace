@@ -11,10 +11,10 @@ import {
 } from '@/lib/apiClient';
 
 const SEVERITY_STYLES: Record<string, string> = {
-  sev1: 'bg-rose-100 text-rose-800 border-rose-200',
-  sev2: 'bg-amber-100 text-amber-800 border-amber-200',
-  sev3: 'bg-sky-100 text-sky-800 border-sky-200',
-  sev4: 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800',
+  sev1: 'bg-rose-100 text-rose-800 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800/70',
+  sev2: 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800/70',
+  sev3: 'bg-zinc-100 text-zinc-800 border-zinc-300 dark:bg-zinc-800 dark:text-zinc-200 dark:border-zinc-700',
+  sev4: 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700',
 };
 
 export function InternalIncidentsPage() {
@@ -109,7 +109,10 @@ export function InternalIncidentsPage() {
       </div>
 
       {error && (
-        <div className="rounded-md border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+        <div
+          role="alert"
+          className="rounded-md border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-200"
+        >
           {error}
         </div>
       )}
@@ -262,7 +265,7 @@ export function InternalIncidentsPage() {
             </thead>
             <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
               {incidents.map((inc) => (
-                <tr key={inc.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/60 dark:bg-slate-800/50">
+                <tr key={inc.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50">
                   <td className="px-4 py-3">
                     <Link
                       to={`/internal/incidents/${inc.id}`}
@@ -271,7 +274,7 @@ export function InternalIncidentsPage() {
                       {inc.reference} — {inc.title}
                     </Link>
                     {inc.is_shared && (
-                      <span className="ml-2 rounded bg-purple-100 px-1.5 py-0.5 text-xs font-medium text-purple-800">
+                      <span className="ml-2 rounded border border-zinc-300 bg-zinc-100 px-1.5 py-0.5 text-xs font-medium text-zinc-800 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
                         Shared
                       </span>
                     )}

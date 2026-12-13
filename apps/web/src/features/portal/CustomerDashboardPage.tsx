@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Building2, Plus, RefreshCw, Ticket } from 'lucide-react';
+import { Building2, Plus, RefreshCw, Search, Ticket } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 import { Button, ButtonLink } from '@/components/ui/Button';
-import { selectClassName } from '@/components/ui/FormControls';
+import { inputClassName, selectClassName } from '@/components/ui/FormControls';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { EmptyState, ErrorAlert, LoadingState } from '@/components/ui/StatePanel';
 import {
@@ -44,6 +44,7 @@ const STATUS_OPTIONS: Array<{ value: TicketStatus | ''; label: string }> = [
 export function CustomerDashboardPage() {
   const { user, activeOrganization, setActiveOrganizationId } = useAuth();
   const [statusFilter, setStatusFilter] = useState<TicketStatus | ''>('');
+  const [searchQuery, setSearchQuery] = useState('');
   const [offset, setOffset] = useState(0);
   const [items, setItems] = useState<CustomerTicketSummary[]>([]);
   const [total, setTotal] = useState(0);
@@ -92,6 +93,16 @@ export function CustomerDashboardPage() {
     return null;
   }
 
+  const trimmedSearch = searchQuery.trim().toLowerCase();
+  const visibleItems = trimmedSearch
+    ? items.filter(
+        (ticket) =>
+          ticket.reference.toLowerCase().includes(trimmedSearch) ||
+          ticket.title.toLowerCase().includes(trimmedSearch) ||
+          ticket.product_service.toLowerCase().includes(trimmedSearch),
+      )
+    : items;
+
   const hasPrevious = offset > 0;
   const hasNext = offset + items.length < total;
   const rangeStart = total === 0 ? 0 : offset + 1;
@@ -119,7 +130,19 @@ export function CustomerDashboardPage() {
       />
 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900">
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-1 flex-wrap items-center gap-3">
+          <div className="relative min-w-[200px] flex-1 sm:max-w-xs">
+            <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400" />
+            <input
+              type="search"
+              aria-label="Search tickets"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search reference, subject, product..."
+              className={`${inputClassName} pl-8 text-xs`}
+            />
+          </div>
+
           {user.organizations.length > 1 && (
             <label className="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300">
               <span>Organization:</span>
@@ -179,17 +202,25 @@ export function CustomerDashboardPage() {
           message={errorMessage}
           onRetry={() => setReloadNonce((n) => n + 1)}
         />
-      ) : items.length === 0 ? (
+      ) : visibleItems.length === 0 ? (
         <EmptyState
           icon={Ticket}
-          title={statusFilter ? 'No tickets match this status' : 'No support tickets yet'}
+          title={
+            trimmedSearch
+              ? 'No tickets match your search'
+              : statusFilter
+                ? 'No tickets match this status'
+                : 'No support tickets yet'
+          }
           description={
-            statusFilter
-              ? 'Try clearing the status filter to view all organization tickets.'
-              : 'Submit your first support ticket to connect with NextTrace engineering.'
+            trimmedSearch
+              ? 'Try clearing your search query or adjusting the status filter to view organization tickets.'
+              : statusFilter
+                ? 'Try clearing the status filter to view all organization tickets.'
+                : 'Submit your first support ticket to connect with NextTrace engineering.'
           }
           action={
-            !statusFilter ? (
+            !statusFilter && !trimmedSearch ? (
               <ButtonLink to="/portal/tickets/new" variant="primary" size="md">
                 <Plus className="h-4 w-4" aria-hidden="true" />
                 Create Support Ticket
@@ -200,10 +231,11 @@ export function CustomerDashboardPage() {
                 size="sm"
                 onClick={() => {
                   setStatusFilter('');
+                  setSearchQuery('');
                   setOffset(0);
                 }}
               >
-                Clear status filter
+                Clear filters
               </Button>
             )
           }
@@ -235,7 +267,7 @@ export function CustomerDashboardPage() {
               </tr>
             </thead>
             <tbody className={tableBodyClassName}>
-              {items.map((ticket) => (
+              {visibleItems.map((ticket) => (
                 <tr key={ticket.id} className={tableRowClassName}>
                   <td className="whitespace-nowrap px-4 py-3 font-mono text-xs font-medium text-slate-700 dark:text-slate-300">
                     <Link

@@ -5,14 +5,16 @@ import { describe, expect, it, vi } from 'vitest';
 import { appRoutes } from '@/routes/router';
 
 describe('NextTrace M00 Application Shell', () => {
-  it('renders the foundation overview shell and milestone boundaries', () => {
+  it('renders the platform overview shell and active operational capabilities', () => {
     const router = createMemoryRouter(appRoutes, { initialEntries: ['/'] });
     render(<RouterProvider router={router} />);
 
     expect(screen.getByText('NextTrace')).toBeInTheDocument();
-    expect(screen.getByText('NextTrace Platform Foundation')).toBeInTheDocument();
-    expect(screen.getByText('Architectural Scope Boundaries')).toBeInTheDocument();
-    expect(screen.getByText('Operational workflows are not enabled in M00')).toBeInTheDocument();
+    expect(screen.getByText('NextTrace Support Operations Platform')).toBeInTheDocument();
+    expect(screen.getByText('Platform Capabilities & Security Boundaries')).toBeInTheDocument();
+    expect(
+      screen.getByText('Authentication required for operational workspaces'),
+    ).toBeInTheDocument();
   });
 
   it('renders system status view and reports API probe states honestly', async () => {

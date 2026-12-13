@@ -22,7 +22,7 @@ interface TicketSlaPanelProps {
 }
 
 const CLOCK_BADGE: Record<SlaClockStatus, string> = {
-  active: 'bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-300',
+  active: 'bg-zinc-100 text-zinc-800 dark:bg-zinc-800 dark:text-zinc-200',
   paused: 'bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-300',
   met: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300',
   breached: 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300',

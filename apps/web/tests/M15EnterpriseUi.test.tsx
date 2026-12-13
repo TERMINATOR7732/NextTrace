@@ -27,6 +27,29 @@ const ADMIN_USER = {
   organizations: [],
 };
 
+const PLATFORM_ONLY_ADMIN_USER = {
+  id: 'platform-admin-1',
+  email: 'admin@nexttrace.local',
+  display_name: 'NextTrace Platform Admin',
+  account_type: 'internal',
+  status: 'active',
+  global_roles: ['platform_admin'],
+  permissions: [
+    'platform.organizations.read',
+    'platform.organizations.manage',
+    'platform.users.read',
+    'platform.users.manage',
+    'platform.support_grants.manage',
+    'support.sla.read',
+    'support.incidents.read',
+    'support.problems.read',
+    'support.knowledge.read',
+    'support.runbooks.read',
+  ],
+  organizations: [],
+  support_organizations: [],
+};
+
 const PSE_USER = {
   id: 'pse-1',
   email: 'pse@nexttrace.io',
@@ -198,5 +221,111 @@ describe('M15 Enterprise UI & Platform Administration', () => {
     await waitFor(() => {
       expect(document.activeElement).toBe(openBtn);
     });
+  });
+
+  it('redirects pure Platform Admin from /login to /internal/admin and gates /internal', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      if (url.endsWith('/auth/me')) return jsonResponse(PLATFORM_ONLY_ADMIN_USER);
+      if (url.endsWith('/notifications/unread-count')) return jsonResponse({ unread_count: 0 });
+      if (url.endsWith('/internal/admin/summary')) {
+        return jsonResponse({
+          organization_count: 2,
+          user_count: 5,
+          active_membership_count: 2,
+          active_support_grant_count: 1,
+          database_status: 'ok',
+          storage_status: 'ok',
+        });
+      }
+      return jsonResponse({}, 404);
+    });
+
+    const loginRouter = createMemoryRouter(appRoutes, { initialEntries: ['/login'] });
+    render(<RouterProvider router={loginRouter} />);
+    expect(await screen.findByRole('heading', { name: 'Platform Administration' })).toBeInTheDocument();
+
+    const deniedRouter = createMemoryRouter(appRoutes, { initialEntries: ['/internal'] });
+    render(<RouterProvider router={deniedRouter} />);
+    expect(
+      await screen.findByText('Forbidden — Internal Support Access Required'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: /Return to Assigned Workspace/i }),
+    ).toHaveAttribute('href', '/internal/admin');
+  });
+
+  it('allows internal users to access /notifications instead of showing customer-only gate', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      if (url.endsWith('/auth/me')) return jsonResponse(PSE_USER);
+      if (url.endsWith('/notifications/unread-count')) return jsonResponse({ unread_count: 0 });
+      if (url.includes('/notifications?')) {
+        return jsonResponse({
+          items: [],
+          unread_count: 0,
+          total_count: 0,
+        });
+      }
+      return jsonResponse({}, 404);
+    });
+
+    const router = createMemoryRouter(appRoutes, { initialEntries: ['/notifications'] });
+    render(<RouterProvider router={router} />);
+
+    expect(await screen.findByRole('heading', { name: 'Notifications' })).toBeInTheDocument();
+    expect(screen.queryByText('Customer Portal Access Required')).not.toBeInTheDocument();
+  });
+
+  it('opens AdminUsersPage user inspection panel and renders empty SLA support grant state', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      if (url.endsWith('/auth/me')) return jsonResponse(PLATFORM_ONLY_ADMIN_USER);
+      if (url.endsWith('/notifications/unread-count')) return jsonResponse({ unread_count: 0 });
+      if (url.includes('/internal/admin/users')) {
+        return jsonResponse({
+          items: [
+            {
+              id: 'user-inspect-1',
+              email: 'cust@acme.local',
+              display_name: 'Samira Customer',
+              account_type: 'customer',
+              status: 'active',
+              global_roles: [],
+              memberships: [
+                {
+                  organization_id: 'org-1',
+                  organization_name: 'Acme Corporation',
+                  organization_slug: 'acme-corp',
+                  role_key: 'customer_user',
+                  status: 'active',
+                },
+              ],
+              created_at: '2026-12-10T00:00:00Z',
+            },
+          ],
+          total: 1,
+        });
+      }
+      return jsonResponse({}, 404);
+    });
+
+    const usersRouter = createMemoryRouter(appRoutes, {
+      initialEntries: ['/internal/admin/users'],
+    });
+    render(<RouterProvider router={usersRouter} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Inspect' }));
+    expect(await screen.findByText(/user-inspect-1/i)).toBeInTheDocument();
+    expect(screen.getByText(/Organization Memberships \(1\)/i)).toBeInTheDocument();
+
+    const slaRouter = createMemoryRouter(appRoutes, { initialEntries: ['/internal/sla'] });
+    render(<RouterProvider router={slaRouter} />);
+    expect(
+      await screen.findByText('No active organization support grants'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: /Manage Support Grants/i }),
+    ).toHaveAttribute('href', '/internal/admin/support-grants');
   });
 });

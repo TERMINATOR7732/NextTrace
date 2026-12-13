@@ -305,7 +305,10 @@ def test_pg_end_to_end_fastapi_tenant_isolation_and_notifications(tmp_path: Path
             )
 
             notifs_a = client.get("/api/v1/notifications").json()["items"]
-            assert len(notifs_a) >= 1
+            assert len(notifs_a) >= 2
+            event_types_a = {item["event_type"] for item in notifs_a}
+            assert "ticket.created" in event_types_a
+            assert "ticket.reply_received" in event_types_a
             notif_a_id = notifs_a[0]["id"]
 
             # 6. Customer B cannot read/mark Customer A's notification

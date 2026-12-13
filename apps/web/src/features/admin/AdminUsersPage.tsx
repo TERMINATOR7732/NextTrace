@@ -30,6 +30,7 @@ export function AdminUsersPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [correlationId, setCorrelationId] = useState<string | null>(null);
+  const [selectedUser, setSelectedUser] = useState<AdminUserRead | null>(null);
 
   const load = useCallback(
     async (signal?: AbortSignal) => {
@@ -129,11 +130,16 @@ export function AdminUsersPage() {
                 <th className={tableHeaderCellClassName}>Global Roles</th>
                 <th className={tableHeaderCellClassName}>Organization Memberships</th>
                 <th className={tableHeaderCellClassName}>Created</th>
+                <th className={tableHeaderCellClassName}>Details</th>
               </tr>
             </thead>
             <tbody className={tableBodyClassName}>
               {items.map((u) => (
-                <tr key={u.id} className={tableRowClassName}>
+                <tr
+                  key={u.id}
+                  onClick={() => setSelectedUser(u)}
+                  className={`${tableRowClassName} cursor-pointer`}
+                >
                   <td className="px-4 py-3">
                     <div className="font-medium text-slate-950 dark:text-slate-100">
                       {u.display_name}
@@ -182,11 +188,98 @@ export function AdminUsersPage() {
                   <td className="px-4 py-3 text-xs tabular-nums text-slate-500 dark:text-slate-400">
                     {new Date(u.created_at).toLocaleDateString()}
                   </td>
+                  <td className="px-4 py-3">
+                    <Button
+                      variant="ghost"
+                      size="xs"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedUser(u);
+                      }}
+                    >
+                      Inspect
+                    </Button>
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </TableContainer>
+      )}
+
+      {selectedUser && (
+        <section className="rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <h2 className="text-sm font-semibold text-slate-950 dark:text-slate-50">
+                {selectedUser.display_name}
+              </h2>
+              <p className="mt-0.5 font-mono text-xs text-slate-500 dark:text-slate-400">
+                {selectedUser.id} · {selectedUser.email}
+              </p>
+            </div>
+            <Button variant="ghost" size="xs" onClick={() => setSelectedUser(null)}>
+              Close
+            </Button>
+          </div>
+          <dl className="mt-4 grid grid-cols-2 gap-4 text-xs sm:grid-cols-4">
+            <div>
+              <dt className="text-slate-500 dark:text-slate-400">Account Type</dt>
+              <dd className="mt-1">
+                <Badge tone="neutral">{selectedUser.account_type}</Badge>
+              </dd>
+            </div>
+            <div>
+              <dt className="text-slate-500 dark:text-slate-400">Status</dt>
+              <dd className="mt-1">
+                <Badge tone={accountStatusTone(selectedUser.status)}>{selectedUser.status}</Badge>
+              </dd>
+            </div>
+            <div>
+              <dt className="text-slate-500 dark:text-slate-400">Global Roles</dt>
+              <dd className="mt-1 font-medium text-slate-900 dark:text-slate-100">
+                {selectedUser.global_roles.length > 0
+                  ? selectedUser.global_roles.join(', ')
+                  : 'None'}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-slate-500 dark:text-slate-400">Created</dt>
+              <dd className="mt-1 tabular-nums text-slate-900 dark:text-slate-100">
+                {new Date(selectedUser.created_at).toLocaleString()}
+              </dd>
+            </div>
+          </dl>
+          <div className="mt-4 border-t border-slate-200 pt-3 dark:border-slate-800">
+            <h3 className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+              Organization Memberships ({selectedUser.memberships.length})
+            </h3>
+            {selectedUser.memberships.length === 0 ? (
+              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                No customer organization memberships assigned.
+              </p>
+            ) : (
+              <ul className="mt-2 space-y-1.5 text-xs">
+                {selectedUser.memberships.map((m) => (
+                  <li
+                    key={m.organization_id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded border border-slate-200 px-3 py-1.5 dark:border-slate-800"
+                  >
+                    <span className="font-medium text-slate-900 dark:text-slate-100">
+                      {m.organization_name}{' '}
+                      <span className="font-mono text-slate-500 dark:text-slate-400">
+                        ({m.organization_slug})
+                      </span>
+                    </span>
+                    <span className="font-mono text-slate-600 dark:text-slate-300">
+                      {m.role_key} · {m.status}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </section>
       )}
     </div>
   );

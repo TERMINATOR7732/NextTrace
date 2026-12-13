@@ -126,7 +126,7 @@ export function AppShell() {
       <div className="space-y-1">
         <NavLink to="/" end className={navItemClass}>
           <LayoutDashboard className="h-4 w-4 shrink-0" />
-          Foundation Overview
+          Platform Overview
         </NavLink>
       </div>
 
@@ -215,7 +215,9 @@ export function AppShell() {
                 Diagnostic Agents
               </NavLink>
             )}
-            {perms.includes('support.sla.read') && (
+            {perms.includes('support.sla.read') &&
+              (perms.includes('support.tickets.read') ||
+                (user?.support_organizations?.length ?? 0) > 0) && (
               <NavLink to="/internal/sla" className={navItemClass}>
                 <Clock className="h-4 w-4 shrink-0" />
                 SLA &amp; Escalations

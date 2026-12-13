@@ -372,7 +372,7 @@ export function InternalTicketWorkspacePage() {
                         className={`rounded-md border p-4 ${
                           isInternal
                             ? 'border-amber-200 bg-amber-50/70 dark:border-amber-900/60 dark:bg-amber-950/30'
-                            : 'border-sky-200 bg-sky-50/60 dark:border-sky-900/60 dark:bg-sky-950/30'
+                            : 'border-zinc-200 bg-zinc-50/70 dark:border-zinc-700 dark:bg-zinc-800/40'
                         }`}
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -384,7 +384,7 @@ export function InternalTicketWorkspacePage() {
                               className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-medium ${
                                 isInternal
                                   ? 'border-amber-300 bg-amber-100 text-amber-900 dark:border-amber-800 dark:bg-amber-900/60 dark:text-amber-200'
-                                  : 'border-sky-300 bg-sky-100 text-sky-900 dark:border-sky-800 dark:bg-sky-900/60 dark:text-sky-200'
+                                  : 'border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-800/70 dark:bg-emerald-950/50 dark:text-emerald-200'
                               }`}
                             >
                               {isInternal && <Lock className="h-3 w-3" />}
@@ -425,7 +425,7 @@ export function InternalTicketWorkspacePage() {
                         Internal Note (Staff Only)
                       </label>
                     )}
-                    <label className="flex items-center gap-1.5 text-sm font-medium text-sky-900 dark:text-sky-300">
+                    <label className="flex items-center gap-1.5 text-sm font-medium text-emerald-900 dark:text-emerald-300">
                       <input
                         type="radio"
                         name="visibility"
@@ -461,7 +461,7 @@ export function InternalTicketWorkspacePage() {
                   ) : (
                     <p
                       role="note"
-                      className="rounded-md border border-sky-200 bg-sky-50 px-3 py-2 text-xs text-sky-900 dark:border-sky-900/60 dark:bg-sky-950/30 dark:text-sky-200"
+                      className="rounded-md border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-200"
                     >
                       Customer Reply Mode — this response will be visible to the customer
                       organization on their portal ticket view.

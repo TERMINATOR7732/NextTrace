@@ -88,7 +88,7 @@ def test_alembic_head_revision_is_current() -> None:
     alembic_cfg.set_main_option("script_location", str(api_root / "migrations"))
 
     script = ScriptDirectory.from_config(alembic_cfg)
-    assert script.get_heads() == ["20261211_0017"]
+    assert script.get_heads() == ["20261213_0018"]
 
 
 def test_database_connectivity_reports_not_configured_without_url() -> None:
@@ -156,6 +156,9 @@ def test_alembic_upgrade_downgrade_roundtrip_when_test_database_url_is_provided(
     finally:
         engine.dispose()
 
+    from tests.postgres_helpers import reset_database_data
+
+    reset_database_data(admin_url)
     command.downgrade(alembic_cfg, "base")
     command.upgrade(alembic_cfg, "head")
 

@@ -81,7 +81,10 @@ export function InternalProblemsPage() {
       </div>
 
       {error && (
-        <div className="rounded-md border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+        <div
+          role="alert"
+          className="rounded-md border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-200"
+        >
           {error}
         </div>
       )}
@@ -206,7 +209,7 @@ export function InternalProblemsPage() {
             </thead>
             <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
               {problems.map((p) => (
-                <tr key={p.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/60 dark:bg-slate-800/50">
+                <tr key={p.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50">
                   <td className="px-4 py-3">
                     <Link
                       to={`/internal/problems/${p.id}`}

@@ -24,7 +24,9 @@ test('application shell loads and navigates without uncaught errors', async ({ p
 
   await page.goto('/');
 
-  await expect(page.getByRole('heading', { name: 'NextTrace Platform Foundation' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'NextTrace Support Operations Platform' }),
+  ).toBeVisible();
   await expect(page.getByText('NextTrace Platform', { exact: true })).toBeVisible();
   expect(initialConsoleErrors).toHaveLength(0);
 

@@ -205,7 +205,7 @@ export function NotificationsInboxPage() {
               <li
                 key={item.id}
                 className={`flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between ${
-                  item.read_at ? '' : 'bg-blue-50/40 dark:bg-blue-950/20'
+                  item.read_at ? '' : 'bg-zinc-100/70 dark:bg-zinc-800/40'
                 }`}
               >
                 <div className="min-w-0 space-y-1">
@@ -213,7 +213,7 @@ export function NotificationsInboxPage() {
                     {!item.read_at && (
                       <span
                         aria-label="Unread"
-                        className="inline-block h-2 w-2 rounded-full bg-blue-600 dark:bg-blue-400"
+                        className="inline-block h-2 w-2 rounded-full bg-zinc-900 dark:bg-zinc-100"
                       />
                     )}
                     <span className="text-sm font-medium text-slate-900 dark:text-slate-100">

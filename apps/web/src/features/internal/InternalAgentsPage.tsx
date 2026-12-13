@@ -105,7 +105,7 @@ export function InternalAgentsPage() {
         <button
           type="button"
           onClick={() => void loadDevices()}
-          className="inline-flex items-center gap-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60 dark:bg-slate-800/50"
+          className="inline-flex items-center gap-2 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60"
         >
           <RefreshCw className="h-4 w-4" />
           Refresh
@@ -115,7 +115,7 @@ export function InternalAgentsPage() {
       {error && (
         <div
           role="alert"
-          className="flex items-start gap-2 rounded-md border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800"
+          className="flex items-start gap-2 rounded-md border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-200"
         >
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{error}</span>
@@ -180,26 +180,26 @@ export function InternalAgentsPage() {
         {issuedCode && (
           <div
             data-testid="issued-enrollment-code"
-            className="mt-4 rounded-md border border-amber-300 bg-amber-50 p-4"
+            className="mt-4 rounded-md border border-amber-300 bg-amber-50 p-4 dark:border-amber-900/60 dark:bg-amber-950/30"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs font-semibold uppercase tracking-wide text-amber-900">
+              <p className="text-xs font-semibold uppercase tracking-wide text-amber-900 dark:text-amber-200">
                 One-Time Enrollment Code (displayed once)
               </p>
               <button
                 type="button"
                 onClick={() => setIssuedCode(null)}
-                className="text-xs font-medium text-amber-900 underline hover:text-amber-700"
+                className="text-xs font-medium text-amber-900 underline hover:text-amber-700 dark:text-amber-200 dark:hover:text-amber-100"
               >
                 Dismiss
               </button>
             </div>
-            <p className="mt-2 select-all rounded bg-white dark:bg-slate-900 px-3 py-2 font-mono text-sm font-semibold text-slate-900 dark:text-slate-100 ring-1 ring-amber-200">
+            <p className="mt-2 select-all rounded bg-white dark:bg-slate-900 px-3 py-2 font-mono text-sm font-semibold text-slate-900 dark:text-slate-100 ring-1 ring-amber-200 dark:ring-amber-800/60">
               {issuedCode.enrollment_code}
             </p>
-            <p className="mt-2 text-xs text-amber-900">
+            <p className="mt-2 text-xs text-amber-900 dark:text-amber-200">
               Expires at: {formatTimestamp(issuedCode.expires_at)}. Run{' '}
-              <code className="rounded bg-amber-100 px-1 py-0.5 font-mono">
+              <code className="rounded bg-amber-100 px-1 py-0.5 font-mono dark:bg-amber-900/60 dark:text-amber-100">
                 nexttrace-agent enroll --api-url &lt;API_URL&gt; --code {issuedCode.enrollment_code}
               </code>{' '}
               on your workstation.
@@ -246,9 +246,9 @@ export function InternalAgentsPage() {
                         className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
                           device.status === 'active'
                             ? device.is_stale
-                              ? 'bg-amber-100 text-amber-800'
-                              : 'bg-emerald-100 text-emerald-800'
-                            : 'bg-rose-100 text-rose-800'
+                              ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
+                              : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
+                            : 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300'
                         }`}
                       >
                         {device.status === 'active'
@@ -295,7 +295,7 @@ export function InternalAgentsPage() {
                             <button
                               type="button"
                               onClick={() => setConfirmRevokeId(null)}
-                              className="rounded border border-slate-300 dark:border-slate-700 px-2 py-1 text-xs text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60 dark:bg-slate-800/50"
+                              className="rounded border border-slate-300 dark:border-slate-700 px-2 py-1 text-xs text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60"
                             >
                               Cancel
                             </button>
@@ -304,7 +304,7 @@ export function InternalAgentsPage() {
                           <button
                             type="button"
                             onClick={() => setConfirmRevokeId(device.id)}
-                            className="rounded border border-rose-300 px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50"
+                            className="rounded border border-rose-300 dark:border-rose-800/70 px-2.5 py-1 text-xs font-medium text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40"
                           >
                             Revoke
                           </button>

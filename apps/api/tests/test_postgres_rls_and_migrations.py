@@ -325,6 +325,28 @@ def test_pg_rls_enforces_empty_invalid_and_cross_tenant_read_write_isolation() -
             )
             assert upd_pref.rowcount == 0
 
+            # Cross-tenant INSERT into notification_outbox must fail WITH CHECK
+            with pytest.raises(ProgrammingError):
+                s.execute(
+                    text(
+                        "INSERT INTO notification_outbox (id, event_id, organization_id, "
+                        "recipient_user_id, audience, event_type, category, channel, "
+                        "payload_version, payload_json, idempotency_key, delivery_state, "
+                        "attempt_count, max_attempts, next_attempt_at, created_at, updated_at) "
+                        "VALUES (:id, :eid, :oid, :uid, 'customer', 'ticket.created', "
+                        "'ticket_updates', 'in_app', 1, '{}'::json, :ikey, 'pending', "
+                        "0, 3, NOW(), NOW(), NOW())"
+                    ),
+                    {
+                        "id": uuid.uuid4(),
+                        "eid": uuid.uuid4(),
+                        "oid": org_b_id,
+                        "uid": user_b_id,
+                        "ikey": f"cross-tenant-{uuid.uuid4()}",
+                    },
+                )
+            s.rollback()
+
             # Cross-tenant INSERT must fail WITH CHECK (InsufficientPrivilege / ProgrammingError)
             with pytest.raises(ProgrammingError):
                 s.execute(

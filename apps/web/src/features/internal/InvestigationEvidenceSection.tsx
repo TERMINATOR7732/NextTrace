@@ -40,9 +40,12 @@ const CLASSIFICATION_LABELS: Record<EvidenceClassification, string> = {
 };
 
 const CLASSIFICATION_STYLES: Record<EvidenceClassification, string> = {
-  relevant: 'border-emerald-300 bg-emerald-50 text-emerald-900',
-  inconclusive: 'border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300',
-  needs_follow_up: 'border-amber-300 bg-amber-50 text-amber-900',
+  relevant:
+    'border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-800/70 dark:bg-emerald-950/50 dark:text-emerald-200',
+  inconclusive:
+    'border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300',
+  needs_follow_up:
+    'border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-800/70 dark:bg-amber-950/50 dark:text-amber-200',
 };
 
 interface InvestigationEvidenceSectionProps {
@@ -188,7 +191,7 @@ export function InvestigationEvidenceSection({
             <FileSearch className="h-4 w-4 text-slate-500 dark:text-slate-400" />
             Investigation Evidence
           </h2>
-          <p className="mt-0.5 flex items-center gap-1.5 text-xs text-amber-800">
+          <p className="mt-0.5 flex items-center gap-1.5 text-xs text-amber-800 dark:text-amber-300">
             <Lock className="h-3 w-3" />
             <span>
               Internal Only — Evidence records are redacted for secrets and never exposed to
@@ -201,7 +204,7 @@ export function InvestigationEvidenceSection({
           <button
             type="button"
             onClick={() => setShowForm((prev) => !prev)}
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/60 dark:bg-slate-800/50"
+            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/60"
           >
             <Plus className="h-3.5 w-3.5" />
             {showForm ? 'Close Form' : 'Add Evidence'}
@@ -213,12 +216,12 @@ export function InvestigationEvidenceSection({
         <form
           onSubmit={handleCreate}
           noValidate
-          className="mt-4 space-y-4 rounded-md border border-amber-200 bg-amber-50/40 p-4"
+          className="mt-4 space-y-4 rounded-md border border-amber-200 bg-amber-50/40 p-4 dark:border-amber-900/60 dark:bg-amber-950/20"
         >
           {formError && (
             <div
               role="alert"
-              className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800"
+              className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-200"
             >
               {formError}
             </div>
@@ -346,14 +349,14 @@ export function InvestigationEvidenceSection({
             <button
               type="button"
               onClick={() => setShowForm(false)}
-              className="rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60 dark:bg-slate-800/50"
+              className="rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="rounded-md bg-slate-900 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-slate-800 disabled:opacity-60"
+              className="rounded-md bg-zinc-900 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-zinc-800 disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-zinc-200"
             >
               {isSubmitting ? 'Saving...' : 'Save Evidence'}
             </button>
@@ -366,7 +369,7 @@ export function InvestigationEvidenceSection({
       ) : errorMessage ? (
         <div
           role="alert"
-          className="mt-4 flex items-center gap-2 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800"
+          className="mt-4 flex items-center gap-2 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-200"
         >
           <AlertCircle className="h-4 w-4 shrink-0" />
           <span>{errorMessage}</span>
@@ -382,7 +385,7 @@ export function InvestigationEvidenceSection({
             return (
               <div
                 key={item.id}
-                className="rounded-md border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50/70 p-4"
+                className="rounded-md border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-4"
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
@@ -395,7 +398,7 @@ export function InvestigationEvidenceSection({
                       >
                         {CLASSIFICATION_LABELS[item.classification]}
                       </span>
-                      <span className="inline-flex items-center gap-1 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium text-amber-900">
+                      <span className="inline-flex items-center gap-1 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium text-amber-900 dark:bg-amber-950/60 dark:text-amber-300">
                         <Lock className="h-2.5 w-2.5" />
                         Internal Only
                       </span>
@@ -412,7 +415,7 @@ export function InvestigationEvidenceSection({
                     type="button"
                     onClick={() => setExpandedId(isExpanded ? null : item.id)}
                     aria-expanded={isExpanded}
-                    className="inline-flex items-center gap-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60 dark:bg-slate-800/50"
+                    className="inline-flex items-center gap-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60"
                   >
                     {isExpanded ? (
                       <>

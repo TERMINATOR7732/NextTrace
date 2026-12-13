@@ -1,10 +1,20 @@
 import { createBrowserRouter } from 'react-router-dom';
 
 import { AuthProvider } from '@/features/auth/AuthContext';
+import { AuthenticatedRoute } from '@/features/auth/AuthenticatedRoute';
 import { InternalRoute } from '@/features/auth/InternalRoute';
 import { LoginPage } from '@/features/auth/LoginPage';
 import { PlatformAdminRoute } from '@/features/auth/PlatformAdminRoute';
 import { ProtectedRoute } from '@/features/auth/ProtectedRoute';
+import {
+  INTERNAL_AGENTS_PERMISSIONS,
+  INTERNAL_INCIDENTS_PERMISSIONS,
+  INTERNAL_KNOWLEDGE_PERMISSIONS,
+  INTERNAL_PROBLEMS_PERMISSIONS,
+  INTERNAL_RUNBOOKS_PERMISSIONS,
+  INTERNAL_SLA_PERMISSIONS,
+  INTERNAL_WORKBENCH_PERMISSIONS,
+} from '@/features/auth/routeAccess';
 import { ThemeProvider } from '@/features/theme/ThemeContext';
 import { AdminOrganizationsPage } from '@/features/admin/AdminOrganizationsPage';
 import { AdminOverviewPage } from '@/features/admin/AdminOverviewPage';
@@ -88,6 +98,11 @@ export const appRoutes = [
             path: 'portal/knowledge',
             element: <CustomerKnowledgePage />,
           },
+        ],
+      },
+      {
+        element: <AuthenticatedRoute />,
+        children: [
           {
             path: 'notifications',
             element: <NotificationsInboxPage />,
@@ -99,7 +114,12 @@ export const appRoutes = [
         ],
       },
       {
-        element: <InternalRoute />,
+        element: (
+          <InternalRoute
+            requiredAnyPermissions={INTERNAL_WORKBENCH_PERMISSIONS}
+            requiredRoleLabel="Internal Support Access Required"
+          />
+        ),
         children: [
           {
             path: 'internal',
@@ -113,14 +133,44 @@ export const appRoutes = [
             path: 'internal/tickets/:ticketId',
             element: <InternalTicketWorkspacePage />,
           },
+        ],
+      },
+      {
+        element: (
+          <InternalRoute
+            requiredAnyPermissions={INTERNAL_AGENTS_PERMISSIONS}
+            requiredRoleLabel="Diagnostic Agent Permission Required"
+          />
+        ),
+        children: [
           {
             path: 'internal/agents',
             element: <InternalAgentsPage />,
           },
+        ],
+      },
+      {
+        element: (
+          <InternalRoute
+            requiredAnyPermissions={INTERNAL_SLA_PERMISSIONS}
+            requiredRoleLabel="SLA Administration Permission Required"
+          />
+        ),
+        children: [
           {
             path: 'internal/sla',
             element: <InternalSlaAdminPage />,
           },
+        ],
+      },
+      {
+        element: (
+          <InternalRoute
+            requiredAnyPermissions={INTERNAL_INCIDENTS_PERMISSIONS}
+            requiredRoleLabel="Incident Access Permission Required"
+          />
+        ),
+        children: [
           {
             path: 'internal/incidents',
             element: <InternalIncidentsPage />,
@@ -129,6 +179,16 @@ export const appRoutes = [
             path: 'internal/incidents/:incidentId',
             element: <InternalIncidentDetailPage />,
           },
+        ],
+      },
+      {
+        element: (
+          <InternalRoute
+            requiredAnyPermissions={INTERNAL_PROBLEMS_PERMISSIONS}
+            requiredRoleLabel="Problem Management Permission Required"
+          />
+        ),
+        children: [
           {
             path: 'internal/problems',
             element: <InternalProblemsPage />,
@@ -137,6 +197,16 @@ export const appRoutes = [
             path: 'internal/problems/:problemId',
             element: <InternalProblemDetailPage />,
           },
+        ],
+      },
+      {
+        element: (
+          <InternalRoute
+            requiredAnyPermissions={INTERNAL_KNOWLEDGE_PERMISSIONS}
+            requiredRoleLabel="Knowledge Base Permission Required"
+          />
+        ),
+        children: [
           {
             path: 'internal/knowledge',
             element: <InternalKnowledgePage />,
@@ -145,6 +215,16 @@ export const appRoutes = [
             path: 'internal/knowledge/:articleId',
             element: <InternalArticleDetailPage />,
           },
+        ],
+      },
+      {
+        element: (
+          <InternalRoute
+            requiredAnyPermissions={INTERNAL_RUNBOOKS_PERMISSIONS}
+            requiredRoleLabel="Runbook Permission Required"
+          />
+        ),
+        children: [
           {
             path: 'internal/runbooks',
             element: <InternalRunbooksPage />,

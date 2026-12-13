@@ -1,89 +1,108 @@
-import { Activity, ShieldCheck } from 'lucide-react';
+import { Activity, ArrowRight, Lock, ShieldCheck } from 'lucide-react';
 
 import { Badge } from '@/components/Badge';
-import { EmptyState } from '@/components/EmptyState';
 import { Panel } from '@/components/Panel';
 import { ButtonLink } from '@/components/ui/Button';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { useAuth } from '@/features/auth/AuthContext';
+import { resolveDefaultRouteForUser } from '@/features/auth/routeAccess';
 
-interface MilestoneRow {
-  id: string;
+interface PlatformCapabilityRow {
+  area: string;
   domain: string;
-  boundary: string;
-  status: 'Active' | 'Deferred';
+  scope: string;
+  state: 'Active';
 }
 
-const MILESTONE_BOUNDARIES: MilestoneRow[] = [
+const PLATFORM_CAPABILITIES: PlatformCapabilityRow[] = [
   {
-    id: 'M00',
-    domain: 'Foundation & Repository Architecture',
-    boundary: 'Monorepo layout, FastAPI health/readiness, SQLAlchemy/Alembic baseline, React shell, CI',
-    status: 'Active',
+    area: 'Identity & Isolation',
+    domain: 'Sessions, RBAC & Multi-Tenant RLS',
+    scope:
+      'Argon2id authentication, HTTP-only session cookies with CSRF protection, PostgreSQL row-level security, and time-bounded support grants.',
+    state: 'Active',
   },
   {
-    id: 'M01',
-    domain: 'Identity, Organizations & Tenant Isolation',
-    boundary: 'Custom FastAPI auth, Argon2id, server sessions, RBAC, organization context',
-    status: 'Deferred',
+    area: 'Customer Operations',
+    domain: 'Customer Support Portal',
+    scope:
+      'Organization-scoped ticket creation, customer-visible ticket timelines, secure attachments, public incident advisories, and published knowledge articles.',
+    state: 'Active',
   },
   {
-    id: 'M02',
-    domain: 'Customer Portal & Ticket Operations',
-    boundary: 'Tenant-scoped tickets, internal engineering notes, assignment workflows',
-    status: 'Deferred',
+    area: 'Support Engineering',
+    domain: 'Internal PSE Workbench & SLA Engine',
+    scope:
+      'Queue views, internal investigation notes, evidence timelines, business-calendar SLAs, escalations, and incident/problem coordination.',
+    state: 'Active',
   },
   {
-    id: 'M03',
-    domain: 'PSE Workbench & Diagnostic Agent',
-    boundary: 'Windows Python agent, isolated container diagnostics, redacted evidence capture',
-    status: 'Deferred',
+    area: 'Diagnostics & Governance',
+    domain: 'Allowlisted Agent Execution, Knowledge & Runbooks',
+    scope:
+      'Cryptographically verified local diagnostic jobs, versioned knowledge reviews, audited runbook execution, notifications, and platform administration.',
+    state: 'Active',
   },
 ];
 
 export function FoundationOverviewPage() {
+  const { user, activeOrganization } = useAuth();
+  const primaryRoute = resolveDefaultRouteForUser(user);
+
+  const primaryLabel = !user
+    ? 'Sign in to NextTrace'
+    : user.account_type === 'customer'
+      ? 'Open Customer Portal'
+      : primaryRoute === '/internal/admin'
+        ? 'Open Admin Console'
+        : 'Open PSE Workbench';
+
   return (
     <div className="space-y-6">
       <PageHeader
-        title="NextTrace Platform Foundation"
-        description="Enterprise Product Support Engineering Operations Platform. Milestone M00 establishes repository boundaries, security conventions, database migration infrastructure, and the verified application shell."
+        title="NextTrace Support Operations Platform"
+        description="Enterprise multi-tenant Product Support Engineering platform unifying customer ticket operations, SLA enforcement, incident & problem management, knowledge runbooks, and sandboxed diagnostics."
         actions={
-          <ButtonLink to="/system-status" variant="secondary" size="sm">
-            <Activity className="h-3.5 w-3.5" aria-hidden="true" />
-            Inspect System Status
-          </ButtonLink>
+          <>
+            <ButtonLink to={primaryRoute} variant="primary" size="sm">
+              {!user ? <Lock className="h-3.5 w-3.5" aria-hidden="true" /> : null}
+              <span>{primaryLabel}</span>
+              {user ? <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" /> : null}
+            </ButtonLink>
+            <ButtonLink to="/system-status" variant="secondary" size="sm">
+              <Activity className="h-3.5 w-3.5" aria-hidden="true" />
+              Inspect System Status
+            </ButtonLink>
+          </>
         }
       />
 
       <Panel
-        title="Architectural Scope Boundaries"
-        description="Explicit separation between active M00 foundation deliverables and deferred product capabilities."
+        title="Platform Capabilities & Security Boundaries"
+        description="Strict separation between tenant-scoped customer workflows and authorized internal support engineering operations."
       >
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-slate-200 text-slate-500 dark:border-slate-800 dark:text-slate-400">
-                <th className="py-2 pr-4 font-medium">Phase</th>
-                <th className="py-2 pr-4 font-medium">Domain Scope</th>
-                <th className="py-2 pr-4 font-medium">Architectural Boundary</th>
-                <th className="py-2 font-medium">State</th>
+              <tr className="border-b border-zinc-200 text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
+                <th className="py-2 pr-4 font-medium">Area</th>
+                <th className="py-2 pr-4 font-medium">Capability</th>
+                <th className="py-2 pr-4 font-medium">Operational Boundary</th>
+                <th className="py-2 font-medium">Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {MILESTONE_BOUNDARIES.map((row) => (
-                <tr key={row.id} className="align-top">
-                  <td className="py-2.5 pr-4 font-mono font-medium tabular-nums text-slate-900 dark:text-slate-100">
-                    {row.id}
+            <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/80">
+              {PLATFORM_CAPABILITIES.map((row) => (
+                <tr key={row.area} className="align-top">
+                  <td className="py-2.5 pr-4 font-medium text-zinc-900 dark:text-zinc-100">
+                    {row.area}
                   </td>
-                  <td className="py-2.5 pr-4 font-medium text-slate-900 dark:text-slate-100">
+                  <td className="py-2.5 pr-4 font-medium text-zinc-800 dark:text-zinc-200">
                     {row.domain}
                   </td>
-                  <td className="py-2.5 pr-4 text-slate-600 dark:text-slate-400">
-                    {row.boundary}
-                  </td>
+                  <td className="py-2.5 pr-4 text-zinc-600 dark:text-zinc-400">{row.scope}</td>
                   <td className="py-2.5">
-                    <Badge tone={row.status === 'Active' ? 'success' : 'neutral'}>
-                      {row.status}
-                    </Badge>
+                    <Badge tone="success">{row.state}</Badge>
                   </td>
                 </tr>
               ))}
@@ -92,11 +111,30 @@ export function FoundationOverviewPage() {
         </div>
       </Panel>
 
-      <EmptyState
-        icon={ShieldCheck}
-        title="Operational workflows are not enabled in M00"
-        description="Authentication, customer organizations, ticket queues, and PSE diagnostic execution are intentionally omitted from this foundation milestone. Use System Status to verify live API and PostgreSQL readiness."
-      />
+      <div className="rounded-lg border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-zinc-200 bg-zinc-50 text-zinc-700 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300">
+              <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+            </div>
+            <div>
+              <h2 className="text-sm font-semibold text-zinc-950 dark:text-zinc-50">
+                {user ? `Signed in as ${user.display_name}` : 'Authentication required for operational workspaces'}
+              </h2>
+              <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
+                {user
+                  ? user.account_type === 'customer'
+                    ? `Active organization scope: ${activeOrganization?.name ?? 'No active organization membership'}.`
+                    : `Internal account scope (${user.global_roles.join(', ') || 'internal staff'}). Navigation reflects your active RBAC permissions.`
+                  : 'Sign in with your customer portal or internal engineering credentials to open assigned tickets, knowledge resources, or administrative controls.'}
+              </p>
+            </div>
+          </div>
+          <ButtonLink to={primaryRoute} variant="secondary" size="sm">
+            {primaryLabel}
+          </ButtonLink>
+        </div>
+      </div>
     </div>
   );
 }

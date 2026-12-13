@@ -7,6 +7,7 @@ import { FormField, inputClassName } from '@/components/ui/FormControls';
 import { ErrorAlert } from '@/components/ui/StatePanel';
 import { ApiError } from '@/lib/apiClient';
 import { useAuth } from './AuthContext';
+import { resolvePostLoginTarget } from './routeAccess';
 
 interface LocationState {
   from?: { pathname?: string };
@@ -29,13 +30,7 @@ export function LoginPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   if (!isLoading && user) {
-    const canUseExplicit =
-      explicitRedirect &&
-      ((user.account_type === 'internal' && explicitRedirect.startsWith('/internal')) ||
-        (user.account_type === 'customer' && explicitRedirect.startsWith('/portal')));
-    const target =
-      (canUseExplicit ? explicitRedirect : null) ??
-      (user.account_type === 'internal' ? '/internal' : '/portal');
+    const target = resolvePostLoginTarget(user, explicitRedirect);
     return <Navigate to={target} replace />;
   }
 
@@ -53,15 +48,7 @@ export function LoginPage() {
     setIsSubmitting(true);
     try {
       const authenticated = await login(trimmedEmail, password);
-      const canUseExplicit =
-        explicitRedirect &&
-        ((authenticated.account_type === 'internal' &&
-          explicitRedirect.startsWith('/internal')) ||
-          (authenticated.account_type === 'customer' &&
-            explicitRedirect.startsWith('/portal')));
-      const target =
-        (canUseExplicit ? explicitRedirect : null) ??
-        (authenticated.account_type === 'internal' ? '/internal' : '/portal');
+      const target = resolvePostLoginTarget(authenticated, explicitRedirect);
       navigate(target, { replace: true });
     } catch (err) {
       if (err instanceof ApiError) {

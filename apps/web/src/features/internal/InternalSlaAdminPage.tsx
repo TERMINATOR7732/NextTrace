@@ -1,7 +1,12 @@
 import { type FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, Calendar, Clock, ShieldAlert } from 'lucide-react';
+import { AlertTriangle, Calendar, ShieldAlert } from 'lucide-react';
 
+import { EmptyState } from '@/components/EmptyState';
+import { ButtonLink } from '@/components/ui/Button';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { selectClassName } from '@/components/ui/FormControls';
 import { useAuth } from '@/features/auth/AuthContext';
+import { isPlatformAdminUser } from '@/features/auth/routeAccess';
 import {
   acknowledgeEscalation,
   ApiError,
@@ -131,70 +136,82 @@ export function InternalSlaAdminPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-semibold text-slate-900 dark:text-slate-100">
-            <Clock className="h-6 w-6 text-slate-700 dark:text-slate-300" />
-            SLA &amp; Escalation Management
-          </h1>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-            Configure organization-specific SLA targets, business calendars, and manage active
-            escalations.
-          </p>
-        </div>
-
-        <select
-          aria-label="Organization"
-          value={selectedOrgId}
-          onChange={(e) => setSelectedOrgId(e.target.value)}
-          className="rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-900 dark:text-slate-100"
-        >
-          {orgs.length === 0 ? (
-            <option value="">No authorized support organizations</option>
-          ) : (
-            orgs.map((o) => (
-              <option key={o.id} value={o.id}>
-                {o.name}
-              </option>
-            ))
-          )}
-        </select>
-      </div>
+      <PageHeader
+        title="SLA & Escalation Management"
+        description="Configure organization-specific SLA targets, business calendars, and manage active escalations."
+        actions={
+          <select
+            aria-label="Organization"
+            value={selectedOrgId}
+            onChange={(e) => setSelectedOrgId(e.target.value)}
+            className={selectClassName}
+          >
+            {orgs.length === 0 ? (
+              <option value="">No authorized support organizations</option>
+            ) : (
+              orgs.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.name}
+                </option>
+              ))
+            )}
+          </select>
+        }
+      />
 
       {error && (
         <div
           role="alert"
-          className="flex items-start gap-2 rounded-md border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800"
+          className="flex items-start gap-2 rounded-md border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-200"
         >
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
-      {summary && (
-        <div className="grid gap-4 sm:grid-cols-4">
-          <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
-            <div className="text-xs text-slate-500 dark:text-slate-400">Tracked Tickets</div>
-            <div className="mt-1 text-2xl font-semibold text-slate-900 dark:text-slate-100">{summary.total_tracked}</div>
-          </div>
-          <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
-            <div className="text-xs text-slate-500 dark:text-slate-400">Paused</div>
-            <div className="mt-1 text-2xl font-semibold text-amber-700">{summary.paused_count}</div>
-          </div>
-          <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
-            <div className="text-xs text-slate-500 dark:text-slate-400">Response Breached</div>
-            <div className="mt-1 text-2xl font-semibold text-rose-700">
-              {summary.response_breached_count}
+      {orgs.length === 0 ? (
+        <EmptyState
+          icon={Calendar}
+          title="No active organization support grants"
+          description="Organization-level SLA policies, business calendars, and escalation queues require an active support grant for a customer organization."
+          action={
+            isPlatformAdminUser(user) ? (
+              <ButtonLink to="/internal/admin/support-grants" variant="secondary" size="sm">
+                Manage Support Grants
+              </ButtonLink>
+            ) : undefined
+          }
+        />
+      ) : (
+        <>
+          {summary && (
+            <div className="grid gap-4 sm:grid-cols-4">
+              <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
+                <div className="text-xs text-slate-500 dark:text-slate-400">Tracked Tickets</div>
+                <div className="mt-1 text-2xl font-semibold text-slate-900 dark:text-slate-100">
+                  {summary.total_tracked}
+                </div>
+              </div>
+              <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
+                <div className="text-xs text-slate-500 dark:text-slate-400">Paused</div>
+                <div className="mt-1 text-2xl font-semibold text-amber-700 dark:text-amber-400">
+                  {summary.paused_count}
+                </div>
+              </div>
+              <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
+                <div className="text-xs text-slate-500 dark:text-slate-400">Response Breached</div>
+                <div className="mt-1 text-2xl font-semibold text-rose-700 dark:text-rose-400">
+                  {summary.response_breached_count}
+                </div>
+              </div>
+              <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
+                <div className="text-xs text-slate-500 dark:text-slate-400">Open Escalations</div>
+                <div className="mt-1 text-2xl font-semibold text-rose-700 dark:text-rose-400">
+                  {summary.open_escalations_count}
+                </div>
+              </div>
             </div>
-          </div>
-          <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
-            <div className="text-xs text-slate-500 dark:text-slate-400">Open Escalations</div>
-            <div className="mt-1 text-2xl font-semibold text-rose-700">
-              {summary.open_escalations_count}
-            </div>
-          </div>
-        </div>
-      )}
+          )}
 
       {loading ? (
         <p className="text-sm text-slate-500 dark:text-slate-400">Loading SLA configuration...</p>
@@ -388,6 +405,8 @@ export function InternalSlaAdminPage() {
           </ul>
         )}
       </section>
+        </>
+      )}
     </div>
   );
 }

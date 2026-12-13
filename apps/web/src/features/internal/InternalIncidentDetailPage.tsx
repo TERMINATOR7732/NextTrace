@@ -89,7 +89,7 @@ export function InternalIncidentDetailPage() {
 
   if (!incident) {
     return (
-      <div className="rounded-md border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
+      <div className="rounded-md border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-200">
         {error ?? 'Incident not found.'}
       </div>
     );
@@ -198,14 +198,17 @@ export function InternalIncidentDetailPage() {
         </div>
         <Link
           to="/internal/incidents"
-          className="rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60 dark:bg-slate-800/50"
+          className="rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60"
         >
           Back to Incidents
         </Link>
       </div>
 
       {error && (
-        <div className="rounded-md border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+        <div
+          role="alert"
+          className="rounded-md border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-200"
+        >
           {error}
         </div>
       )}
@@ -369,7 +372,7 @@ export function InternalIncidentDetailPage() {
         {canPublishCust && incident.organizations.length > 0 && (
           <form
             onSubmit={handlePublishCustomerUpdate}
-            className="space-y-3 rounded-lg border border-amber-200 bg-amber-50/40 p-4 shadow-sm"
+            className="space-y-3 rounded-lg border border-amber-200 bg-amber-50/40 p-4 shadow-sm dark:border-amber-900/60 dark:bg-amber-950/20"
           >
             <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
               Publish Customer-Visible Update
