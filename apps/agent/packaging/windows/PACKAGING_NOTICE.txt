@@ -1,0 +1,31 @@
+NextTrace Local Diagnostic Agent (Windows x64)
+==============================================
+
+Version: 0.7.0
+Install mode: Non-admin per-user (%LOCALAPPDATA%\NextTrace\AgentApp)
+State & credentials directory: %LOCALAPPDATA%\NextTrace\Agent
+
+Security Model & Trust Boundary
+-------------------------------
+- Read-only diagnostic runner communicating outbound via HTTPS + hashed Bearer token.
+- No remote shell, PowerShell execution, or arbitrary script runner is included.
+- Device credentials are protected using Windows DPAPI (CryptProtectData) bound to
+  the logged-in Windows user account and stored with owner-only NTFS ACLs.
+
+Code Signing Notice
+-------------------
+Unsigned local/community build: this binary does not carry an Authenticode
+organization certificate. Windows SmartScreen or execution policies may prompt
+when launching unsigned executables downloaded outside a trusted internal PKI.
+
+Quickstart CLI
+--------------
+  1. Generate a one-time enrollment code in NextTrace -> Internal -> Diagnostic Agents.
+  2. Enroll workstation:
+     nexttrace-agent.exe enroll --api-url https://<nexttrace-host> --code NT-AG-...
+  3. Start background runner:
+     nexttrace-agent.exe start
+  4. Inspect health and state:
+     nexttrace-agent.exe status --check-connectivity
+  5. Stop background runner:
+     nexttrace-agent.exe stop

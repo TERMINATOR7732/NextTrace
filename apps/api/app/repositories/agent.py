@@ -40,13 +40,38 @@ class AgentRepository:
         self._session.flush()
         return record
 
-    def get_enrollment_code_by_hash(self, code_hash: str) -> AgentEnrollmentCode | None:
+    def get_enrollment_code_by_hash(
+        self,
+        code_hash: str,
+        *,
+        for_update: bool = False,
+    ) -> AgentEnrollmentCode | None:
+        stmt = select(AgentEnrollmentCode).where(AgentEnrollmentCode.code_hash == code_hash)
+        if for_update and self._session.get_bind().dialect.name == "postgresql":
+            stmt = stmt.with_for_update()
+        else:
+            stmt = stmt.options(joinedload(AgentEnrollmentCode.created_by))
+        return self._session.scalar(stmt)
+
+    def get_enrollment_code_by_id(self, code_id: uuid.UUID) -> AgentEnrollmentCode | None:
         stmt = (
             select(AgentEnrollmentCode)
             .options(joinedload(AgentEnrollmentCode.created_by))
-            .where(AgentEnrollmentCode.code_hash == code_hash)
+            .where(AgentEnrollmentCode.id == code_id)
         )
         return self._session.scalar(stmt)
+
+    def list_enrollment_codes(
+        self,
+        *,
+        created_by_user_id: uuid.UUID | None = None,
+        limit: int = 50,
+    ) -> list[AgentEnrollmentCode]:
+        stmt = select(AgentEnrollmentCode).options(joinedload(AgentEnrollmentCode.created_by))
+        if created_by_user_id is not None:
+            stmt = stmt.where(AgentEnrollmentCode.created_by_user_id == created_by_user_id)
+        stmt = stmt.order_by(AgentEnrollmentCode.created_at.desc()).limit(limit)
+        return list(self._session.scalars(stmt).all())
 
     def create_device(
         self,

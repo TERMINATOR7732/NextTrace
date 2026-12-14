@@ -4,8 +4,8 @@
 
 NextTrace connects customer support, engineering investigation, controlled diagnostic execution, and operational intelligence through auditable, multi-tenant workflows.
 
-> **Current Status:** **Milestone M14 (Production Readiness, Operational Reliability & Deployment Preparation)**
-> M14 extends M00–M13 with production configuration validation, Platform Admin operational diagnostics (`/api/v1/internal/operations/health`), persistent worker heartbeats & graceful shutdown, PostgreSQL-backed API rate limiting, security headers & request size limits, dry-run storage reconciliation, non-destructive operational retention, and backup/restore runbooks.
+> **Current Status:** **Milestone M17 (Windows Diagnostic Agent, Installer & Enrollment Experience)**
+> M17 builds on M00–M16.1 with a reproducible PyInstaller Windows executable (`nexttrace-agent.exe`), Inno Setup 6 per-user installer (`NextTraceAgent-Setup-0.7.0.exe`), single-instance Win32 background runner, owner-only NTFS ACLs, DPAPI credential protection, device token rotation, pairing code listing/revocation, and a refined `/internal/agents` PSE portal (`docs/M17_WINDOWS_AGENT.md`).
 
 ---
 
@@ -203,10 +203,14 @@ TEST_DATABASE_URL="postgresql+psycopg://USER:PASSWORD@localhost:5432/DATABASE" p
 - **M12 (Completed):** Notification & Communication Engine (`docs/notifications/`)
 - **M13 (Completed):** PostgreSQL Integration, RLS & Concurrency Verification (`docs/database/POSTGRESQL_INTEGRATION_TESTING.md`)
 - **M14 (Completed):** Production Readiness, Operational Reliability & Deployment Preparation (`docs/operations/`)
+- **M15 / M16 / M16.1 (Completed):** Enterprise UI/UX Overhaul, Dark Mode, Product Acceptance Audit & PostgreSQL Verification
+- **M17 (Completed):** Windows Diagnostic Agent, Per-User Installer & Enrollment Experience (`docs/M17_WINDOWS_AGENT.md`, `apps/agent`)
 
 ---
 
 ## Operational Documentation
+
+- [Windows Diagnostic Agent & Installer Guide](docs/M17_WINDOWS_AGENT.md)
 
 - [Production Configuration Reference](docs/operations/PRODUCTION_CONFIGURATION.md)
 - [Health, Readiness & Dependency Monitoring](docs/operations/HEALTH_AND_READINESS.md)

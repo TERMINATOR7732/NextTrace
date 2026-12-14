@@ -10,6 +10,10 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from nexttrace_agent import __version__
+from nexttrace_agent.platform.permissions import (
+    restrict_directory_permissions,
+    restrict_file_permissions,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -85,11 +89,13 @@ class DeviceIdentity:
 
 
 def save_identity(path: Path, identity: DeviceIdentity) -> None:
-    """Persist non-secret device identity atomically."""
-    path.parent.mkdir(parents=True, exist_ok=True)
+    """Persist non-secret device identity atomically with owner-only permissions."""
+    restrict_directory_permissions(path.parent)
     tmp_path = path.with_suffix(".tmp")
     tmp_path.write_text(identity.to_json(), encoding="utf-8")
+    restrict_file_permissions(tmp_path)
     tmp_path.replace(path)
+    restrict_file_permissions(path)
 
 
 def load_identity(path: Path) -> DeviceIdentity | None:

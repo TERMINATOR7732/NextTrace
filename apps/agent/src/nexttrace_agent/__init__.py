@@ -1,4 +1,4 @@
-"""NextTrace local diagnostic agent package (M06 foundation)."""
+"""NextTrace local diagnostic agent package."""
 
-__version__ = "0.6.0"
+__version__ = "0.7.0"
 __protocol_version__ = "1.0"

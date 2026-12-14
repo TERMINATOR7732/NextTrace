@@ -122,7 +122,7 @@ class AgentHeartbeatRequest(BaseModel):
     agent_version: str = Field(..., min_length=1, max_length=40)
     os_family: str = Field(..., min_length=1, max_length=40)
     os_version: str = Field(..., min_length=1, max_length=120)
-    health_status: Literal["healthy", "degraded"] = "healthy"
+    health_status: Literal["healthy", "degraded", "error"] = "healthy"
     capabilities: list[str] = Field(default_factory=list)
 
     @field_validator("capabilities")
@@ -155,9 +155,59 @@ class AgentDeviceRead(BaseModel):
     health_status: str
     last_seen_at: datetime | None = None
     is_stale: bool
+    credential_rotated_at: datetime | None = None
     revoked_at: datetime | None = None
     created_at: datetime
     updated_at: datetime
+
+
+AgentEnrollmentCodeStatus = Literal["pending", "used", "expired", "revoked"]
+
+
+class AgentEnrollmentCodeRead(BaseModel):
+    """Internal non-secret status view of an issued single-use pairing code."""
+
+    id: uuid.UUID
+    created_by_user_id: uuid.UUID
+    created_by_display_name: str
+    device_name_hint: str | None = None
+    status: AgentEnrollmentCodeStatus
+    used_by_device_id: uuid.UUID | None = None
+    expires_at: datetime
+    used_at: datetime | None = None
+    revoked_at: datetime | None = None
+    created_at: datetime
+
+
+class AgentEnrollmentCodeRevokeResponse(BaseModel):
+    """Confirmation of manual pairing code revocation prior to use."""
+
+    code_id: uuid.UUID
+    status: Literal["revoked"]
+    revoked_at: datetime
+
+
+class AgentCredentialRotateResponse(BaseModel):
+    """Issued once when an active enrolled agent rotates its Bearer credential."""
+
+    device_id: uuid.UUID
+    device_token: str
+    rotated_at: datetime
+    heartbeat_interval_seconds: int
+
+
+class AgentInstallerMetadataRead(BaseModel):
+    """Verified metadata for optional server-hosted Windows diagnostic agent installer."""
+
+    available: bool
+    filename: str | None = None
+    version: str | None = None
+    sha256: str | None = None
+    size_bytes: int | None = None
+    platform: str = "windows-x64"
+    signed: bool = False
+    min_os: str = "Windows 10 / 11 (x64, per-user non-admin)"
+    reason: str | None = None
 
 
 class AgentRevokeResponse(BaseModel):

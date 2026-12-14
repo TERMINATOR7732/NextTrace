@@ -47,6 +47,12 @@ class AgentEnrollmentCode(Base):
         Uuid(as_uuid=True),
         nullable=True,
     )
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    revoked_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         default=utc_now,
@@ -54,6 +60,7 @@ class AgentEnrollmentCode(Base):
     )
 
     created_by = relationship("User", foreign_keys=[created_by_user_id])
+    revoked_by = relationship("User", foreign_keys=[revoked_by_user_id])
 
 
 class DiagnosticAgentDevice(TimestampMixin, Base):
@@ -92,6 +99,9 @@ class DiagnosticAgentDevice(TimestampMixin, Base):
     capabilities_json: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
     health_status: Mapped[str] = mapped_column(String(32), nullable=False, default="unknown")
     last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    credential_rotated_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     revoked_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
         Uuid(as_uuid=True),

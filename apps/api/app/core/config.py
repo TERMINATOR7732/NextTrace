@@ -128,7 +128,31 @@ class Settings(BaseSettings):
     rate_limit_diagnostic_window_seconds: int = Field(default=60, ge=10, le=3600)
     rate_limit_notification_requests: int = Field(default=60, ge=1, le=1000)
     rate_limit_notification_window_seconds: int = Field(default=60, ge=10, le=3600)
+    rate_limit_agent_enroll_requests: int = Field(default=10, ge=1, le=500)
+    rate_limit_agent_enroll_window_seconds: int = Field(default=60, ge=10, le=3600)
+    agent_installer_path: str | None = Field(default=None, max_length=512)
+    agent_installer_sha256: str | None = Field(default=None, max_length=128)
     operational_record_retention_days: int = Field(default=30, ge=1, le=3650)
+
+    @field_validator("agent_installer_path")
+    @classmethod
+    def validate_agent_installer_path(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        return cleaned if cleaned else None
+
+    @field_validator("agent_installer_sha256")
+    @classmethod
+    def validate_agent_installer_sha256(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip().lower()
+        if not cleaned:
+            return None
+        if len(cleaned) != 64 or any(ch not in "0123456789abcdef" for ch in cleaned):
+            raise ValueError("AGENT_INSTALLER_SHA256 must be a 64-character hex digest")
+        return cleaned
 
     @field_validator("api_v1_prefix", "session_cookie_path")
     @classmethod

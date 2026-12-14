@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "nexttrace-agent"
-version = "0.6.0"
-description = "NextTrace secure local diagnostic agent foundation"
+version = "0.7.0"
+description = "NextTrace secure local diagnostic agent and Windows runner"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = []

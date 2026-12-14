@@ -4,10 +4,14 @@ from __future__ import annotations
 
 import ctypes
 import os
-import stat
 from ctypes import wintypes
 from pathlib import Path
 from typing import Protocol
+
+from nexttrace_agent.platform.permissions import (
+    restrict_directory_permissions,
+    restrict_file_permissions,
+)
 
 
 class CredentialProtectionError(RuntimeError):
@@ -139,15 +143,13 @@ class CredentialStore:
         normalized = token.strip()
         if not normalized:
             raise CredentialProtectionError("Device token cannot be empty.")
-        self._path.parent.mkdir(parents=True, exist_ok=True)
+        restrict_directory_permissions(self._path.parent)
         protected = self._protector.protect(normalized.encode("utf-8"))
         tmp_path = self._path.with_suffix(".tmp")
         tmp_path.write_bytes(protected)
-        if os.name != "nt":
-            os.chmod(tmp_path, stat.S_IRUSR | stat.S_IWUSR)
+        restrict_file_permissions(tmp_path)
         tmp_path.replace(self._path)
-        if os.name != "nt":
-            os.chmod(self._path, stat.S_IRUSR | stat.S_IWUSR)
+        restrict_file_permissions(self._path)
 
     def load_token(self) -> str | None:
         if not self._path.exists():

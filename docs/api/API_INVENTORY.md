@@ -1,22 +1,27 @@
 # NextTrace API Inventory
 
-Total registered OpenAPI endpoints: **133**
+Total registered OpenAPI endpoints: **138**
 
 | Method | Route | Domain Tag | Request Schema | Response Codes | Summary |
 | --- | --- | --- | --- | --- | --- |
-| `POST` | `/api/v1/agent/enroll` | Diagnostic Agent Protocol | `AgentEnrollRequest` | 201, 422 | Exchange a single-use pairing code for a device credential |
+| `POST` | `/api/v1/agent/enroll` | Diagnostic Agent Protocol | `AgentEnrollRequest` | 201, 422, 429 | Exchange a single-use pairing code for a device credential |
 | `POST` | `/api/v1/agent/heartbeat` | Diagnostic Agent Protocol | `AgentHeartbeatRequest` | 200, 422 | Report agent health, version, and declared capabilities |
 | `GET` | `/api/v1/agent/jobs/next` | Diagnostic Agent Protocol | `-` | 200 | Poll for the next authorized diagnostic job |
 | `POST` | `/api/v1/agent/jobs/{job_id}/claim` | Diagnostic Agent Protocol | `-` | 200, 422 | Atomically claim a queued diagnostic job |
 | `POST` | `/api/v1/agent/jobs/{job_id}/result` | Diagnostic Agent Protocol | `AgentJobResultSubmitRequest` | 200, 422 | Submit terminal diagnostic job outcome and sanitized output |
 | `POST` | `/api/v1/agent/jobs/{job_id}/status` | Diagnostic Agent Protocol | `AgentJobStatusUpdateRequest` | 200, 422 | Report agent job validation/running progress |
+| `POST` | `/api/v1/agent/rotate-credential` | Diagnostic Agent Protocol | `-` | 200 | Rotate the authenticated diagnostic agent's Bearer credential |
 | `GET` | `/api/v1/auth/csrf` | Authentication | `-` | 200 | Obtain session-bound CSRF token |
 | `POST` | `/api/v1/auth/login` | Authentication | `LoginRequest` | 200, 422 | Authenticate user and issue server-managed session cookie |
 | `POST` | `/api/v1/auth/logout` | Authentication | `-` | 200 | Revoke current session and clear cookie |
 | `GET` | `/api/v1/auth/me` | Authentication | `-` | 200 | Get current authenticated user |
 | `GET` | `/api/v1/health` | System | `-` | 200 | Process liveness check |
 | `GET` | `/api/v1/internal/agents` | Internal Diagnostic Agents | `-` | 200 | List enrolled internal diagnostic agent devices |
-| `POST` | `/api/v1/internal/agents/enrollment-codes` | Internal Diagnostic Agents | `AgentEnrollmentCodeCreateRequest` | 201, 422 | Generate a single-use, short-lived diagnostic agent pairing code |
+| `GET` | `/api/v1/internal/agents/enrollment-codes` | Internal Diagnostic Agents | `-` | 200, 422 | List recent diagnostic agent pairing codes and their non-secret status |
+| `POST` | `/api/v1/internal/agents/enrollment-codes` | Internal Diagnostic Agents | `AgentEnrollmentCodeCreateRequest` | 201, 422, 429 | Generate a single-use, short-lived diagnostic agent pairing code |
+| `POST` | `/api/v1/internal/agents/enrollment-codes/{code_id}/revoke` | Internal Diagnostic Agents | `-` | 200, 409, 422 | Revoke an unused diagnostic agent pairing code |
+| `GET` | `/api/v1/internal/agents/installer/download` | Internal Diagnostic Agents | `-` | 200, 404 | Download verified Windows diagnostic agent installer when configured |
+| `GET` | `/api/v1/internal/agents/installer/metadata` | Internal Diagnostic Agents | `-` | 200 | Inspect optional verified Windows diagnostic agent installer availability and checksum |
 | `GET` | `/api/v1/internal/agents/{device_id}` | Internal Diagnostic Agents | `-` | 200, 422 | Get a single enrolled diagnostic agent device |
 | `POST` | `/api/v1/internal/agents/{device_id}/revoke` | Internal Diagnostic Agents | `-` | 200, 422 | Immediately revoke an enrolled diagnostic agent device |
 | `GET` | `/api/v1/internal/assignees` | Internal Support Tickets | `-` | 200 | List active internal support personnel eligible for ticket assignment |

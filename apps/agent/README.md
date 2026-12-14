@@ -1,25 +1,35 @@
-# NextTrace Local Diagnostic Agent (`apps/agent`)
+# NextTrace Local Diagnostic Agent
 
-Standalone, zero-dependency Python 3.12+ local diagnostic agent for NextTrace (M06 Foundation).
+Cross-platform Python 3.12+ diagnostic agent packaged for Windows (`x64`) with per-user Inno Setup installation, Windows DPAPI credential storage, owner-only NTFS ACLs, single-instance lock, and allowlisted read-only diagnostic execution.
 
-## Security & Scope (M06)
+See [docs/M17_WINDOWS_AGENT.md](../../docs/M17_WINDOWS_AGENT.md) for the complete architecture, installer packaging guide, security model, and CLI lifecycle.
 
-- Outbound-only HTTPS communication (`TLS` verified by default; no inbound listening ports).
-- One-time enrollment code exchanged for a per-device bearer token (`ntda_...`).
-- Windows DPAPI credential protection (`CryptProtectData` / `CryptUnprotectData`) with restricted `0600` file fallback on POSIX systems.
-- Allowlisted M06 capabilities only: `agent.health`, `agent.version`, `agent.platform_info`.
-- **No diagnostic command execution, shell/PowerShell execution, Docker calls, file uploads, or auto-updater in M06.**
-
-## CLI Commands
+## CLI Quick Reference
 
 ```powershell
-python -m nexttrace_agent version
-python -m nexttrace_agent status
-python -m nexttrace_agent enroll --api-url https://api.nexttrace.example --code <ONE_TIME_CODE> --device-name WORKSTATION-01
-python -m nexttrace_agent run
-python -m nexttrace_agent revoke
+nexttrace-agent version
+nexttrace-agent configure --api-url https://<nexttrace-host>
+nexttrace-agent enroll --api-url https://<nexttrace-host> --code NT-AG-...
+nexttrace-agent start
+nexttrace-agent status --check-connectivity
+nexttrace-agent rotate-token
+nexttrace-agent install-autostart
+nexttrace-agent stop
+nexttrace-agent revoke --purge-config
 ```
 
-## Windows Executable Packaging
+## Build Windows Executable & Installer
 
-See [nexttrace-agent.spec](./nexttrace-agent.spec) and [scripts/build_windows_exe.ps1](./scripts/build_windows_exe.ps1).
+```powershell
+# Standalone PyInstaller executable only:
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\build_windows_exe.ps1
+
+# Standalone executable + Inno Setup 6 installer (unsigned without Authenticode cert):
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\build_windows_installer.ps1
+```
+
+## Testing
+
+```powershell
+pytest -q tests
+```

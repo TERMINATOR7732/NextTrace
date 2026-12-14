@@ -19,12 +19,18 @@ __pycache__/
 *.egg-info/
 .Python
 .venv/
+.venv-*/
 venv/
 .pytest_cache/
 .ruff_cache/
 .mypy_cache/
 .coverage
 htmlcov/
+
+# Agent packaging & build outputs (never commit compiled binaries)
+apps/agent/.venv-build/
+apps/agent/build/
+apps/agent/dist/
 
 # Logs & local state
 *.log

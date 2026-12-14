@@ -88,7 +88,7 @@ def test_alembic_head_revision_is_current() -> None:
     alembic_cfg.set_main_option("script_location", str(api_root / "migrations"))
 
     script = ScriptDirectory.from_config(alembic_cfg)
-    assert script.get_heads() == ["20261213_0018"]
+    assert script.get_heads() == ["20261214_0019"]
 
 
 def test_database_connectivity_reports_not_configured_without_url() -> None:

@@ -27,6 +27,32 @@ test('internal engineer manages diagnostic agents and generates one-time enrollm
     },
   ];
 
+  let codes: Array<{
+    id: string;
+    created_by_user_id: string;
+    created_by_display_name: string;
+    device_name_hint: string | null;
+    status: 'pending' | 'used' | 'expired' | 'revoked';
+    used_by_device_id: string | null;
+    expires_at: string;
+    used_at: string | null;
+    revoked_at: string | null;
+    created_at: string;
+  }> = [
+    {
+      id: '55555555-5555-5555-5555-555555555550',
+      created_by_user_id: PSE_ID,
+      created_by_display_name: 'Priya PSE',
+      device_name_hint: 'PENDING-E2E-BOX',
+      status: 'pending',
+      used_by_device_id: null,
+      expires_at: '2026-12-04T11:00:00Z',
+      used_at: null,
+      revoked_at: null,
+      created_at: '2026-12-04T09:50:00Z',
+    },
+  ];
+
   await page.route('**/api/v1/**', async (route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -110,7 +136,48 @@ test('internal engineer manages diagnostic agents and generates one-time enrollm
       });
     }
 
+    if (path === '/api/v1/internal/agents/enrollment-codes' && method === 'GET') {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(codes),
+      });
+    }
+
+    if (path === '/api/v1/internal/agents/installer/metadata' && method === 'GET') {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          available: true,
+          filename: 'NextTraceAgent-Setup-0.7.0.exe',
+          version: '0.7.0',
+          sha256: 'd7761362ca3e352bb39691fabb4121d2c7a1d3f3f93fa55b182d4f29a10c8544',
+          size_bytes: 10485760,
+          platform: 'windows-x64',
+          signed: false,
+          min_os: 'Windows 10 / 11 (x64, per-user non-admin)',
+          reason: null,
+        }),
+      });
+    }
+
     if (path === '/api/v1/internal/agents/enrollment-codes' && method === 'POST') {
+      codes = [
+        {
+          id: '55555555-5555-5555-5555-555555555555',
+          created_by_user_id: PSE_ID,
+          created_by_display_name: 'Priya PSE',
+          device_name_hint: 'PSE-E2E-BOX',
+          status: 'pending',
+          used_by_device_id: null,
+          expires_at: '2026-12-04T10:30:00Z',
+          used_at: null,
+          revoked_at: null,
+          created_at: '2026-12-04T10:01:00Z',
+        },
+        ...codes,
+      ];
       return route.fulfill({
         status: 201,
         contentType: 'application/json',
@@ -154,12 +221,20 @@ test('internal engineer manages diagnostic agents and generates one-time enrollm
 
   await page.getByRole('link', { name: /Diagnostic Agents/i }).click();
   await expect(page.getByText('PSE-WORKSTATION-01')).toBeVisible();
+  await expect(page.getByText('NextTraceAgent-Setup-0.7.0.exe')).toBeVisible();
+  await expect(page.getByText('Online', { exact: true })).toBeVisible();
+  await expect(page.getByText('Pending enrollment', { exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: /Details/i }).click();
+  await expect(page.getByText(/Device Details: PSE-WORKSTATION-01/i)).toBeVisible();
 
   await page.getByLabel(/Device Name Hint/i).fill('PSE-E2E-BOX');
   await page.getByRole('button', { name: /Generate Enrollment Code/i }).click();
   await expect(page.getByTestId('issued-enrollment-code')).toContainText('NT-AG-PlaywrightOnce123');
+  await expect(page.getByRole('button', { name: /Copy Code/i })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Copy Command/i })).toBeVisible();
 
   await page.getByRole('button', { name: /^Revoke$/i }).click();
   await page.getByRole('button', { name: /Confirm Revoke/i }).click();
-  await expect(page.getByText('revoked', { exact: true })).toBeVisible();
+  await expect(page.getByText('Revoked', { exact: true })).toBeVisible();
 });

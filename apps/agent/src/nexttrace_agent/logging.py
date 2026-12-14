@@ -4,8 +4,14 @@ from __future__ import annotations
 
 import logging
 import re
+import sys
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
+
+from nexttrace_agent.platform.permissions import (
+    restrict_directory_permissions,
+    restrict_file_permissions,
+)
 
 _SECRET_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"(Bearer\s+)[A-Za-z0-9._\-]+", re.IGNORECASE),
@@ -46,7 +52,7 @@ class SecretRedactionFilter(logging.Filter):
 
 def configure_logging(log_dir: Path, *, verbose: bool = False) -> logging.Logger:
     """Configure the NextTrace agent logger with console and rotating file output."""
-    log_dir.mkdir(parents=True, exist_ok=True)
+    restrict_directory_permissions(log_dir)
     log_path = log_dir / "nexttrace-agent.log"
 
     logger = logging.getLogger("nexttrace_agent")
@@ -66,15 +72,16 @@ def configure_logging(log_dir: Path, *, verbose: bool = False) -> logging.Logger
         backupCount=3,
         encoding="utf-8",
     )
+    restrict_file_permissions(log_path)
     file_handler.setLevel(logging.DEBUG if verbose else logging.INFO)
     file_handler.setFormatter(formatter)
     file_handler.addFilter(redactor)
 
-    stream_handler = logging.StreamHandler()
-    stream_handler.setLevel(logging.DEBUG if verbose else logging.INFO)
-    stream_handler.setFormatter(formatter)
-    stream_handler.addFilter(redactor)
-
     logger.addHandler(file_handler)
-    logger.addHandler(stream_handler)
+    if sys.stderr is not None:
+        stream_handler = logging.StreamHandler()
+        stream_handler.setLevel(logging.DEBUG if verbose else logging.INFO)
+        stream_handler.setFormatter(formatter)
+        stream_handler.addFilter(redactor)
+        logger.addHandler(stream_handler)
     return logger

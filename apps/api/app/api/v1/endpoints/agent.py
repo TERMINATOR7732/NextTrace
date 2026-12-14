@@ -10,6 +10,7 @@ from app.core.config import Settings
 from app.core.domain_errors import DomainValidationError, NotFoundError, RoleScopeViolationError
 from app.models.agent import DiagnosticAgentDevice
 from app.schemas.agent import (
+    AgentCredentialRotateResponse,
     AgentEnrollRequest,
     AgentEnrollResponse,
     AgentHeartbeatRequest,
@@ -20,12 +21,14 @@ from app.schemas.agent import (
     AgentNextJobResponse,
     DiagnosticJobRead,
 )
+from app.security.rate_limit import rate_limit_by_ip
 from app.security.tokens import hash_client_ip
 from app.services.agent import (
     authenticate_agent_bearer_token,
     enroll_agent_device,
     poll_next_agent_job,
     record_agent_heartbeat,
+    rotate_agent_credential,
 )
 from app.services.diagnostic_jobs import (
     claim_agent_job,
@@ -72,17 +75,31 @@ def require_authenticated_agent(
     "/enroll",
     response_model=AgentEnrollResponse,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[
+        Depends(
+            rate_limit_by_ip(
+                route_group="agent_enroll",
+                limit_getter=lambda s: (
+                    s.rate_limit_agent_enroll_requests,
+                    s.rate_limit_agent_enroll_window_seconds,
+                ),
+            )
+        )
+    ],
     summary="Exchange a single-use pairing code for a device credential",
 )
 def agent_enroll(
     payload: AgentEnrollRequest,
+    request: Request,
     response: Response,
     db: Session = Depends(get_db),
+    settings: Settings = Depends(get_app_settings),
 ) -> AgentEnrollResponse:
     """Enroll a local diagnostic agent using a single-use pairing code."""
     response.headers["Cache-Control"] = "no-store"
+    client_ip_hash = hash_client_ip(extract_client_ip(request, settings), settings)
     try:
-        return enroll_agent_device(db, payload=payload)
+        return enroll_agent_device(db, payload=payload, client_ip_hash=client_ip_hash)
     except RoleScopeViolationError as exc:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -91,6 +108,31 @@ def agent_enroll(
     except DomainValidationError as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(exc),
+        ) from exc
+
+
+@router.post(
+    "/rotate-credential",
+    response_model=AgentCredentialRotateResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Rotate the authenticated diagnostic agent's Bearer credential",
+)
+def agent_rotate_credential(
+    request: Request,
+    response: Response,
+    device: DiagnosticAgentDevice = Depends(require_authenticated_agent),
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_app_settings),
+) -> AgentCredentialRotateResponse:
+    """Issue a new Bearer token and immediately invalidate the previous device token."""
+    response.headers["Cache-Control"] = "no-store"
+    client_ip_hash = hash_client_ip(extract_client_ip(request, settings), settings)
+    try:
+        return rotate_agent_credential(db, device=device, client_ip_hash=client_ip_hash)
+    except RoleScopeViolationError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
             detail=str(exc),
         ) from exc
 

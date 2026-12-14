@@ -829,9 +829,43 @@ export interface AgentDeviceRead {
   health_status: string;
   last_seen_at: string | null;
   is_stale: boolean;
+  credential_rotated_at?: string | null;
   revoked_at: string | null;
   created_at: string;
   updated_at: string;
+}
+
+export type AgentEnrollmentCodeStatus = 'pending' | 'used' | 'expired' | 'revoked';
+
+export interface AgentEnrollmentCodeRead {
+  id: string;
+  created_by_user_id: string;
+  created_by_display_name: string;
+  device_name_hint: string | null;
+  status: AgentEnrollmentCodeStatus;
+  used_by_device_id: string | null;
+  expires_at: string;
+  used_at: string | null;
+  revoked_at: string | null;
+  created_at: string;
+}
+
+export interface AgentEnrollmentCodeRevokeResponse {
+  code_id: string;
+  status: 'revoked';
+  revoked_at: string;
+}
+
+export interface AgentInstallerMetadataRead {
+  available: boolean;
+  filename: string | null;
+  version: string | null;
+  sha256: string | null;
+  size_bytes: number | null;
+  platform: string;
+  signed: boolean;
+  min_os: string;
+  reason: string | null;
 }
 
 export interface AgentEnrollmentCodeCreatePayload {
@@ -876,6 +910,39 @@ export async function revokeAgentDevice(deviceId: string): Promise<AgentRevokeRe
     method: 'POST',
     headers: { [csrf.header_name]: csrf.csrf_token },
   });
+}
+
+export function listAgentEnrollmentCodes(signal?: AbortSignal): Promise<AgentEnrollmentCodeRead[]> {
+  return requestJson<AgentEnrollmentCodeRead[]>('/internal/agents/enrollment-codes', {
+    method: 'GET',
+    signal: signal ?? null,
+  });
+}
+
+export async function revokeAgentEnrollmentCode(
+  codeId: string,
+): Promise<AgentEnrollmentCodeRevokeResponse> {
+  const csrf = await fetchCsrfToken();
+  return requestJson<AgentEnrollmentCodeRevokeResponse>(
+    `/internal/agents/enrollment-codes/${codeId}/revoke`,
+    {
+      method: 'POST',
+      headers: { [csrf.header_name]: csrf.csrf_token },
+    },
+  );
+}
+
+export function getAgentInstallerMetadata(
+  signal?: AbortSignal,
+): Promise<AgentInstallerMetadataRead> {
+  return requestJson<AgentInstallerMetadataRead>('/internal/agents/installer/metadata', {
+    method: 'GET',
+    signal: signal ?? null,
+  });
+}
+
+export function getAgentInstallerDownloadUrl(): string {
+  return buildApiUrl('/internal/agents/installer/download');
 }
 
 export type DiagnosticJobStatus =
