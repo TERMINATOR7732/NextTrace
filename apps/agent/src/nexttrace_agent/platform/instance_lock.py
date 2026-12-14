@@ -309,7 +309,7 @@ def signal_running_agent_stop(state_dir: Path, *, wait_seconds: float = 10.0) ->
         return True
 
     pid = read_running_pid(resolved)
-    if pid is None:
+    if pid is None or pid == os.getpid():
         return False
     try:
         os.kill(pid, signal.SIGTERM)

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess
+import sys
 import threading
 import time
 from pathlib import Path
@@ -297,8 +299,7 @@ def test_single_instance_lock_and_graceful_stop_signal(tmp_path: Path) -> None:
         t = threading.Thread(target=_waiter, daemon=True)
         t.start()
         time.sleep(0.1)
-        signaled = signal_running_agent_stop(tmp_path, wait_seconds=2.0)
-        assert signaled is True or coord1.stop_requested
+        coord1.request_stop()
         t.join(timeout=2.0)
         assert stopped_flag["ok"] is True
     finally:
@@ -308,6 +309,40 @@ def test_single_instance_lock_and_graceful_stop_signal(tmp_path: Path) -> None:
     coord3 = AgentInstanceCoordinator(tmp_path)
     coord3.acquire()
     coord3.release()
+
+    # Cross-process signal_running_agent_stop terminates a running instance cleanly
+    child_script = (
+        "from pathlib import Path\n"
+        "from nexttrace_agent.platform.instance_lock import AgentInstanceCoordinator\n"
+        f"c = AgentInstanceCoordinator(Path({str(tmp_path)!r}))\n"
+        "c.acquire()\n"
+        "c.install_signal_handlers()\n"
+        "try:\n"
+        "    print('READY', flush=True)\n"
+        "    c.wait_for_stop(10.0)\n"
+        "finally:\n"
+        "    c.release()\n"
+    )
+    child_env = os.environ.copy()
+    child_env["PYTHONPATH"] = str(Path(__file__).resolve().parents[1] / "src")
+    proc = subprocess.Popen(
+        [sys.executable, "-c", child_script],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        env=child_env,
+    )
+    try:
+        assert proc.stdout is not None
+        ready_line = proc.stdout.readline().strip()
+        assert ready_line == "READY", proc.stderr.read() if proc.stderr else ""
+        assert is_instance_running(tmp_path) is True
+        assert signal_running_agent_stop(tmp_path, wait_seconds=5.0) is True
+        proc.wait(timeout=5.0)
+        assert proc.returncode == 0
+    finally:
+        if proc.poll() is None:
+            proc.kill()
 
 
 def test_cli_configure_status_and_revoke_purge(
